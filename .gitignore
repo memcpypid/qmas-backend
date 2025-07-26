@@ -1,0 +1,50 @@
+
+# ========== ENV Files ==========
+.env*
+**/.env*
+
+# ========== Node/Vue Build ==========
+node_modules/
+dist/
+build/
+
+# ========== Golang ==========
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# ========== Logs ==========
+*.log
+logs/
+
+# ========== Dependency Lock Files (opsional) ==========
+package-lock.json
+yarn.lock
+
+# ========== IDE/Editor ==========
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ========== OS Files ==========
+.DS_Store
+Thumbs.db
+
+# ========== Aset (abaikan semua isinya) ==========
+aset/*
+!aset/.gitignore  # biar folder tetap ada di Git
+
+# ========== Optional: file besar ==========
+*.zip
+*.tar
+*.gz
+*.mp4
+*.mp3
+*.mov
+*.iso
+
