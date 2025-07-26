@@ -5,14 +5,14 @@ import (
 )
 
 type DataUser struct {
-	ID           uuid.UUID `gorm:"type:uuid;default:uuid_generate_v4();primaryKey"`
-	UserID       uuid.UUID `gorm:"type:uuid;not null;unique"` // One-to-One
-	NamaDepan    string
-	NamaBelakang string
-	NoWA         string
-	Alamat       string
-	DaerahID     uint    `json:"daerahId" gorm:"type:bigint;not null"` // Foreign Key ke Daerah (wajib)
-	Daerah       Daerah  `json:"daerah" gorm:"foreignKey:DaerahID"`
-	WilayahID    uint    `json:"wilayahId" gorm:"type:bigint;not null"` // Foreign Key ke Wilayah (wajib)
-	Wilayah      Wilayah `json:"wilayah" gorm:"foreignKey:WilayahID"`
+	ID           uuid.UUID `gorm:"type:uuid;default:uuid_generate_v4();primaryKey" json:"user_data_id"`
+	UserID       uuid.UUID `gorm:"type:uuid;not null;unique" json:"userId"` // One-to-One
+	NamaDepan    string    `json:"nama_depan"`
+	NamaBelakang string    `json:"nama_belakang"`
+	NoWA         string    `json:"no_wa"`
+	Alamat       string    `json:"alamat"`
+	DaerahID     uint      `gorm:"type:bigint;not null" json:"daerah_id"` // Foreign Key ke Daerah
+	Daerah       Daerah    `gorm:"foreignKey:DaerahID" json:"daerah"`
+	WilayahID    uint      `gorm:"type:bigint;not null" json:"wilayah_id"` // Foreign Key ke Wilayah
+	Wilayah      Wilayah   `gorm:"foreignKey:WilayahID" json:"wilayah"`
 }

@@ -1,0 +1,43 @@
+package main
+
+import (
+	"flag"
+	"fmt"
+	"gudang-service/config"
+	"gudang-service/routes"
+	"log"
+	"os"
+
+	"github.com/gin-contrib/cors"
+	"github.com/gin-gonic/gin"
+	"github.com/joho/godotenv"
+)
+
+func main() {
+	env := flag.String("env", "development", "Application environment (development|production)")
+	flag.Parse()
+	envFile := fmt.Sprintf(".env.%s", *env)
+	if err := godotenv.Load(envFile); err != nil {
+		log.Fatalf("Gagal load file %s: %v", envFile, err)
+	}
+	gin.SetMode(os.Getenv("GIN_MODE"))
+	router := gin.Default()
+	corsConfig := cors.Config{
+		AllowOrigins:     []string{os.Getenv("ORIGIN")},
+		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"},
+		AllowHeaders:     []string{"Origin", "Content-Type", "Content-Length", "Accept-Encoding", "X-CSRF-Token", "Authorization", "Accept", "Cache-Control", "X-Requested-With"},
+		ExposeHeaders:    []string{"Content-Length"},
+		AllowCredentials: true,
+	}
+
+	router.Use(cors.New(corsConfig))
+	router.Use(gin.Logger())
+	router.Use(gin.Recovery())
+
+	config.ConnectDatabase()
+	routes.GudangRoutes(router)
+	if err := router.Run("0.0.0.0:" + os.Getenv("PORT")); err != nil {
+		log.Fatal("Failed to start server:", err)
+	}
+
+}

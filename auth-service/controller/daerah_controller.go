@@ -9,11 +9,10 @@ import (
 )
 
 type DaerahCreate struct {
-	NamaDaerah      string `json:"nama_daerah"`
-	KodeDaerah      string `json:"kode_daerah"`
-	KodeDaerahLPKNI string `json:"kode_daerah_lpkni"`
-	WilayahID       uint   `json:"wilayahID"`
-	KodeWilayah     string `json:"kode_wilayah"`
+	NamaDaerah  string `json:"nama_daerah"`
+	KodeDaerah  string `json:"kode_daerah"`
+	WilayahID   uint   `json:"wilayahID"`
+	KodeWilayah string `json:"kode_wilayah"`
 }
 
 // CreateDaerah handles the creation of a new Daerah

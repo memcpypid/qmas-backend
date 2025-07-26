@@ -101,7 +101,7 @@ func Logout(c *gin.Context) {
 func GetUser(c *gin.Context) {
 	userID := c.MustGet("userID")
 	var user model.User
-	config.DB.Preload("DataUser").First(&user, "id = ?", userID)
+	config.DB.Preload("DataUser").Preload("DataUser.Wilayah").Preload("DataUser.Daerah").First(&user, "id = ?", userID)
 
 	encrypted, err := utils.EncryptAESJSON(user)
 	if err != nil {
