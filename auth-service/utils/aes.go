@@ -1,6 +1,7 @@
 package utils
 
 import (
+	"auth-service/config"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/rand"
@@ -9,9 +10,6 @@ import (
 	"errors"
 	"io"
 )
-
-// Harus 32 byte untuk AES-256
-var aesKey = []byte("12345678901234567890123456789012")
 
 // EncryptAESJSON menerima data struct/interface dan mengembalikan string terenkripsi
 func EncryptAESJSON(data interface{}) (string, error) {
@@ -22,7 +20,7 @@ func EncryptAESJSON(data interface{}) (string, error) {
 	}
 
 	// Proses enkripsi
-	block, err := aes.NewCipher(aesKey)
+	block, err := aes.NewCipher(config.AESKey)
 	if err != nil {
 		return "", err
 	}
@@ -49,7 +47,7 @@ func DecryptAESJSON(encoded string, out interface{}) error {
 		return err
 	}
 
-	block, err := aes.NewCipher(aesKey)
+	block, err := aes.NewCipher(config.AESKey)
 	if err != nil {
 		return err
 	}

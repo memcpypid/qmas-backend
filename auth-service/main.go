@@ -22,7 +22,9 @@ func main() {
 		log.Fatalf("Gagal load file %s: %v", envFile, err)
 	}
 	utils.InitJWT()
+	config.InitAesKey()
 	gin.SetMode(os.Getenv("GIN_MODE"))
+
 	router := gin.Default()
 	corsConfig := cors.Config{
 		AllowOrigins:     []string{os.Getenv("ORIGIN")},

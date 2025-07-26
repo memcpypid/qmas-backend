@@ -2,6 +2,7 @@ package controller
 
 import (
 	"auth-service/config"
+	"auth-service/helper"
 	"auth-service/model"
 	"auth-service/utils"
 	"net/http"
@@ -20,7 +21,7 @@ var input struct {
 
 func Register(c *gin.Context) {
 	if err := c.ShouldBindJSON(&input); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status_code": http.StatusBadRequest, "error": err.Error()})
+		helper.Error(c, http.StatusBadRequest, "Form Data Kurang Lengkap!", err.Error())
 		return
 	}
 
@@ -31,16 +32,16 @@ func Register(c *gin.Context) {
 		Role:     input.Role,
 	}
 	if err := config.DB.Create(&user).Error; err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status_code": http.StatusBadRequest, "error": err.Error()})
+		helper.Error(c, http.StatusBadRequest, "Gagal Menambahkan User!", err.Error())
 		return
 	}
 
 	encrypted, err := utils.EncryptAESJSON(user)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"status_code": http.StatusInternalServerError, "error": "Gagal Melakukan Ddecrypt Data!"})
+		helper.Error(c, http.StatusInternalServerError, "Gagal Melakukan Encrypt Data!", err.Error())
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"data": encrypted})
+	helper.Success(c, http.StatusOK, "Berhasil Menambahkan Data User!", encrypted)
 }
 
 func Login(c *gin.Context) {
@@ -49,18 +50,18 @@ func Login(c *gin.Context) {
 		Password string `json:"password"`
 	}
 	if err := c.ShouldBindJSON(&input); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status_code": http.StatusBadRequest, "error": err.Error()})
+		helper.Error(c, http.StatusBadRequest, "Form Yang Di Inputkan Tidak Valid!", err.Error())
 		return
 	}
 
 	var user model.User
 	if err := config.DB.Where("email = ?", input.Email).First(&user).Error; err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"status_code": http.StatusUnauthorized, "error": "Email Atau Password yang Anda Masukkan Salah!"})
+		helper.Error(c, http.StatusBadRequest, "Email Atau Password Yang Anda Masukkan Salah!", err.Error())
 		return
 	}
 
 	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(input.Password)); err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"status_code": http.StatusUnauthorized, "error": "Email Atau Password yang Anda Masukkan Salah!"})
+		helper.Error(c, http.StatusBadRequest, "Email Atau Password Yang Anda Masukkan Salah!", err.Error())
 		return
 	}
 
@@ -82,7 +83,7 @@ func Login(c *gin.Context) {
 	utils.SetAccessTokenCookie(c, accessToken)
 	utils.SetRefreshTokenCookie(c, refreshToken)
 
-	c.JSON(http.StatusOK, gin.H{"message": "Login Berhasil!"})
+	helper.Success(c, http.StatusOK, "Login Berhasil!", gin.H{})
 }
 
 func Logout(c *gin.Context) {
@@ -102,13 +103,12 @@ func GetUser(c *gin.Context) {
 	userID := c.MustGet("userID")
 	var user model.User
 	config.DB.Preload("DataUser").Preload("DataUser.Wilayah").Preload("DataUser.Daerah").First(&user, "id = ?", userID)
-
 	encrypted, err := utils.EncryptAESJSON(user)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"status_code": http.StatusInternalServerError, "error": "Gagal Melakukan Ddecrypt Data!"})
+		c.JSON(http.StatusInternalServerError, gin.H{"status_code": http.StatusInternalServerError, "error": "Gagal Melakukan Decrypt Data!"})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"data": encrypted})
+	helper.Success(c, http.StatusOK, "Berhasil Mengambil Data!", encrypted)
 }
 
 func RefreshToken(c *gin.Context) {

@@ -11,8 +11,8 @@ type DataUser struct {
 	NamaBelakang string    `json:"nama_belakang"`
 	NoWA         string    `json:"no_wa"`
 	Alamat       string    `json:"alamat"`
-	DaerahID     uint      `gorm:"type:bigint;not null" json:"daerah_id"` // Foreign Key ke Daerah
 	Daerah       Daerah    `gorm:"foreignKey:DaerahID" json:"daerah"`
-	WilayahID    uint      `gorm:"type:bigint;not null" json:"wilayah_id"` // Foreign Key ke Wilayah
 	Wilayah      Wilayah   `gorm:"foreignKey:WilayahID" json:"wilayah"`
+	DaerahID     uint      `gorm:"type:bigint;not null" json:"daerah_id"`  // Foreign Key ke Daerah
+	WilayahID    uint      `gorm:"type:bigint;not null" json:"wilayah_id"` // Foreign Key ke Wilayah
 }

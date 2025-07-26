@@ -21,7 +21,7 @@ func CreateGudang(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal membuat gudang"})
 		return
 	}
-	c.JSON(http.StatusCreated, gudang)
+	c.JSON(http.StatusCreated, gin.H{"status_code": http.StatusCreated, "data": gudang})
 }
 
 func GetAllGudang(c *gin.Context) {
