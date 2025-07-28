@@ -18,11 +18,12 @@ type Gudang struct {
 	CreatedAt time.Time      `json:"created_at"`
 	UpdatedAt time.Time      `json:"updated_at"`
 	DeletedAt gorm.DeletedAt `gorm:"index" json:"-"`
+	Aktif     bool           `json:"aktif"`
 }
 
 type GudangUser struct {
-	GudangID  uuid.UUID      `gorm:"type:uuid;primaryKey" json:"gudang_id"`
-	UserID    uuid.UUID      `gorm:"type:uuid;primaryKey" json:"user_id"`
+	GudangID  uuid.UUID      `gorm:"type:uuid;primaryKey;constraint:OnDelete:CASCADE" json:"gudang_id"`
+	UserID    uuid.UUID      `gorm:"type:uuid;primaryKey;constraint:OnDelete:CASCADE" json:"user_id"`
 	CreatedAt time.Time      `json:"created_at"`
 	UpdatedAt time.Time      `json:"updated_at"`
 	DeletedAt gorm.DeletedAt `gorm:"index" json:"-"`

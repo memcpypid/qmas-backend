@@ -77,6 +77,7 @@ type UpdateGudangRequest struct {
 	Nama      string   `json:"nama"`
 	Alamat    string   `json:"alamat"`
 	DaerahID  string   `json:"daerah_id"`
+	Aktif     bool     `json:"aktif"`
 	WilayahID string   `json:"wilayah_id"`
 	UserIDs   []string `json:"user_ids"` // ini harus array of string
 }
@@ -99,6 +100,7 @@ func UpdateGudang(c *gin.Context) {
 	// Update field biasa
 	existingGudang.Nama = input.Nama
 	existingGudang.Alamat = input.Alamat
+	existingGudang.Aktif = input.Aktif
 	existingGudang.DaerahID = uuid.MustParse(input.DaerahID)
 	existingGudang.WilayahID = uuid.MustParse(input.WilayahID)
 
@@ -111,12 +113,19 @@ func UpdateGudang(c *gin.Context) {
 		})
 	}
 
-	// Ganti seluruh relasi lama dengan yang baru
-	if err := config.DB.Model(&existingGudang).Association("UserIDs").Replace(gudangUsers); err != nil {
-		helper.Error(c, http.StatusInternalServerError, "Gagal memperbarui user gudang!", err.Error())
+	// 1. Hapus semua relasi lama secara permanen
+	err := config.DB.Unscoped().Where("gudang_id = ?", existingGudang.ID).Delete(&model.GudangUser{}).Error
+	if err != nil {
+		helper.Error(c, http.StatusInternalServerError, "Gagal menghapus user lama gudang!", err.Error())
 		return
 	}
 
+	// 2. Insert relasi baru
+	err = config.DB.Create(&gudangUsers).Error
+	if err != nil {
+		helper.Error(c, http.StatusInternalServerError, "Gagal menambahkan user baru gudang!", err.Error())
+		return
+	}
 	// Simpan update lainnya
 	if err := config.DB.Save(&existingGudang).Error; err != nil {
 		helper.Error(c, http.StatusInternalServerError, "Gagal mengupdate gudang!", err.Error())
@@ -128,9 +137,23 @@ func UpdateGudang(c *gin.Context) {
 
 func DeleteGudang(c *gin.Context) {
 	id := c.Param("id")
-	if err := config.DB.Delete(&model.Gudang{}, "id = ?", id).Error; err != nil {
+
+	tx := config.DB.Begin()
+
+	// Hapus relasi user-gudang terlebih dahulu
+	if err := tx.Where("gudang_id = ?", id).Delete(&model.GudangUser{}).Error; err != nil {
+		tx.Rollback()
+		helper.Error(c, http.StatusInternalServerError, "Gagal menghapus relasi user-gudang!", err.Error())
+		return
+	}
+
+	// Hapus gudang
+	if err := tx.Where("id = ?", id).Delete(&model.Gudang{}).Error; err != nil {
+		tx.Rollback()
 		helper.Error(c, http.StatusInternalServerError, "Gagal menghapus gudang!", err.Error())
 		return
 	}
-	helper.Success(c, http.StatusOK, "Gudang berhasil dihapus!", nil)
+
+	tx.Commit()
+	helper.Success(c, http.StatusOK, "Gudang dan User Pada Gudang berhasil dihapus!", nil)
 }

@@ -6,13 +6,11 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func ProdukRoutes(r *gin.Engine) {
-	produk := r.Group("/produk")
-	{
-		produk.GET("/", controller.GetAllProduk)
-		produk.GET("/:id", controller.GetProdukByID)
-		produk.POST("/", controller.CreateProduk)
-		produk.PUT("/:id", controller.UpdateProduk)
-		produk.DELETE("/:id", controller.DeleteProduk)
-	}
+func ProdukRoutes(router *gin.RouterGroup) {
+	router.GET("/produk", controller.GetAllProduk)
+	router.GET("/produk/:id", controller.GetProdukByID)
+	router.POST("/produk", controller.CreateProduk)
+	router.PUT("/produk/:id", controller.UpdateProduk)
+	router.DELETE("/produk/:id", controller.DeleteProduk)
+	router.POST("/produk/:id/upload-foto", controller.UploadFotoProduk)
 }

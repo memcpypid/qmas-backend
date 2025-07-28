@@ -31,6 +31,6 @@ func ConnectDatabase() {
 		log.Fatalf("❌ failed to connect database: %v", err)
 	}
 	db.Exec(`CREATE EXTENSION IF NOT EXISTS "uuid-ossp";`)
-	db.AutoMigrate(&model.Produk{})
+	db.AutoMigrate(&model.Produk{}, &model.ProdukFoto{})
 	DB = db
 }

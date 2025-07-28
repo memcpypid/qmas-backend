@@ -13,7 +13,7 @@ func Success(c *gin.Context, statusCode int, message string, data interface{}) {
 }
 
 func Error(c *gin.Context, statusCode int, message string, error string) {
-	c.JSON(statusCode, gin.H{
+	c.AbortWithStatusJSON(statusCode, gin.H{
 		"status_code": statusCode,
 		"message":     message,
 		"error":       error,
