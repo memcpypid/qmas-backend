@@ -2,26 +2,13 @@ package controller
 
 import (
 	"auth-service/config"
+	"auth-service/helper"
 	"auth-service/model"
+	"auth-service/utils"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 )
-
-type DaerahResponse struct {
-	ID         uint   `json:"id_daerah"`
-	NamaDaerah string `json:"nama_daerah"`
-	KodeDaerah string `json:"kode_daerah"`
-	WilayahID  uint   `json:"wilayahID"`
-}
-
-type WilayahResponse struct {
-	IDWilayah        uint             `json:"id_wilayah"`
-	NamaWilayah      string           `json:"nama_wilayah"`
-	KodeWilayah      string           `json:"kode_wilayah"`
-	KodeWilayahLPKNI string           `json:"kode_wilayah_lpkni"`
-	Daerah           []DaerahResponse `json:"daerah"`
-}
 
 // Create Wilayah
 func CreateWilayah(c *gin.Context) {
@@ -50,36 +37,16 @@ func CreateWilayah(c *gin.Context) {
 // Get All Wilayah
 func GetAllWilayah(c *gin.Context) {
 	var wilayah []model.Wilayah
-	// Memuat semua wilayah dan daerah yang terkait
-	if result := config.DB.Preload("Daerah").Find(&wilayah); result.Error != nil {
+	if result := config.DB.Find(&wilayah); result.Error != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": result.Error.Error()})
 		return
 	}
-
-	// Menyusun ulang respons dengan menghilangkan relasi 'wilayah' pada setiap 'daerah'
-	var wilayahResponses []WilayahResponse
-	for _, w := range wilayah {
-		var wilayahResponse WilayahResponse
-		wilayahResponse.IDWilayah = w.ID
-		wilayahResponse.NamaWilayah = w.NamaWilayah
-		wilayahResponse.KodeWilayah = w.KodeWilayah
-
-		// Memetakan data daerah tanpa relasi 'wilayah'
-		for _, daerah := range w.Daerah {
-			wilayahResponse.Daerah = append(wilayahResponse.Daerah, DaerahResponse{
-				ID:         daerah.ID,
-				NamaDaerah: daerah.NamaDaerah,
-				KodeDaerah: daerah.KodeDaerah,
-				WilayahID:  daerah.WilayahID,
-			})
-		}
-
-		// Menambahkan wilayahResponse ke dalam array
-		wilayahResponses = append(wilayahResponses, wilayahResponse)
+	encrypted, err := utils.EncryptAESJSON(wilayah)
+	if err != nil {
+		helper.Error(c, http.StatusInternalServerError, "Gagal Melakukan Decrypt Data!", err.Error())
+		return
 	}
-
-	// Mengembalikan data wilayah dan daerah yang telah dimodifikasi
-	c.JSON(http.StatusOK, wilayahResponses)
+	helper.Success(c, http.StatusOK, "Berhasil Mengambil Data!", encrypted)
 }
 
 func GetWilayahByID(c *gin.Context) {
@@ -92,24 +59,7 @@ func GetWilayahByID(c *gin.Context) {
 		return
 	}
 
-	// Menyusun ulang respons dengan menghilangkan relasi 'wilayah' pada 'daerah'
-	var wilayahResponse WilayahResponse
-	wilayahResponse.IDWilayah = wilayah.ID
-	wilayahResponse.NamaWilayah = wilayah.NamaWilayah
-	wilayahResponse.KodeWilayah = wilayah.KodeWilayah
-
-	// Memetakan data daerah tanpa relasi 'wilayah'
-	for _, daerah := range wilayah.Daerah {
-		wilayahResponse.Daerah = append(wilayahResponse.Daerah, DaerahResponse{
-			ID:         daerah.ID,
-			NamaDaerah: daerah.NamaDaerah,
-			KodeDaerah: daerah.KodeDaerah,
-			WilayahID:  daerah.WilayahID,
-		})
-	}
-
-	// Mengembalikan data wilayah dan daerah yang telah dimodifikasi
-	c.JSON(http.StatusOK, wilayahResponse)
+	helper.Success(c, http.StatusOK, "Berhasil Mengambil Data!", wilayah)
 }
 
 // Update Wilayah

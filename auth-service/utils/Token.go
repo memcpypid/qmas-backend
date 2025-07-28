@@ -1,10 +1,16 @@
 package utils
 
 import (
+	"auth-service/config"
+	"auth-service/helper"
+	"auth-service/model"
 	"crypto/rand"
+	"encoding/base64"
 	"encoding/hex"
 	"errors"
+	"net/http"
 	"os"
+	"strconv"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -38,8 +44,12 @@ func generateToken(userID, role, sessionID string, duration time.Duration) (stri
 		Role:    role,
 		Session: sessionID,
 		RegisteredClaims: jwt.RegisteredClaims{
+			Issuer:    "auth-service",
+			Subject:   userID,
+			Audience:  []string{"qmas-client"},
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(duration)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
+			ID:        sessionID,
 		},
 	}
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
@@ -70,20 +80,58 @@ func ParseToken(tokenStr string) (*TokenClaims, error) {
 	return claims, nil
 }
 
-// SetAccessTokenCookie mengatur cookie access token
 func SetAccessTokenCookie(c *gin.Context, token string) {
-	c.SetCookie(
-		"access_token", // nama cookie
-		token,          // isi token
-		15*60,          // expired dalam detik (15 menit)
-		"/",            // path
-		"",             // domain (kosong berarti default)
-		false,          // secure (set true jika HTTPS)
-		true,           // httpOnly
-	)
+	secure, err := strconv.ParseBool(os.Getenv("COOKIE_SECURE"))
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to Set Cookie JWT"})
+		return
+	}
+	httpOnly, err := strconv.ParseBool(os.Getenv("COOKIE_HTTP_ONLY"))
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to Set Cookie JWT"})
+		return
+	}
+	expirationTime := time.Now().Add(15 * time.Minute)
+	http.SetCookie(c.Writer, &http.Cookie{
+		Name:  os.Getenv("COOKIE_NAME_ACCESS"),
+		Value: token,
+		Path:  os.Getenv("COOKIE_PATH"),
+		// Domain:   os.Getenv("DOMAIN"),  // Sesuaikan dengan domain Anda
+		Expires:  expirationTime,       // Berlaku 1 jam
+		HttpOnly: httpOnly,             // Mencegah akses JavaScript (XSS Protection)
+		Secure:   secure,               // Hanya dikirim melalui HTTPS
+		SameSite: http.SameSiteLaxMode, // SameSite=Lax untuk mencegah CSRF
+	})
 }
 
-// GenerateRandomString menghasilkan string acak hex sepanjang `length` karakter
+func SetRefreshTokenCookie(c *gin.Context, token string) {
+	secure, err := strconv.ParseBool(os.Getenv("COOKIE_SECURE"))
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to Set Cookie JWT"})
+		return
+	}
+	httpOnly, err := strconv.ParseBool(os.Getenv("COOKIE_HTTP_ONLY"))
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to Set Cookie JWT"})
+		return
+	}
+	expirationTime := time.Now().Add(24 * time.Hour)
+	http.SetCookie(c.Writer, &http.Cookie{
+		Name:  os.Getenv("COOKIE_NAME_REFRESH"),
+		Value: token,
+		Path:  os.Getenv("COOKIE_PATH"),
+		// Domain:   os.Getenv("DOMAIN"),  // Sesuaikan dengan domain Anda
+		Expires:  expirationTime,       // Berlaku 1 jam
+		HttpOnly: httpOnly,             // Mencegah akses JavaScript (XSS Protection)
+		Secure:   secure,               // Hanya dikirim melalui HTTPS
+		SameSite: http.SameSiteLaxMode, // SameSite=Lax untuk mencegah CSRF
+	})
+}
+
+func ClearAuthCookies(c *gin.Context) {
+	c.SetCookie(os.Getenv("COOKIE_NAME_ACCESS"), "", -1, "/", "", false, true)
+	c.SetCookie(os.Getenv("COOKIE_NAME_REFRESH"), "", -1, "/", "", false, true)
+}
 func GenerateRandomString(length int) string {
 	bytes := make([]byte, length/2)
 	_, err := rand.Read(bytes)
@@ -93,21 +141,56 @@ func GenerateRandomString(length int) string {
 	return hex.EncodeToString(bytes)
 }
 
-// SetRefreshTokenCookie mengatur cookie refresh token
-func SetRefreshTokenCookie(c *gin.Context, token string) {
-	c.SetCookie(
-		"refresh_token",                     // nama cookie
-		token,                               // isi token
-		int((7 * 24 * time.Hour).Seconds()), // expired 7 hari
-		"/",
-		"",
-		false,
-		true,
-	)
+func GenerateCSRFToken() string {
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		return ""
+	}
+	return base64.URLEncoding.EncodeToString(b)
 }
+func CSRFTokenHandler(c *gin.Context) {
+	csrfToken := GenerateCSRFToken()
 
-// ClearAuthCookies menghapus semua auth cookies
-func ClearAuthCookies(c *gin.Context) {
-	c.SetCookie("access_token", "", -1, "/", "", false, true)
-	c.SetCookie("refresh_token", "", -1, "/", "", false, true)
+	// Set token ke cookie agar bisa dibaca di frontend JS
+	http.SetCookie(c.Writer, &http.Cookie{
+		Name:     "X-CSRF-TOKEN",
+		Value:    csrfToken,
+		Path:     "/",
+		HttpOnly: false, // agar bisa diakses lewat JS
+		Secure:   false, // wajib true untuk HTTPS jika SameSite=None
+		// SameSite: http.SameSiteNoneMode,
+	})
+
+	// Optional: kirim token juga lewat response body
+	c.JSON(http.StatusOK, gin.H{
+		"csrf_token": csrfToken,
+	})
+}
+func RefreshToken(c *gin.Context) {
+	refreshToken, err := c.Cookie(os.Getenv("COOKIE_NAME_REFRESH"))
+	if err != nil || refreshToken == "" {
+		helper.Error(c, http.StatusUnauthorized, "Token Tidak Ditemukan!", err.Error())
+		return
+	}
+
+	var session model.Session
+	err = config.DB.Where("refresh_token = ?", refreshToken).First(&session).Error
+	if err != nil || session.ExpiresAt.Before(time.Now()) {
+		helper.Error(c, http.StatusUnauthorized, "Refresh Token Tidak Valid!", err.Error())
+		return
+	}
+
+	var user model.User
+	if err := config.DB.First(&user, session.UserID).Error; err != nil {
+		helper.Error(c, http.StatusUnauthorized, "User Tidak Valid!", err.Error())
+		return
+	}
+
+	accessToken, err := GenerateAccessToken(user.ID.String(), user.Role, session.ID.String())
+	if err != nil {
+		helper.Error(c, http.StatusInternalServerError, "Gagal Membuat Access Token!", err.Error())
+	}
+	SetAccessTokenCookie(c, accessToken)
+
+	helper.Success(c, http.StatusOK, "Acces Token Berhasil Diperbarui!", gin.H{})
 }

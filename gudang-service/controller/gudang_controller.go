@@ -2,80 +2,135 @@ package controller
 
 import (
 	"gudang-service/config"
+	"gudang-service/helper"
 	"gudang-service/model"
+	"gudang-service/utils"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 )
 
-func CreateGudang(c *gin.Context) {
-	var gudang model.Gudang
-	if err := c.ShouldBindJSON(&gudang); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-	}
-	gudang.ID = uuid.New()
+type CreateGudangRequest struct {
+	Nama      string   `json:"nama" binding:"required"`
+	Alamat    string   `json:"alamat" binding:"required"`
+	DaerahID  string   `json:"daerah_id" binding:"required,uuid"`
+	WilayahID string   `json:"wilayah_id" binding:"required,uuid"`
+	UserIDs   []string `json:"user_ids" binding:"required"` // <- Ini array of UUID string
+}
 
-	if err := config.DB.Create(&gudang).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal membuat gudang"})
+func CreateGudang(c *gin.Context) {
+	var input CreateGudangRequest
+	if err := c.ShouldBindJSON(&input); err != nil {
+		helper.Error(c, http.StatusBadRequest, "Input tidak valid!", err.Error())
 		return
 	}
-	c.JSON(http.StatusCreated, gin.H{"status_code": http.StatusCreated, "data": gudang})
+
+	// Simpan gudang
+	gudang := model.Gudang{
+		Nama:      input.Nama,
+		Alamat:    input.Alamat,
+		DaerahID:  uuid.MustParse(input.DaerahID),
+		WilayahID: uuid.MustParse(input.WilayahID),
+	}
+	if err := config.DB.Create(&gudang).Error; err != nil {
+		helper.Error(c, 500, "Gagal simpan gudang", err.Error())
+		return
+	}
+
+	// Simpan relasi user-gudang
+	for _, userID := range input.UserIDs {
+		config.DB.Create(&model.GudangUser{
+			GudangID: gudang.ID,
+			UserID:   uuid.MustParse(userID),
+		})
+	}
+
+	helper.Success(c, http.StatusCreated, "Gudang berhasil dibuat!", input)
 }
 
 func GetAllGudang(c *gin.Context) {
 	var gudangs []model.Gudang
 	if err := config.DB.Preload("UserIDs").Find(&gudangs).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil data"})
+		helper.Error(c, http.StatusInternalServerError, "Gagal mengambil data gudang!", err.Error())
 		return
 	}
-	c.JSON(http.StatusOK, gudangs)
+	encrypted, err := utils.EncryptAESJSON(gudangs)
+	if err != nil {
+		helper.Error(c, http.StatusInternalServerError, "Gagal Melakukan Decrypt Data!", err.Error())
+		return
+	}
+	helper.Success(c, http.StatusOK, "Berhasil Mengambil Data Gudang!", encrypted)
 }
 
 func GetGudangByID(c *gin.Context) {
 	id := c.Param("id")
 	var gudang model.Gudang
 	if err := config.DB.Preload("UserIDs").First(&gudang, "id = ?", id).Error; err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "Gudang tidak ditemukan"})
+		helper.Error(c, http.StatusNotFound, "Gudang tidak ditemukan!", err.Error())
 		return
 	}
-	c.JSON(http.StatusOK, gudang)
+	helper.Success(c, http.StatusOK, "Berhasil mengambil data gudang!", gudang)
+}
+
+type UpdateGudangRequest struct {
+	Nama      string   `json:"nama"`
+	Alamat    string   `json:"alamat"`
+	DaerahID  string   `json:"daerah_id"`
+	WilayahID string   `json:"wilayah_id"`
+	UserIDs   []string `json:"user_ids"` // ini harus array of string
 }
 
 func UpdateGudang(c *gin.Context) {
 	id := c.Param("id")
-	var gudang model.Gudang
-	if err := config.DB.First(&gudang, "id = ?", id).Error; err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "Gudang tidak ditemukan"})
+
+	var existingGudang model.Gudang
+	if err := config.DB.Preload("UserIDs").First(&existingGudang, "id = ?", id).Error; err != nil {
+		helper.Error(c, http.StatusNotFound, "Gudang tidak ditemukan!", err.Error())
 		return
 	}
 
-	var input model.Gudang
+	var input UpdateGudangRequest
 	if err := c.ShouldBindJSON(&input); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		helper.Error(c, http.StatusBadRequest, "Input tidak valid!", err.Error())
 		return
 	}
 
-	gudang.Nama = input.Nama
-	gudang.Alamat = input.Alamat
-	gudang.DaerahID = input.DaerahID
-	gudang.WilayahID = input.WilayahID
-	gudang.UserIDs = input.UserIDs
+	// Update field biasa
+	existingGudang.Nama = input.Nama
+	existingGudang.Alamat = input.Alamat
+	existingGudang.DaerahID = uuid.MustParse(input.DaerahID)
+	existingGudang.WilayahID = uuid.MustParse(input.WilayahID)
 
-	if err := config.DB.Save(&gudang).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengupdate gudang"})
+	// Update relasi user_ids
+	var gudangUsers []model.GudangUser
+	for _, userID := range input.UserIDs {
+		gudangUsers = append(gudangUsers, model.GudangUser{
+			UserID:   uuid.MustParse(userID),
+			GudangID: existingGudang.ID,
+		})
+	}
+
+	// Ganti seluruh relasi lama dengan yang baru
+	if err := config.DB.Model(&existingGudang).Association("UserIDs").Replace(gudangUsers); err != nil {
+		helper.Error(c, http.StatusInternalServerError, "Gagal memperbarui user gudang!", err.Error())
 		return
 	}
 
-	c.JSON(http.StatusOK, gudang)
+	// Simpan update lainnya
+	if err := config.DB.Save(&existingGudang).Error; err != nil {
+		helper.Error(c, http.StatusInternalServerError, "Gagal mengupdate gudang!", err.Error())
+		return
+	}
+
+	helper.Success(c, http.StatusOK, "Gudang berhasil diperbarui!", existingGudang)
 }
 
 func DeleteGudang(c *gin.Context) {
 	id := c.Param("id")
 	if err := config.DB.Delete(&model.Gudang{}, "id = ?", id).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menghapus gudang"})
+		helper.Error(c, http.StatusInternalServerError, "Gagal menghapus gudang!", err.Error())
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"message": "Gudang berhasil dihapus"})
+	helper.Success(c, http.StatusOK, "Gudang berhasil dihapus!", nil)
 }

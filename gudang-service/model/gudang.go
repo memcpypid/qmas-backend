@@ -8,23 +8,22 @@ import (
 )
 
 type Gudang struct {
-	ID        uuid.UUID `gorm:"type:uuid;default:uuid_generate_v4();primaryKey" json:"id"`
-	Nama      string    `gorm:"not null" json:"nama"`
-	Alamat    string    `gorm:"not null" json:"alamat"`
-	DaerahID  uint      `gorm:"not null" json:"daerah_id"`
-	WilayahID uint      `gorm:"not null" json:"wilayah_id"`
-
-	UserIDs []GudangUser `gorm:"many2many:gudang_users;joinForeignKey:GudangID;joinReferences:UserID" json:"user_ids"`
+	ID        uuid.UUID    `gorm:"type:uuid;default:uuid_generate_v4();primaryKey" json:"id"`
+	Nama      string       `gorm:"not null" json:"nama"`
+	Alamat    string       `gorm:"not null" json:"alamat"`
+	DaerahID  uuid.UUID    `gorm:"not null" json:"daerah_id"`
+	WilayahID uuid.UUID    `gorm:"not null" json:"wilayah_id"`
+	UserIDs   []GudangUser `gorm:"foreignKey:GudangID" json:"user_ids"`
 
 	CreatedAt time.Time      `json:"created_at"`
 	UpdatedAt time.Time      `json:"updated_at"`
-	DeletedAt gorm.DeletedAt `gorm:"index" json:"-"` // Soft delete support
+	DeletedAt gorm.DeletedAt `gorm:"index" json:"-"`
 }
 
 type GudangUser struct {
-	GudangID  uuid.UUID      `gorm:"type:uuid;primaryKey"`
-	UserID    uuid.UUID      `gorm:"type:uuid;primaryKey"`
+	GudangID  uuid.UUID      `gorm:"type:uuid;primaryKey" json:"gudang_id"`
+	UserID    uuid.UUID      `gorm:"type:uuid;primaryKey" json:"user_id"`
 	CreatedAt time.Time      `json:"created_at"`
 	UpdatedAt time.Time      `json:"updated_at"`
-	DeletedAt gorm.DeletedAt `gorm:"index"`
+	DeletedAt gorm.DeletedAt `gorm:"index" json:"-"`
 }

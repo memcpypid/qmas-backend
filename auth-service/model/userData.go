@@ -1,7 +1,10 @@
 package model
 
 import (
+	"time"
+
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 )
 
 type DataUser struct {
@@ -13,6 +16,10 @@ type DataUser struct {
 	Alamat       string    `json:"alamat"`
 	Daerah       Daerah    `gorm:"foreignKey:DaerahID" json:"daerah"`
 	Wilayah      Wilayah   `gorm:"foreignKey:WilayahID" json:"wilayah"`
-	DaerahID     uint      `gorm:"type:bigint;not null" json:"daerah_id"`  // Foreign Key ke Daerah
-	WilayahID    uint      `gorm:"type:bigint;not null" json:"wilayah_id"` // Foreign Key ke Wilayah
+	DaerahID     uuid.UUID `gorm:"type:bigint;not null" json:"daerah_id"`  // Foreign Key ke Daerah
+	WilayahID    uuid.UUID `gorm:"type:bigint;not null" json:"wilayah_id"` // Foreign Key ke Wilayah
+	// Waktu otomatis dari GORM
+	CreatedAt time.Time      `json:"created_at"`
+	UpdatedAt time.Time      `json:"updated_at"`
+	DeletedAt gorm.DeletedAt `gorm:"index" json:"-"`
 }

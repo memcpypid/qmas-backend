@@ -9,4 +9,6 @@ func SetupRoutes(router *gin.Engine) {
 	// router.Use(middleware.EncryptResponseMiddleware())
 	auth := router.Group("/api")
 	AuthRoutes(auth)
+	DaerahRoutes(auth)
+	WilayahRoutes(auth)
 }

@@ -2,17 +2,31 @@ package middleware
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 )
 
 func CSRFMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		// CSRF token harus dikirim di header atau body
-		csrfToken := c.GetHeader("X-CSRF-TOKEN")
-		sessionToken, _ := c.Cookie("csrf_token")
+		method := c.Request.Method
+		// Skip CSRF check for safe methods
+		if method == http.MethodGet || method == http.MethodHead || method == http.MethodOptions {
+			c.Next()
+			return
+		}
 
-		if c.Request.Method != "GET" && csrfToken != sessionToken {
+		// Ambil token dari header dan cookie
+		headerToken := c.GetHeader("X-CSRF-TOKEN")
+		cookieToken, err := c.Cookie("X-CSRF-TOKEN")
+
+		if err != nil || headerToken == "" || cookieToken == "" {
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "Missing CSRF token"})
+			return
+		}
+
+		// Bandingkan header dan cookie
+		if strings.TrimSpace(headerToken) != strings.TrimSpace(cookieToken) {
 			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "Invalid CSRF token"})
 			return
 		}

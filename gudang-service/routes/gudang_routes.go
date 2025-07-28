@@ -6,13 +6,12 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func GudangRoutes(r *gin.Engine) {
-	g := r.Group("/gudang")
-	{
-		g.POST("/", controller.CreateGudang)
-		g.GET("/", controller.GetAllGudang)
-		g.GET("/:id", controller.GetGudangByID)
-		g.PUT("/:id", controller.UpdateGudang)
-		g.DELETE("/:id", controller.DeleteGudang)
-	}
+func GudangRoutes(router *gin.RouterGroup) {
+
+	router.POST("/gudang", controller.CreateGudang)
+	router.GET("/gudang", controller.GetAllGudang)
+	router.GET("/gudang/:id", controller.GetGudangByID)
+	router.PUT("/gudang/:id", controller.UpdateGudang)
+	router.DELETE("/gudang/:id", controller.DeleteGudang)
+
 }

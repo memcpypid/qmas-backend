@@ -3,6 +3,7 @@ package main
 import (
 	"auth-service/config"
 	"auth-service/routes"
+	"auth-service/server"
 	"auth-service/utils"
 	"flag"
 	"fmt"
@@ -15,12 +16,14 @@ import (
 )
 
 func main() {
+	go server.StartGRPCServer()
 	env := flag.String("env", "development", "Application environment (development|production)")
 	flag.Parse()
 	envFile := fmt.Sprintf(".env.%s", *env)
 	if err := godotenv.Load(envFile); err != nil {
 		log.Fatalf("Gagal load file %s: %v", envFile, err)
 	}
+
 	utils.InitJWT()
 	config.InitAesKey()
 	gin.SetMode(os.Getenv("GIN_MODE"))
@@ -35,6 +38,7 @@ func main() {
 	}
 
 	router.Use(cors.New(corsConfig))
+
 	router.Use(gin.Logger())
 	router.Use(gin.Recovery())
 
@@ -43,5 +47,8 @@ func main() {
 	if err := router.Run("0.0.0.0:" + os.Getenv("PORT")); err != nil {
 		log.Fatal("Failed to start server:", err)
 	}
-
+	// if err := router.RunTLS("0.0.0.0:"+os.Getenv("PORT"), "./cert/cert.pem", "./cert/key.pem"); err != nil {
+	// 	log.Fatal("Failed to start server:", err)
+	// }
+	select {} // biar goroutine gak selesai
 }

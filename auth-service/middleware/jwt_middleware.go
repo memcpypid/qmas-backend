@@ -2,44 +2,54 @@ package middleware
 
 import (
 	"net/http"
+	"os"
 
+	"auth-service/config"
+	"auth-service/helper"
+	"auth-service/model"
 	"auth-service/utils"
 
 	"github.com/gin-gonic/gin"
 )
 
-func AuthMiddleware(role ...string) gin.HandlerFunc {
+func AuthMiddleware(roles ...string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		// Ambil token dari cookie
-		token, err := c.Cookie("access_token")
+		token, err := c.Cookie(os.Getenv("COOKIE_NAME_ACCESS"))
 		if err != nil || token == "" {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "No token in cookie"})
+			helper.Error(c, http.StatusForbidden, "Access token tidak ditemukan", err.Error())
 			return
 		}
 
-		// Parse token JWT
 		claims, err := utils.ParseToken(token)
 		if err != nil {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Invalid token"})
+			helper.Error(c, http.StatusForbidden, "Access token tidak valid", err.Error())
 			return
 		}
 
-		// Cek role yang diperbolehkan
+		// Validasi session di DB
+		var session model.Session
+		if err := config.DB.First(&session, "id = ? AND user_id = ?", claims.Session, claims.UserID).Error; err != nil {
+			helper.Error(c, http.StatusUnauthorized, "Session tidak ditemukan atau tidak valid", err.Error())
+			return
+		}
+
+		// Validasi role
 		allowed := false
-		for _, r := range role {
+		for _, r := range roles {
 			if claims.Role == r {
 				allowed = true
 				break
 			}
 		}
 		if !allowed {
-			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "Forbidden"})
+			helper.Error(c, http.StatusUnauthorized, "Akses ditolak", "Role tidak diizinkan")
 			return
 		}
 
-		// Set context untuk dipakai controller
+		// Set ke context
 		c.Set("userID", claims.UserID)
 		c.Set("role", claims.Role)
+		c.Set("sessionID", claims.Session)
 		c.Next()
 	}
 }
