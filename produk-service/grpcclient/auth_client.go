@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"produk-service/auth-service/proto"
+	"sync"
 	"time"
 
 	"google.golang.org/grpc"
@@ -42,4 +43,21 @@ func (a *AuthClient) ValidateAccessToken(token string) (*proto.ValidateResponse,
 
 func (a *AuthClient) Close() {
 	a.conn.Close()
+}
+
+var (
+	authClient proto.AuthServiceClient
+	authOnce   sync.Once
+)
+
+func InitAuthGRPCClient() proto.AuthServiceClient {
+	authOnce.Do(func() {
+		conn, err := grpc.Dial("localhost:50051", grpc.WithInsecure())
+		if err != nil {
+			log.Fatalf("❌ Gagal konek ke AuthService: %v", err)
+		}
+		log.Println("✅ Berhasil konek ke AuthService gRPC")
+		authClient = proto.NewAuthServiceClient(conn)
+	})
+	return authClient
 }

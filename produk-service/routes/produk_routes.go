@@ -12,5 +12,5 @@ func ProdukRoutes(router *gin.RouterGroup) {
 	router.POST("/produk", controller.CreateProduk)
 	router.PUT("/produk/:id", controller.UpdateProduk)
 	router.DELETE("/produk/:id", controller.DeleteProduk)
-	router.POST("/produk/:id/upload-foto", controller.UploadFotoProduk)
+	router.DELETE("/produk/foto/:id", controller.DeleteFotoProduk)
 }

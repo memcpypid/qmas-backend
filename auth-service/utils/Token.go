@@ -5,6 +5,7 @@ import (
 	"auth-service/helper"
 	"auth-service/model"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
@@ -15,12 +16,14 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
 )
 
 type TokenClaims struct {
 	UserID  string `json:"user_id"`
 	Role    string `json:"role"`
 	Session string `json:"session"`
+	IsAdmin bool   `json:"is_admin"`
 	jwt.RegisteredClaims
 }
 
@@ -34,19 +37,20 @@ func InitJWT() {
 	jwtSecret = []byte(secret)
 }
 
-func GenerateAccessToken(userID, role, sessionID string) (string, error) {
-	return generateToken(userID, role, sessionID, 15*time.Minute)
+func GenerateAccessToken(userID, role, sessionID string, IsAdmin bool) (string, error) {
+	return generateToken(userID, role, sessionID, IsAdmin, 15*time.Minute)
 }
 
-func generateToken(userID, role, sessionID string, duration time.Duration) (string, error) {
+func generateToken(userID, role, sessionID string, IsAdmin bool, duration time.Duration) (string, error) {
 	claims := TokenClaims{
 		UserID:  userID,
 		Role:    role,
 		Session: sessionID,
+		IsAdmin: IsAdmin,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Issuer:    "auth-service",
 			Subject:   userID,
-			Audience:  []string{"qmas-client"},
+			Audience:  []string{"qmas-service"},
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(duration)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
 			ID:        sessionID,
@@ -169,28 +173,70 @@ func CSRFTokenHandler(c *gin.Context) {
 func RefreshToken(c *gin.Context) {
 	refreshToken, err := c.Cookie(os.Getenv("COOKIE_NAME_REFRESH"))
 	if err != nil || refreshToken == "" {
-		helper.Error(c, http.StatusUnauthorized, "Token Tidak Ditemukan!", err.Error())
+		helper.Error(c, http.StatusUnauthorized, "Token tidak ditemukan!", "Refresh token tidak tersedia di cookie")
 		return
 	}
 
-	var session model.Session
-	err = config.DB.Where("refresh_token = ?", refreshToken).First(&session).Error
-	if err != nil || session.ExpiresAt.Before(time.Now()) {
-		helper.Error(c, http.StatusUnauthorized, "Refresh Token Tidak Valid!", err.Error())
+	hashedToken := HashToken(refreshToken)
+
+	var oldSession model.Session
+	tx := config.DB.Where("refresh_token = ?", hashedToken).First(&oldSession)
+
+	if tx.Error != nil {
+		helper.Error(c, http.StatusUnauthorized, "Token tidak valid atau sudah digunakan!", "Kemungkinan token telah direuse")
 		return
 	}
 
+	if oldSession.ExpiresAt.Before(time.Now()) {
+		helper.Error(c, http.StatusUnauthorized, "Refresh token sudah kadaluarsa!", "Silakan login ulang")
+		return
+	}
+
+	if oldSession.UserAgent != "" && oldSession.UserAgent != c.Request.UserAgent() {
+		helper.Error(c, http.StatusUnauthorized, "Perangkat tidak dikenali!", "User-Agent tidak cocok")
+		return
+	}
+	if oldSession.IP != "" && oldSession.IP != c.ClientIP() {
+		helper.Error(c, http.StatusUnauthorized, "Alamat IP tidak cocok!", "IP tidak valid")
+		return
+	}
 	var user model.User
-	if err := config.DB.First(&user, session.UserID).Error; err != nil {
-		helper.Error(c, http.StatusUnauthorized, "User Tidak Valid!", err.Error())
+	if err := config.DB.First(&user, oldSession.UserID).Error; err != nil {
+		helper.Error(c, http.StatusUnauthorized, "User tidak ditemukan!", err.Error())
 		return
 	}
+	if err := config.DB.Delete(&oldSession).Error; err != nil {
+		helper.Error(c, http.StatusInternalServerError, "Gagal menghapus session lama!", err.Error())
+		return
+	}
+	newRawRefreshToken := GenerateRandomString(64)
+	newHashedRefreshToken := HashToken(newRawRefreshToken)
 
-	accessToken, err := GenerateAccessToken(user.ID.String(), user.Role, session.ID.String())
+	newSession := model.Session{
+		ID:           uuid.New(),
+		UserID:       user.ID,
+		RefreshToken: newHashedRefreshToken,
+		UserAgent:    c.Request.UserAgent(),
+		IP:           c.ClientIP(),
+		CreatedAt:    time.Now(),
+		ExpiresAt:    time.Now().Add(24 * time.Hour),
+	}
+
+	if err := config.DB.Create(&newSession).Error; err != nil {
+		helper.Error(c, http.StatusInternalServerError, "Gagal membuat sesi baru!", err.Error())
+		return
+	}
+	accessToken, err := GenerateAccessToken(user.ID.String(), user.Role, newSession.ID.String(), user.IsAdmin)
 	if err != nil {
-		helper.Error(c, http.StatusInternalServerError, "Gagal Membuat Access Token!", err.Error())
+		helper.Error(c, http.StatusInternalServerError, "Gagal membuat access token!", err.Error())
+		return
 	}
 	SetAccessTokenCookie(c, accessToken)
+	SetRefreshTokenCookie(c, newRawRefreshToken)
+	helper.Success(c, http.StatusOK, "Access token berhasil diperbarui!", gin.H{})
+}
 
-	helper.Success(c, http.StatusOK, "Acces Token Berhasil Diperbarui!", gin.H{})
+func HashToken(token string) string {
+	hash := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(hash[:])
 }

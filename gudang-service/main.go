@@ -3,8 +3,9 @@ package main
 import (
 	"flag"
 	"fmt"
-	"gudang-service/auth-service/proto"
 	"gudang-service/config"
+	"gudang-service/gprcserver"
+	"gudang-service/grpcclient"
 	"gudang-service/routes"
 	"log"
 	"os"
@@ -12,17 +13,12 @@ import (
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
-	"google.golang.org/grpc"
 )
 
 func main() {
-	conn, err := grpc.Dial("localhost:50051", grpc.WithInsecure())
-	if err != nil {
-		log.Fatalf("❌ Gagal konek ke AuthService: %v", err)
-	}
-	defer conn.Close()
+	go gprcserver.StartGRPCServer()
+	authClient := grpcclient.InitAuthGRPCClient()
 
-	authClient := proto.NewAuthServiceClient(conn)
 	env := flag.String("env", "development", "Application environment (development|production)")
 	flag.Parse()
 	envFile := fmt.Sprintf(".env.%s", *env)
@@ -47,7 +43,5 @@ func main() {
 	if err := router.Run("0.0.0.0:" + os.Getenv("PORT")); err != nil {
 		log.Fatal("Failed to start server:", err)
 	}
-	// if err := router.RunTLS("192.168.1.53:"+os.Getenv("PORT"), "./cert/localhost.pem", "./cert/localhost-key.pem"); err != nil {
-	// 	log.Fatal("Failed to start server:", err)
-	// }
+	select {} // biar goroutine gak selesai
 }

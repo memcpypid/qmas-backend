@@ -29,10 +29,24 @@ var input struct {
 	WilayahID    uuid.UUID `json:"wilayah_id"` // Foreign Key ke Wilayah
 }
 
-func RegisterAdminGudang(c *gin.Context) {
+func RegisterAdmin(c *gin.Context) {
+	IsAdmin, exists := c.Get("IsAdmin")
+	if !exists {
+		helper.Error(c, http.StatusUnauthorized, "User tidak terautentikasi!", "Token tidak valid")
+		return
+	}
+	isAdminBool, ok := IsAdmin.(bool)
+	if !ok {
+		helper.Error(c, http.StatusUnauthorized, "User tidak terautentikasi!", "Gagal konversi bool")
+		return
+	}
 
 	if err := c.ShouldBindJSON(&input); err != nil {
 		helper.Error(c, http.StatusBadRequest, "Form Data Kurang Lengkap!", err.Error())
+		return
+	}
+	if input.Role == "admin_pusat" && !isAdminBool {
+		helper.Error(c, http.StatusUnauthorized, "Tidak Memiliki Ijin untuk Menambahkan Akun Ini!", "Tidak Memiliki Ijin untuk Menambahkan Akun Ini!")
 		return
 	}
 
@@ -47,6 +61,7 @@ func RegisterAdminGudang(c *gin.Context) {
 		Password: string(hashedPassword),
 		Role:     input.Role,
 		Verified: input.Verified,
+		IsAdmin:  false,
 	}
 
 	tx := config.DB.Begin()
@@ -170,37 +185,34 @@ func Login(c *gin.Context) {
 		helper.Error(c, http.StatusForbidden, "Akun belum diverifikasi!", "Silakan verifikasi akun Anda.")
 		return
 	}
-
-	// Hapus semua session lama
 	config.DB.Where("user_id = ?", user.ID).Delete(&model.Session{})
-
-	// Generate token dan simpan session
-	refreshToken := utils.GenerateRandomString(64)
+	rawRefreshToken := utils.GenerateRandomString(64)
+	hashedRefreshToken := utils.HashToken(rawRefreshToken)
 	session := model.Session{
 		ID:           uuid.New(),
 		UserID:       user.ID,
-		RefreshToken: refreshToken,
+		RefreshToken: hashedRefreshToken,
 		CreatedAt:    time.Now(),
 		ExpiresAt:    time.Now().Add(24 * time.Hour),
+		UserAgent:    c.Request.UserAgent(),
+		IP:           c.ClientIP(),
 	}
+
 	if err := config.DB.Create(&session).Error; err != nil {
 		helper.Error(c, http.StatusInternalServerError, "Gagal membuat sesi login!", err.Error())
 		return
 	}
-
-	accessToken, err := utils.GenerateAccessToken(user.ID.String(), user.Role, session.ID.String())
+	if err := config.DB.Model(&user).Update("last_login", time.Now()).Error; err != nil {
+		helper.Error(c, http.StatusInternalServerError, "Gagal menyimpan waktu login!", err.Error())
+		return
+	}
+	accessToken, err := utils.GenerateAccessToken(user.ID.String(), user.Role, session.ID.String(), user.IsAdmin)
 	if err != nil {
 		helper.Error(c, http.StatusInternalServerError, "Gagal membuat akses token!", err.Error())
 		return
 	}
-
-	// Simpan waktu login
-	config.DB.Model(&user).Update("last_login", time.Now())
-
-	// Set cookie
 	utils.SetAccessTokenCookie(c, accessToken)
-	utils.SetRefreshTokenCookie(c, refreshToken)
-
+	utils.SetRefreshTokenCookie(c, rawRefreshToken)
 	helper.Success(c, http.StatusOK, "Login berhasil!", gin.H{})
 }
 
@@ -241,7 +253,7 @@ func GetAllUserAdmin(c *gin.Context) {
 		return
 	}
 	var user []model.User
-	if result := config.DB.Preload("DataUser").Where("id != ?", userID).Find(&user); result.Error != nil {
+	if result := config.DB.Preload("DataUser").Where("id != ? AND is_admin !=?", userID, true).Find(&user); result.Error != nil {
 		helper.Error(c, http.StatusInternalServerError, "Gagal Mengambil Data User!", result.Error.Error())
 		return
 	}
@@ -280,8 +292,22 @@ func GetUserAuth(c *gin.Context) {
 
 func UpdateAdminGudang(c *gin.Context) {
 	userID := c.Param("user_id")
+	IsAdmin, exists := c.Get("IsAdmin")
+	if !exists {
+		helper.Error(c, http.StatusUnauthorized, "User tidak terautentikasi!", "Token tidak valid")
+		return
+	}
+	isAdminBool, ok := IsAdmin.(bool)
+	if !ok {
+		helper.Error(c, http.StatusUnauthorized, "User tidak terautentikasi!", "Gagal konversi bool")
+		return
+	}
 	if err := c.ShouldBindJSON(&input); err != nil {
 		helper.Error(c, http.StatusBadRequest, "Form Data Kurang Lengkap!", err.Error())
+		return
+	}
+	if !isAdminBool {
+		helper.Error(c, http.StatusUnauthorized, "Tidak Memiliki Ijin untuk Mengubah Akun Ini!", "Tidak Memiliki Ijin untuk Mengubah Akun Ini!")
 		return
 	}
 
@@ -292,8 +318,6 @@ func UpdateAdminGudang(c *gin.Context) {
 	}
 
 	tx := config.DB.Begin()
-
-	// Update password hanya jika dikirim
 	if input.Password != "" {
 		hashedPassword, err := bcrypt.GenerateFromPassword([]byte(input.Password), bcrypt.DefaultCost)
 		if err != nil {
@@ -307,6 +331,7 @@ func UpdateAdminGudang(c *gin.Context) {
 	user.Email = input.Email
 	user.Role = input.Role
 	user.Verified = input.Verified
+	user.IsAdmin = false
 
 	if err := tx.Save(&user).Error; err != nil {
 		tx.Rollback()
@@ -421,4 +446,30 @@ func UpdateUserAuth(c *gin.Context) {
 	}
 
 	helper.Success(c, http.StatusOK, "Berhasil Memperbarui Data User!", encrypted)
+}
+func DeleteUser(c *gin.Context) {
+	userID := c.Param("user_id")
+	IsAdmin, exists := c.Get("IsAdmin")
+	if !exists {
+		helper.Error(c, http.StatusUnauthorized, "User tidak terautentikasi!", "Token tidak valid")
+		return
+	}
+	isAdminBool, ok := IsAdmin.(bool)
+	if !ok {
+		helper.Error(c, http.StatusUnauthorized, "User tidak terautentikasi!", "Gagal konversi bool")
+		return
+	}
+	if !isAdminBool {
+		helper.Error(c, http.StatusUnauthorized, "Tidak Memiliki Ijin untuk Menghapus Akun Ini!", "Tidak Memiliki Ijin untuk Menghapus Akun Ini!")
+		return
+	}
+	if err := config.DB.Delete(&model.User{}, "id = ?", userID).Error; err != nil {
+		helper.Error(c, http.StatusInternalServerError, "Gagal Menghapus Akun User!", err.Error())
+		return
+	}
+	if err := config.DB.Delete(&model.DataUser{}, "user_id = ?", userID).Error; err != nil {
+		helper.Error(c, http.StatusInternalServerError, "Gagal Menghapus Data User!", err.Error())
+		return
+	}
+	helper.Success(c, http.StatusOK, "Berhasil Menghapus Akun Dan Data User!", nil)
 }

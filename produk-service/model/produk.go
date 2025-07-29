@@ -13,7 +13,7 @@ type Produk struct {
 	Kemasan    string         `gorm:"not null" json:"kemasan"`                     // Contoh: 120 ML
 	JumlahIsi  int            `gorm:"not null" json:"jumlah_isi"`                  // Contoh: 48
 	Satuan     string         `gorm:"not null;default:'per karton'" json:"satuan"` // per karton, per galon, dll
-	KodeSKU    string         `gorm:"unique;not null" json:"kode_sku"`
+	KodeSKU    string         `gorm:"not null" json:"kode_sku"`
 	Deskripsi  string         `json:"deskripsi"`
 	Kategori   string         `gorm:"not null" json:"kategori"` // Misal: air-mineral, galon, kemasan
 	Harga      float64        `gorm:"not null" json:"harga"`

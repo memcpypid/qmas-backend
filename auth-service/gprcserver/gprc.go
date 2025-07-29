@@ -1,8 +1,9 @@
-package server
+package gprcserver
 
 import (
 	"context"
 	"fmt"
+	"log"
 	"net"
 
 	"auth-service/auth-service/proto"
@@ -43,7 +44,7 @@ func StartGRPCServer() {
 	grpcServer := grpc.NewServer()
 	proto.RegisterAuthServiceServer(grpcServer, &AuthServer{})
 
-	fmt.Println("gRPC Auth Service running on port 50051")
+	log.Println("gRPC Auth Service running on port 50051")
 	if err := grpcServer.Serve(lis); err != nil {
 		panic(fmt.Sprintf("gagal serve: %v", err))
 	}

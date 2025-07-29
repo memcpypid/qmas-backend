@@ -2,8 +2,8 @@ package main
 
 import (
 	"auth-service/config"
+	"auth-service/gprcserver"
 	"auth-service/routes"
-	"auth-service/server"
 	"auth-service/utils"
 	"flag"
 	"fmt"
@@ -16,7 +16,7 @@ import (
 )
 
 func main() {
-	go server.StartGRPCServer()
+	go gprcserver.StartGRPCServer()
 	env := flag.String("env", "development", "Application environment (development|production)")
 	flag.Parse()
 	envFile := fmt.Sprintf(".env.%s", *env)

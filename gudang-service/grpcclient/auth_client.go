@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"gudang-service/auth-service/proto"
 	"log"
+	"sync"
 	"time"
 
 	"google.golang.org/grpc"
@@ -14,11 +15,6 @@ type AuthClient struct {
 	conn   *grpc.ClientConn
 	client proto.AuthServiceClient
 }
-
-// ValidateAccessToken implements proto.AuthServiceClient.
-// func (a *AuthClient) ValidateAccessToken(ctx context.Context, in *proto.ValidateRequest, opts ...grpc.CallOption) (*proto.ValidateResponse, error) {
-// 	panic("unimplemented")
-// }
 
 func NewAuthClient(address string) (*AuthClient, error) {
 	conn, err := grpc.Dial(address, grpc.WithInsecure())
@@ -42,4 +38,21 @@ func (a *AuthClient) ValidateAccessToken(token string) (*proto.ValidateResponse,
 
 func (a *AuthClient) Close() {
 	a.conn.Close()
+}
+
+var (
+	authClient proto.AuthServiceClient
+	authOnce   sync.Once
+)
+
+func InitAuthGRPCClient() proto.AuthServiceClient {
+	authOnce.Do(func() {
+		conn, err := grpc.Dial("localhost:50051", grpc.WithInsecure())
+		if err != nil {
+			log.Fatalf("❌ Gagal konek ke AuthService: %v", err)
+		}
+		log.Println("✅ Berhasil konek ke AuthService gRPC")
+		authClient = proto.NewAuthServiceClient(conn)
+	})
+	return authClient
 }
