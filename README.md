@@ -25,6 +25,6 @@ qmas-backend/
 ├── auth-service/        # Service untuk autentikasi dan manajemen user
 ├── gudang-service/      # Service untuk manajemen gudang dan stok
 ├── produk-service/      # Service untuk manajemen produk
-├── gateway-api/         # (Opsional) API Gateway (Gin Reverse Proxy / gRPC Gateway)
-├── proto/               # File .proto untuk komunikasi antar service
+├── stok-service         # Service Manajemen Stok 
+├── gateway-api/         # File .proto untuk komunikasi antar service
 └── docs/                # Dokumentasi API & arsitektur
