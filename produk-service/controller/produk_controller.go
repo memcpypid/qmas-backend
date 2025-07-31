@@ -18,13 +18,49 @@ import (
 
 func GetAllProduk(c *gin.Context) {
 	var produk []model.Produk
-	config.DB.Preload("FotoProduk").Find(&produk)
+	var total int64
+	limitQuery := c.DefaultQuery("limit", "10")
+	offsetQuery := c.DefaultQuery("offset", "0")
+	startDate := c.Query("start_date")
+	endDate := c.Query("end_date")
+
+	limit, err := strconv.Atoi(limitQuery)
+	if err != nil || limit <= 0 || limit > 100 {
+		limit = 10
+	}
+	offset, err := strconv.Atoi(offsetQuery)
+	if err != nil || offset < 0 {
+		offset = 0
+	}
+
+	db := config.DB.Preload("FotoProduk").Model(&model.Produk{})
+	layout := "2006-01-02"
+	if startDate != "" && endDate != "" {
+		if _, err := time.Parse(layout, startDate); err != nil {
+			helper.Error(c, http.StatusBadRequest, "Format start_date salah (YYYY-MM-DD)", err.Error())
+			return
+		}
+		if _, err := time.Parse(layout, endDate); err != nil {
+			helper.Error(c, http.StatusBadRequest, "Format end_date salah (YYYY-MM-DD)", err.Error())
+			return
+		}
+		db = db.Where("created_at BETWEEN ? AND ?", startDate+" 00:00:00", endDate+" 23:59:59")
+	}
+
+	if err := db.Count(&total).Error; err != nil {
+		helper.Error(c, http.StatusInternalServerError, "Gagal menghitung data", err.Error())
+		return
+	}
+	if err := db.Order("created_at DESC").Limit(limit).Offset(offset).Find(&produk).Error; err != nil {
+		helper.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
+		return
+	}
 	encrypted, err := utils.EncryptAESJSON(produk)
 	if err != nil {
 		helper.Error(c, http.StatusInternalServerError, "Gagal Melakukan Decrypt Data!", err.Error())
 		return
 	}
-	helper.Success(c, http.StatusOK, "Berhasil Mengambil Data Produk!", encrypted)
+	helper.SuccessPagination(c, http.StatusOK, "Berhasil ambil data Mutasi!", encrypted, limit, offset, int(total))
 }
 
 func GetProdukByID(c *gin.Context) {
@@ -115,8 +151,6 @@ func UpdateProduk(c *gin.Context) {
 		helper.Error(c, http.StatusNotFound, "Produk tidak ditemukan", err.Error())
 		return
 	}
-
-	// Update field jika dikirim
 	if nama := c.PostForm("nama"); nama != "" {
 		produk.Nama = nama
 	}
@@ -145,8 +179,6 @@ func UpdateProduk(c *gin.Context) {
 			produk.Harga = harga
 		}
 	}
-
-	// Tambahkan foto baru jika ada
 	form, err := c.MultipartForm()
 	if err == nil {
 		files := form.File["foto_produk[]"]
@@ -162,7 +194,7 @@ func UpdateProduk(c *gin.Context) {
 				ID:       uuid.New(),
 				ProdukID: produk.ID,
 				URL:      "/uploads/produk/" + filename,
-				IsUtama:  false, // default tidak utama
+				IsUtama:  false,
 			})
 		}
 	}

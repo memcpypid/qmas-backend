@@ -44,11 +44,11 @@ func main() {
 
 	config.ConnectDatabase()
 	routes.SetupRoutes(router)
-	if err := router.Run("0.0.0.0:" + os.Getenv("PORT")); err != nil {
-		log.Fatal("Failed to start server:", err)
-	}
-	// if err := router.RunTLS("0.0.0.0:"+os.Getenv("PORT"), "./cert/cert.pem", "./cert/key.pem"); err != nil {
+	// if err := router.Run("0.0.0.0:" + os.Getenv("PORT")); err != nil {
 	// 	log.Fatal("Failed to start server:", err)
 	// }
+	if err := router.RunTLS("0.0.0.0:"+os.Getenv("PORT"), "./192.168.1.53.pem", "./192.168.1.53-key.pem"); err != nil {
+		log.Fatal("Failed to start server:", err)
+	}
 	select {} // biar goroutine gak selesai
 }

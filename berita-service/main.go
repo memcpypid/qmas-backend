@@ -1,0 +1,49 @@
+package main
+
+import (
+	"berita-service/config"
+	"berita-service/grpcclient"
+	"berita-service/routes"
+	"flag"
+	"fmt"
+
+	"log"
+	"os"
+
+	"github.com/gin-contrib/cors"
+	"github.com/gin-gonic/gin"
+	"github.com/joho/godotenv"
+)
+
+func main() {
+
+	authClient := grpcclient.InitAuthGRPCClient()
+	env := flag.String("env", "development", "Application environment (development|production)")
+	flag.Parse()
+	envFile := fmt.Sprintf(".env.%s", *env)
+	if err := godotenv.Load(envFile); err != nil {
+		log.Fatalf("Gagal load file %s: %v", envFile, err)
+	}
+	gin.SetMode(os.Getenv("GIN_MODE"))
+	router := gin.Default()
+	corsConfig := cors.Config{
+		AllowOrigins:     []string{os.Getenv("ORIGIN")},
+		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"},
+		AllowHeaders:     []string{"Origin", "Content-Type", "Content-Length", "Accept-Encoding", "X-CSRF-Token", "Authorization", "Accept", "Cache-Control", "X-Requested-With"},
+		ExposeHeaders:    []string{"Content-Length"},
+		AllowCredentials: true,
+	}
+
+	router.Use(cors.New(corsConfig))
+	router.Use(gin.Logger())
+	router.Use(gin.Recovery())
+
+	config.ConnectDatabase()
+	routes.SetupRoutes(authClient, router)
+	// if err := router.Run("0.0.0.0:" + os.Getenv("PORT")); err != nil {
+	// 	log.Fatal("Failed to start server:", err)
+	// }
+	if err := router.RunTLS("0.0.0.0:"+os.Getenv("PORT"), "./192.168.1.53.pem", "./192.168.1.53-key.pem"); err != nil {
+		log.Fatal("Failed to start server:", err)
+	}
+}

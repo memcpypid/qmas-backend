@@ -18,6 +18,7 @@ type StokGudang struct {
 	IsAktif     bool           `gorm:"default:true" json:"is_aktif"`
 	
 	UpdatedBy   uuid.UUID      `gorm:"type:uuid" json:"updated_by"`
+	
 	UpdatedAt   time.Time      `json:"updated_at"`
 	CreatedAt   time.Time      `json:"created_at"`
 	DeletedAt   gorm.DeletedAt `gorm:"index" json:"-"`

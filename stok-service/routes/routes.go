@@ -1,16 +1,20 @@
 package routes
 
 import (
-	"produk-service/auth-service/proto"
-	"produk-service/middleware"
+	"stok-service/auth-service/proto"
 
 	"github.com/gin-gonic/gin"
 )
 
 func SetupRoutes(authClient proto.AuthServiceClient, router *gin.Engine) {
-	static := router.Group("/")
-	static.Static("/uploads", "./uploads")
-	gudang := router.Group("/api")
-	gudang.Use(middleware.AuthMiddleware(authClient))
-	ProdukRoutes(gudang)
+	LogStok := router.Group("/api")
+	Stok := router.Group("/api")
+	mutasiStok := router.Group("/api")
+	// LogStok.Use(middleware.AuthMiddleware(authClient))
+	// Stok.Use(middleware.AuthMiddleware(authClient))
+	// mutasiStok.Use(middleware.AuthMiddleware(authClient))
+
+	LogStokRoutes(LogStok)
+	StokRoutes(Stok)
+	MutasiStok(mutasiStok)
 }

@@ -97,10 +97,10 @@ func SetAccessTokenCookie(c *gin.Context, token string) {
 	}
 	expirationTime := time.Now().Add(15 * time.Minute)
 	http.SetCookie(c.Writer, &http.Cookie{
-		Name:  os.Getenv("COOKIE_NAME_ACCESS"),
-		Value: token,
-		Path:  os.Getenv("COOKIE_PATH"),
-		// Domain:   os.Getenv("DOMAIN"),  // Sesuaikan dengan domain Anda
+		Name:     os.Getenv("COOKIE_NAME_ACCESS"),
+		Value:    token,
+		Path:     os.Getenv("COOKIE_PATH"),
+		Domain:   os.Getenv("DOMAIN"),  // Sesuaikan dengan domain Anda
 		Expires:  expirationTime,       // Berlaku 1 jam
 		HttpOnly: httpOnly,             // Mencegah akses JavaScript (XSS Protection)
 		Secure:   secure,               // Hanya dikirim melalui HTTPS
@@ -121,10 +121,10 @@ func SetRefreshTokenCookie(c *gin.Context, token string) {
 	}
 	expirationTime := time.Now().Add(24 * time.Hour)
 	http.SetCookie(c.Writer, &http.Cookie{
-		Name:  os.Getenv("COOKIE_NAME_REFRESH"),
-		Value: token,
-		Path:  os.Getenv("COOKIE_PATH"),
-		// Domain:   os.Getenv("DOMAIN"),  // Sesuaikan dengan domain Anda
+		Name:     os.Getenv("COOKIE_NAME_REFRESH"),
+		Value:    token,
+		Path:     os.Getenv("COOKIE_PATH"),
+		Domain:   os.Getenv("DOMAIN"),  // Sesuaikan dengan domain Anda
 		Expires:  expirationTime,       // Berlaku 1 jam
 		HttpOnly: httpOnly,             // Mencegah akses JavaScript (XSS Protection)
 		Secure:   secure,               // Hanya dikirim melalui HTTPS

@@ -7,6 +7,7 @@ import (
 	"auth-service/utils"
 	"fmt"
 	"net/http"
+	"strconv"
 
 	"strings"
 	"time"
@@ -222,39 +223,64 @@ func Logout(c *gin.Context) {
 		helper.Error(c, http.StatusUnauthorized, "User tidak terautentikasi!", "Token tidak valid")
 		return
 	}
-
 	var user model.User
 	if err := config.DB.First(&user, "id = ?", userID).Error; err != nil {
 		helper.Error(c, http.StatusNotFound, "User tidak ditemukan!", err.Error())
 		return
 	}
-
-	// Hapus semua session milik user ini
 	if err := config.DB.Where("user_id = ?", userID).Delete(&model.Session{}).Error; err != nil {
 		helper.Error(c, http.StatusInternalServerError, "Gagal menghapus sesi!", err.Error())
 		return
 	}
-
-	// Update waktu logout
 	if err := config.DB.Model(&user).Update("last_logout", time.Now()).Error; err != nil {
 		helper.Error(c, http.StatusInternalServerError, "Gagal menyimpan waktu logout!", err.Error())
 		return
 	}
-
-	// Hapus cookie token
 	utils.ClearAuthCookies(c)
-
 	helper.Success(c, http.StatusOK, "Logout berhasil!", gin.H{})
 }
 func GetAllUserAdmin(c *gin.Context) {
 	userID, exists := c.Get("userID")
+	var user []model.User
+	var total int64
 	if !exists {
 		helper.Error(c, http.StatusUnauthorized, "User tidak terautentikasi!", "Token tidak valid")
 		return
 	}
-	var user []model.User
-	if result := config.DB.Preload("DataUser").Where("id != ? AND is_admin !=?", userID, true).Find(&user); result.Error != nil {
-		helper.Error(c, http.StatusInternalServerError, "Gagal Mengambil Data User!", result.Error.Error())
+
+	limitQuery := c.DefaultQuery("limit", "10")
+	offsetQuery := c.DefaultQuery("offset", "0")
+	startDate := c.Query("start_date")
+	endDate := c.Query("end_date")
+
+	limit, err := strconv.Atoi(limitQuery)
+	if err != nil || limit <= 0 || limit > 100 {
+		limit = 10
+	}
+	offset, err := strconv.Atoi(offsetQuery)
+	if err != nil || offset < 0 {
+		offset = 0
+	}
+
+	db := config.DB.Preload("DataUser").Model(&model.User{}).Where("is_admin != ? AND id != ?", true, userID)
+	layout := "2006-01-02"
+	if startDate != "" && endDate != "" {
+		if _, err := time.Parse(layout, startDate); err != nil {
+			helper.Error(c, http.StatusBadRequest, "Format start_date salah (YYYY-MM-DD)", err.Error())
+			return
+		}
+		if _, err := time.Parse(layout, endDate); err != nil {
+			helper.Error(c, http.StatusBadRequest, "Format end_date salah (YYYY-MM-DD)", err.Error())
+			return
+		}
+		db = db.Where("created_at BETWEEN ? AND ? AND is_admin !=? AND id !=?", startDate+" 00:00:00", endDate+" 23:59:59", true, userID)
+	}
+	if err := db.Count(&total).Error; err != nil {
+		helper.Error(c, http.StatusInternalServerError, "Gagal menghitung data", err.Error())
+		return
+	}
+	if err := db.Order("created_at DESC").Limit(limit).Offset(offset).Find(&user).Error; err != nil {
+		helper.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
 		return
 	}
 	encrypted, err := utils.EncryptAESJSON(user)
@@ -262,7 +288,8 @@ func GetAllUserAdmin(c *gin.Context) {
 		helper.Error(c, http.StatusInternalServerError, "Gagal Melakukan Decrypt Data!", err.Error())
 		return
 	}
-	helper.Success(c, http.StatusOK, "Berhasil Mengambil Data!", encrypted)
+
+	helper.SuccessPagination(c, http.StatusOK, "Berhasil ambil data Mutasi!", encrypted, limit, offset, int(total))
 }
 
 func GetUserAuth(c *gin.Context) {

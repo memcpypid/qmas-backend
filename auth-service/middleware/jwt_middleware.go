@@ -45,18 +45,17 @@ func AuthMiddleware(roles []string, IsaAdmin []bool) gin.HandlerFunc {
 			helper.Error(c, http.StatusUnauthorized, "Akses ditolak", "Role tidak diizinkan")
 			return
 		}
-		Admin := false
+		allow := false
 		for _, A := range IsaAdmin {
 			if claims.IsAdmin == A {
-				Admin = true
+				allow = true
 				break
 			}
 		}
-		if !Admin {
+		if !allow {
 			helper.Error(c, http.StatusUnauthorized, "Akses ditolak", "Role tidak diizinkan")
 			return
 		}
-		// Set ke context
 		c.Set("userID", claims.UserID)
 		c.Set("role", claims.Role)
 		c.Set("sessionID", claims.Session)
