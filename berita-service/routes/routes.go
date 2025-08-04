@@ -1,19 +1,20 @@
 package routes
 
 import (
-	"berita-service/auth-service/proto"
+	"berita-service/controller"
 	"berita-service/middleware"
 
 	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
 )
 
-func SetupRoutes(authClient proto.AuthServiceClient, router *gin.Engine) {
+func SetupRoutes(router *gin.Engine) {
 	static := router.Group("/")
-	// static.Use(middleware.CacheControlMiddleware())
 	static.Static("/uploads", "./uploads")
 	berita := router.Group("/api")
-	berita.Use(middleware.AuthMiddleware(authClient))
+	berita.GET("/berita-content", controller.GetAllBeritaQuery)
+	berita.GET("/berita-content/:slug", controller.GetDetailBeritaBySlug)
+	berita.Use(middleware.AuthMiddleware)
 	berita.Use(gzip.Gzip(gzip.BestCompression))
 	BeritaRoutes(berita)
 }

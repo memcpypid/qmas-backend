@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"stok-service/config"
-	"stok-service/grpcclient"
 	"stok-service/routes"
 
 	"log"
@@ -17,14 +16,21 @@ import (
 )
 
 func main() {
-
-	authClient := grpcclient.InitAuthGRPCClient()
+	//ENV
 	env := flag.String("env", "development", "Application environment (development|production)")
 	flag.Parse()
 	envFile := fmt.Sprintf(".env.%s", *env)
 	if err := godotenv.Load(envFile); err != nil {
 		log.Fatalf("Gagal load file %s: %v", envFile, err)
 	}
+	config.ConnectDatabase()
+	//GRPCCLIENT
+	config.InitAuthGRPCClient()
+	config.InitProdukGRPCClient()
+	config.InitGudangGRPCClient()
+	defer config.CloseProdukGRPCClient()
+	defer config.CloseAuthGRPCClient()
+	defer config.CloseGudangGRPCClient()
 	config.InitAesKey()
 	gin.SetMode(os.Getenv("GIN_MODE"))
 	router := gin.Default()
@@ -40,8 +46,7 @@ func main() {
 	router.Use(gin.Logger())
 	router.Use(gin.Recovery())
 
-	config.ConnectDatabase()
-	routes.SetupRoutes(authClient, router)
+	routes.SetupRoutes(router)
 	// if err := router.Run("0.0.0.0:" + os.Getenv("PORT")); err != nil {
 	// 	log.Fatal("Failed to start server:", err)
 	// }

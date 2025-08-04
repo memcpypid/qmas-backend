@@ -4,15 +4,21 @@ import (
 	"context"
 	"fmt"
 	"net"
+	"os"
 
+	"gudang-service/config"
 	"gudang-service/gudang-service/proto"
+	"gudang-service/model"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type GudangServer struct {
 	proto.UnimplementedGudangServiceServer
 }
+
 func (s *GudangServer) GetGudangByID(ctx context.Context, req *proto.GudangRequestByID) (*proto.GudangResponse, error) {
 	return &proto.GudangResponse{
 		Id:        req.GudangId,
@@ -24,16 +30,29 @@ func (s *GudangServer) GetGudangByID(ctx context.Context, req *proto.GudangReque
 	}, nil
 }
 
-func (s *GudangServer) GetGudangByUserID(ctx context.Context, req *proto.GudangRequestByUserID) (*proto.GudangListResponse, error) {
-	return &proto.GudangListResponse{
-		Gudangs: []*proto.GudangResponse{
-			{Id: "1", Nama: "Gudang A", Alamat: "Jalan A"},
-			{Id: "2", Nama: "Gudang B", Alamat: "Jalan B"},
-		},
+func (s *GudangServer) GetGudangByUserID(ctx context.Context, req *proto.GudangRequestByUserID) (*proto.GudangResponse, error) {
+	var gudangs model.Gudang
+	userID := req.GetUserId()
+	err := config.DB.
+		Joins("JOIN gudang_users ON gudangs.id = gudang_users.gudang_id").
+		Where("gudang_users.user_id = ?", userID).
+		Preload("UserIDs").
+		Find(&gudangs).Error
+
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "Gagal mengambil data gudang: %v", err)
+	}
+	return &proto.GudangResponse{
+		Id:        gudangs.ID.String(),
+		Nama:      gudangs.Nama,
+		Alamat:    gudangs.Alamat,
+		DaerahId:  string(gudangs.DaerahID.String()),
+		WilayahId: string(gudangs.WilayahID.String()),
+		Aktif:     gudangs.Aktif,
 	}, nil
 }
 func StartGRPCServer() {
-	lis, err := net.Listen("tcp", ":50052")
+	lis, err := net.Listen("tcp", os.Getenv("GRPC_GUDANG"))
 	if err != nil {
 		panic(fmt.Sprintf("gagal listen: %v", err))
 	}

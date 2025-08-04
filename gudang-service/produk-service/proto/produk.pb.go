@@ -65,6 +65,50 @@ func (x *ProdukRequestByID) GetProdukId() string {
 	return ""
 }
 
+type ProdukRequestByIDList struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ProdukId      []string               `protobuf:"bytes,1,rep,name=produk_id,json=produkId,proto3" json:"produk_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProdukRequestByIDList) Reset() {
+	*x = ProdukRequestByIDList{}
+	mi := &file_proto_produk_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProdukRequestByIDList) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProdukRequestByIDList) ProtoMessage() {}
+
+func (x *ProdukRequestByIDList) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_produk_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProdukRequestByIDList.ProtoReflect.Descriptor instead.
+func (*ProdukRequestByIDList) Descriptor() ([]byte, []int) {
+	return file_proto_produk_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *ProdukRequestByIDList) GetProdukId() []string {
+	if x != nil {
+		return x.ProdukId
+	}
+	return nil
+}
+
 type ProdukResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -76,15 +120,16 @@ type ProdukResponse struct {
 	Deskripsi     string                 `protobuf:"bytes,7,opt,name=deskripsi,proto3" json:"deskripsi,omitempty"`
 	Kategori      string                 `protobuf:"bytes,8,opt,name=kategori,proto3" json:"kategori,omitempty"`
 	Harga         float64                `protobuf:"fixed64,9,opt,name=harga,proto3" json:"harga,omitempty"`
-	CreatedAt     string                 `protobuf:"bytes,10,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt     string                 `protobuf:"bytes,11,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	FotoProduk    []string               `protobuf:"bytes,10,rep,name=foto_produk,json=fotoProduk,proto3" json:"foto_produk,omitempty"`
+	CreatedAt     string                 `protobuf:"bytes,11,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt     string                 `protobuf:"bytes,12,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ProdukResponse) Reset() {
 	*x = ProdukResponse{}
-	mi := &file_proto_produk_proto_msgTypes[1]
+	mi := &file_proto_produk_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -96,7 +141,7 @@ func (x *ProdukResponse) String() string {
 func (*ProdukResponse) ProtoMessage() {}
 
 func (x *ProdukResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_produk_proto_msgTypes[1]
+	mi := &file_proto_produk_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -109,7 +154,7 @@ func (x *ProdukResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProdukResponse.ProtoReflect.Descriptor instead.
 func (*ProdukResponse) Descriptor() ([]byte, []int) {
-	return file_proto_produk_proto_rawDescGZIP(), []int{1}
+	return file_proto_produk_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *ProdukResponse) GetId() string {
@@ -175,6 +220,13 @@ func (x *ProdukResponse) GetHarga() float64 {
 	return 0
 }
 
+func (x *ProdukResponse) GetFotoProduk() []string {
+	if x != nil {
+		return x.FotoProduk
+	}
+	return nil
+}
+
 func (x *ProdukResponse) GetCreatedAt() string {
 	if x != nil {
 		return x.CreatedAt
@@ -189,13 +241,59 @@ func (x *ProdukResponse) GetUpdatedAt() string {
 	return ""
 }
 
+type ProdukResponseList struct {
+	state         protoimpl.MessageState     `protogen:"open.v1"`
+	Produk        map[string]*ProdukResponse `protobuf:"bytes,1,rep,name=produk,proto3" json:"produk,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProdukResponseList) Reset() {
+	*x = ProdukResponseList{}
+	mi := &file_proto_produk_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProdukResponseList) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProdukResponseList) ProtoMessage() {}
+
+func (x *ProdukResponseList) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_produk_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProdukResponseList.ProtoReflect.Descriptor instead.
+func (*ProdukResponseList) Descriptor() ([]byte, []int) {
+	return file_proto_produk_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *ProdukResponseList) GetProduk() map[string]*ProdukResponse {
+	if x != nil {
+		return x.Produk
+	}
+	return nil
+}
+
 var File_proto_produk_proto protoreflect.FileDescriptor
 
 const file_proto_produk_proto_rawDesc = "" +
 	"\n" +
 	"\x12proto/produk.proto\x12\x05proto\"0\n" +
 	"\x11ProdukRequestByID\x12\x1b\n" +
-	"\tproduk_id\x18\x01 \x01(\tR\bprodukId\"\xae\x02\n" +
+	"\tproduk_id\x18\x01 \x01(\tR\bprodukId\"4\n" +
+	"\x15ProdukRequestByIDList\x12\x1b\n" +
+	"\tproduk_id\x18\x01 \x03(\tR\bprodukId\"\xcf\x02\n" +
 	"\x0eProdukResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04nama\x18\x02 \x01(\tR\x04nama\x12\x19\n" +
@@ -206,14 +304,22 @@ const file_proto_produk_proto_rawDesc = "" +
 	"\x06satuan\x18\x06 \x01(\tR\x06satuan\x12\x1c\n" +
 	"\tdeskripsi\x18\a \x01(\tR\tdeskripsi\x12\x1a\n" +
 	"\bkategori\x18\b \x01(\tR\bkategori\x12\x14\n" +
-	"\x05harga\x18\t \x01(\x01R\x05harga\x12\x1d\n" +
+	"\x05harga\x18\t \x01(\x01R\x05harga\x12\x1f\n" +
+	"\vfoto_produk\x18\n" +
+	" \x03(\tR\n" +
+	"fotoProduk\x12\x1d\n" +
 	"\n" +
-	"created_at\x18\n" +
-	" \x01(\tR\tcreatedAt\x12\x1d\n" +
+	"created_at\x18\v \x01(\tR\tcreatedAt\x12\x1d\n" +
 	"\n" +
-	"updated_at\x18\v \x01(\tR\tupdatedAt2Q\n" +
+	"updated_at\x18\f \x01(\tR\tupdatedAt\"\xa5\x01\n" +
+	"\x12ProdukResponseList\x12=\n" +
+	"\x06produk\x18\x01 \x03(\v2%.proto.ProdukResponseList.ProdukEntryR\x06produk\x1aP\n" +
+	"\vProdukEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12+\n" +
+	"\x05value\x18\x02 \x01(\v2\x15.proto.ProdukResponseR\x05value:\x028\x012\x9f\x01\n" +
 	"\rProdukService\x12@\n" +
-	"\rGetProdukByID\x12\x18.proto.ProdukRequestByID\x1a\x15.proto.ProdukResponseB\x16Z\x14produk-service/protob\x06proto3"
+	"\rGetProdukByID\x12\x18.proto.ProdukRequestByID\x1a\x15.proto.ProdukResponse\x12L\n" +
+	"\x11GetProdukByIDList\x12\x1c.proto.ProdukRequestByIDList\x1a\x19.proto.ProdukResponseListB\x16Z\x14produk-service/protob\x06proto3"
 
 var (
 	file_proto_produk_proto_rawDescOnce sync.Once
@@ -227,19 +333,26 @@ func file_proto_produk_proto_rawDescGZIP() []byte {
 	return file_proto_produk_proto_rawDescData
 }
 
-var file_proto_produk_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_proto_produk_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_proto_produk_proto_goTypes = []any{
-	(*ProdukRequestByID)(nil), // 0: proto.ProdukRequestByID
-	(*ProdukResponse)(nil),    // 1: proto.ProdukResponse
+	(*ProdukRequestByID)(nil),     // 0: proto.ProdukRequestByID
+	(*ProdukRequestByIDList)(nil), // 1: proto.ProdukRequestByIDList
+	(*ProdukResponse)(nil),        // 2: proto.ProdukResponse
+	(*ProdukResponseList)(nil),    // 3: proto.ProdukResponseList
+	nil,                           // 4: proto.ProdukResponseList.ProdukEntry
 }
 var file_proto_produk_proto_depIdxs = []int32{
-	0, // 0: proto.ProdukService.GetProdukByID:input_type -> proto.ProdukRequestByID
-	1, // 1: proto.ProdukService.GetProdukByID:output_type -> proto.ProdukResponse
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	4, // 0: proto.ProdukResponseList.produk:type_name -> proto.ProdukResponseList.ProdukEntry
+	2, // 1: proto.ProdukResponseList.ProdukEntry.value:type_name -> proto.ProdukResponse
+	0, // 2: proto.ProdukService.GetProdukByID:input_type -> proto.ProdukRequestByID
+	1, // 3: proto.ProdukService.GetProdukByIDList:input_type -> proto.ProdukRequestByIDList
+	2, // 4: proto.ProdukService.GetProdukByID:output_type -> proto.ProdukResponse
+	3, // 5: proto.ProdukService.GetProdukByIDList:output_type -> proto.ProdukResponseList
+	4, // [4:6] is the sub-list for method output_type
+	2, // [2:4] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_proto_produk_proto_init() }
@@ -253,7 +366,7 @@ func file_proto_produk_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_produk_proto_rawDesc), len(file_proto_produk_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

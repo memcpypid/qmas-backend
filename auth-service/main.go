@@ -16,13 +16,22 @@ import (
 )
 
 func main() {
-	go gprcserver.StartGRPCServer()
 	env := flag.String("env", "development", "Application environment (development|production)")
 	flag.Parse()
 	envFile := fmt.Sprintf(".env.%s", *env)
+
 	if err := godotenv.Load(envFile); err != nil {
 		log.Fatalf("Gagal load file %s: %v", envFile, err)
 	}
+	
+	err := gprcserver.InitGRPCServer()
+	if err != nil {
+		log.Fatalf("gagal inisialisasi gRPC server: %v", err)
+	}
+	defer gprcserver.StopGRPCServer()
+	go gprcserver.StartGRPCServer()
+	config.InitGudangGRPCClient()
+	defer config.CloseGudangGRPCClient()
 
 	utils.InitJWT()
 	config.InitAesKey()
@@ -50,5 +59,5 @@ func main() {
 	if err := router.RunTLS("0.0.0.0:"+os.Getenv("PORT"), "./192.168.1.53.pem", "./192.168.1.53-key.pem"); err != nil {
 		log.Fatal("Failed to start server:", err)
 	}
-	select {} // biar goroutine gak selesai
+	select {}
 }

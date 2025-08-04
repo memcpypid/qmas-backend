@@ -13,4 +13,5 @@ func BeritaRoutes(router *gin.RouterGroup) {
 	router.PUT("/berita/:id", controller.UpdateBerita)
 	router.DELETE("/berita/:id", controller.DeleteBerita)
 	router.DELETE("/berita-media/:berita_id/media/:media_id", controller.DeleteMediaBerita)
+
 }

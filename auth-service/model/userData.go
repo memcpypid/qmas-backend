@@ -18,7 +18,6 @@ type DataUser struct {
 	Wilayah      Wilayah   `gorm:"foreignKey:WilayahID" json:"wilayah"`
 	DaerahID     uuid.UUID `gorm:"type:bigint;not null" json:"daerah_id"`  // Foreign Key ke Daerah
 	WilayahID    uuid.UUID `gorm:"type:bigint;not null" json:"wilayah_id"` // Foreign Key ke Wilayah
-	// Waktu otomatis dari GORM
 	CreatedAt time.Time      `json:"created_at"`
 	UpdatedAt time.Time      `json:"updated_at"`
 	DeletedAt gorm.DeletedAt `gorm:"index" json:"-"`

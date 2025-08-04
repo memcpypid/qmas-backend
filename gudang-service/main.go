@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"gudang-service/config"
 	"gudang-service/gprcserver"
-	"gudang-service/grpcclient"
 	"gudang-service/routes"
 	"log"
 	"os"
@@ -16,15 +15,20 @@ import (
 )
 
 func main() {
-	go gprcserver.StartGRPCServer()
-	authClient := grpcclient.InitAuthGRPCClient()
-
+	//ENV
 	env := flag.String("env", "development", "Application environment (development|production)")
 	flag.Parse()
 	envFile := fmt.Sprintf(".env.%s", *env)
 	if err := godotenv.Load(envFile); err != nil {
 		log.Fatalf("Gagal load file %s: %v", envFile, err)
 	}
+	//GRPC
+	go gprcserver.StartGRPCServer()
+	config.InitAuthGRPCClient()
+	config.InitProdukGRPCClient()
+	defer config.CloseProdukGRPCClient()
+	defer config.CloseAuthGRPCClient()
+
 	config.InitAesKey()
 	gin.SetMode(os.Getenv("GIN_MODE"))
 	router := gin.Default()
@@ -39,7 +43,7 @@ func main() {
 	router.Use(gin.Logger())
 	router.Use(gin.Recovery())
 	config.ConnectDatabase()
-	routes.SetupRoutes(authClient, router)
+	routes.SetupRoutes(router)
 	// if err := router.Run("0.0.0.0:" + os.Getenv("PORT")); err != nil {
 	// 	log.Fatal("Failed to start server:", err)
 	// }

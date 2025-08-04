@@ -19,7 +19,8 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ProdukService_GetProdukByID_FullMethodName = "/proto.ProdukService/GetProdukByID"
+	ProdukService_GetProdukByID_FullMethodName     = "/proto.ProdukService/GetProdukByID"
+	ProdukService_GetProdukByIDList_FullMethodName = "/proto.ProdukService/GetProdukByIDList"
 )
 
 // ProdukServiceClient is the client API for ProdukService service.
@@ -27,6 +28,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ProdukServiceClient interface {
 	GetProdukByID(ctx context.Context, in *ProdukRequestByID, opts ...grpc.CallOption) (*ProdukResponse, error)
+	GetProdukByIDList(ctx context.Context, in *ProdukRequestByIDList, opts ...grpc.CallOption) (*ProdukResponseList, error)
 }
 
 type produkServiceClient struct {
@@ -47,11 +49,22 @@ func (c *produkServiceClient) GetProdukByID(ctx context.Context, in *ProdukReque
 	return out, nil
 }
 
+func (c *produkServiceClient) GetProdukByIDList(ctx context.Context, in *ProdukRequestByIDList, opts ...grpc.CallOption) (*ProdukResponseList, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ProdukResponseList)
+	err := c.cc.Invoke(ctx, ProdukService_GetProdukByIDList_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ProdukServiceServer is the server API for ProdukService service.
 // All implementations must embed UnimplementedProdukServiceServer
 // for forward compatibility.
 type ProdukServiceServer interface {
 	GetProdukByID(context.Context, *ProdukRequestByID) (*ProdukResponse, error)
+	GetProdukByIDList(context.Context, *ProdukRequestByIDList) (*ProdukResponseList, error)
 	mustEmbedUnimplementedProdukServiceServer()
 }
 
@@ -64,6 +77,9 @@ type UnimplementedProdukServiceServer struct{}
 
 func (UnimplementedProdukServiceServer) GetProdukByID(context.Context, *ProdukRequestByID) (*ProdukResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetProdukByID not implemented")
+}
+func (UnimplementedProdukServiceServer) GetProdukByIDList(context.Context, *ProdukRequestByIDList) (*ProdukResponseList, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetProdukByIDList not implemented")
 }
 func (UnimplementedProdukServiceServer) mustEmbedUnimplementedProdukServiceServer() {}
 func (UnimplementedProdukServiceServer) testEmbeddedByValue()                       {}
@@ -104,6 +120,24 @@ func _ProdukService_GetProdukByID_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ProdukService_GetProdukByIDList_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ProdukRequestByIDList)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProdukServiceServer).GetProdukByIDList(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProdukService_GetProdukByIDList_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProdukServiceServer).GetProdukByIDList(ctx, req.(*ProdukRequestByIDList))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ProdukService_ServiceDesc is the grpc.ServiceDesc for ProdukService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -114,6 +148,10 @@ var ProdukService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetProdukByID",
 			Handler:    _ProdukService_GetProdukByID_Handler,
+		},
+		{
+			MethodName: "GetProdukByIDList",
+			Handler:    _ProdukService_GetProdukByIDList_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

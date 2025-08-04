@@ -11,6 +11,7 @@ func GudangRoutes(router *gin.RouterGroup) {
 	router.POST("/gudang", controller.CreateGudang)
 	router.GET("/gudang", controller.GetAllGudang)
 	router.GET("/gudang/:id", controller.GetGudangByID)
+	router.GET("/gudang/user-auth", controller.GetGudangByUserID)
 	router.PUT("/gudang/:id", controller.UpdateGudang)
 	router.DELETE("/gudang/:id", controller.DeleteGudang)
 

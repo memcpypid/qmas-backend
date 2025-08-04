@@ -4,7 +4,6 @@ import (
 	"flag"
 	"fmt"
 	"produk-service/config"
-	"produk-service/grpcclient"
 	"produk-service/grpcserver"
 	"produk-service/routes"
 
@@ -17,14 +16,18 @@ import (
 )
 
 func main() {
-	go grpcserver.StartGRPCServer()
-	authClient := grpcclient.InitAuthGRPCClient()
+	//ENV
 	env := flag.String("env", "development", "Application environment (development|production)")
 	flag.Parse()
 	envFile := fmt.Sprintf(".env.%s", *env)
 	if err := godotenv.Load(envFile); err != nil {
 		log.Fatalf("Gagal load file %s: %v", envFile, err)
 	}
+	//GRPC
+	config.InitAuthGRPCClient()
+	defer config.CloseAuthGRPCClient()
+	go grpcserver.StartGRPCServerProduk()
+
 	config.InitAesKey()
 	gin.SetMode(os.Getenv("GIN_MODE"))
 	router := gin.Default()
@@ -41,12 +44,12 @@ func main() {
 	router.Use(gin.Recovery())
 
 	config.ConnectDatabase()
-	routes.SetupRoutes(authClient, router)
+	routes.SetupRoutes(router)
 	// if err := router.Run("0.0.0.0:" + os.Getenv("PORT")); err != nil {
 	// 	log.Fatal("Failed to start server:", err)
 	// }
 	if err := router.RunTLS("0.0.0.0:"+os.Getenv("PORT"), "./192.168.1.53.pem", "./192.168.1.53-key.pem"); err != nil {
 		log.Fatal("Failed to start server:", err)
 	}
-	select {} // biar goroutine gak selesai
+	select {}
 }

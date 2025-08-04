@@ -22,9 +22,10 @@ type Gudang struct {
 }
 
 type GudangUser struct {
-	GudangID  uuid.UUID      `gorm:"type:uuid;primaryKey;constraint:OnDelete:CASCADE" json:"gudang_id"`
-	UserID    uuid.UUID      `gorm:"type:uuid;primaryKey;constraint:OnDelete:CASCADE" json:"user_id"`
-	CreatedAt time.Time      `json:"created_at"`
-	UpdatedAt time.Time      `json:"updated_at"`
-	DeletedAt gorm.DeletedAt `gorm:"index" json:"-"`
+	GudangID uuid.UUID `gorm:"type:uuid;not null;constraint:OnDelete:CASCADE" json:"gudang_id"`
+	UserID   uuid.UUID `gorm:"type:uuid;not null;constraint:OnDelete:CASCADE;uniqueIndex:uni_user_per_gudang" json:"user_id"`
+
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+	// DeletedAt gorm.DeletedAt `gorm:"index" json:"-"`
 }

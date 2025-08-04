@@ -28,7 +28,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type GudangServiceClient interface {
 	GetGudangByID(ctx context.Context, in *GudangRequestByID, opts ...grpc.CallOption) (*GudangResponse, error)
-	GetGudangByUserID(ctx context.Context, in *GudangRequestByUserID, opts ...grpc.CallOption) (*GudangListResponse, error)
+	GetGudangByUserID(ctx context.Context, in *GudangRequestByUserID, opts ...grpc.CallOption) (*GudangResponse, error)
 }
 
 type gudangServiceClient struct {
@@ -49,9 +49,9 @@ func (c *gudangServiceClient) GetGudangByID(ctx context.Context, in *GudangReque
 	return out, nil
 }
 
-func (c *gudangServiceClient) GetGudangByUserID(ctx context.Context, in *GudangRequestByUserID, opts ...grpc.CallOption) (*GudangListResponse, error) {
+func (c *gudangServiceClient) GetGudangByUserID(ctx context.Context, in *GudangRequestByUserID, opts ...grpc.CallOption) (*GudangResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GudangListResponse)
+	out := new(GudangResponse)
 	err := c.cc.Invoke(ctx, GudangService_GetGudangByUserID_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -64,7 +64,7 @@ func (c *gudangServiceClient) GetGudangByUserID(ctx context.Context, in *GudangR
 // for forward compatibility.
 type GudangServiceServer interface {
 	GetGudangByID(context.Context, *GudangRequestByID) (*GudangResponse, error)
-	GetGudangByUserID(context.Context, *GudangRequestByUserID) (*GudangListResponse, error)
+	GetGudangByUserID(context.Context, *GudangRequestByUserID) (*GudangResponse, error)
 	mustEmbedUnimplementedGudangServiceServer()
 }
 
@@ -78,7 +78,7 @@ type UnimplementedGudangServiceServer struct{}
 func (UnimplementedGudangServiceServer) GetGudangByID(context.Context, *GudangRequestByID) (*GudangResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetGudangByID not implemented")
 }
-func (UnimplementedGudangServiceServer) GetGudangByUserID(context.Context, *GudangRequestByUserID) (*GudangListResponse, error) {
+func (UnimplementedGudangServiceServer) GetGudangByUserID(context.Context, *GudangRequestByUserID) (*GudangResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetGudangByUserID not implemented")
 }
 func (UnimplementedGudangServiceServer) mustEmbedUnimplementedGudangServiceServer() {}

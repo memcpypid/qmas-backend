@@ -214,7 +214,13 @@ func Login(c *gin.Context) {
 	}
 	utils.SetAccessTokenCookie(c, accessToken)
 	utils.SetRefreshTokenCookie(c, rawRefreshToken)
-	helper.Success(c, http.StatusOK, "Login berhasil!", gin.H{})
+	encrypted, err := utils.EncryptAESJSON(user)
+	if err != nil {
+		helper.Error(c, http.StatusInternalServerError, "Gagal Melakukan Encrypt Data!", err.Error())
+		return
+	}
+
+	helper.Success(c, http.StatusOK, "Login Berhasi!", encrypted)
 }
 
 func Logout(c *gin.Context) {
@@ -247,12 +253,11 @@ func GetAllUserAdmin(c *gin.Context) {
 		helper.Error(c, http.StatusUnauthorized, "User tidak terautentikasi!", "Token tidak valid")
 		return
 	}
-
 	limitQuery := c.DefaultQuery("limit", "10")
 	offsetQuery := c.DefaultQuery("offset", "0")
 	startDate := c.Query("start_date")
 	endDate := c.Query("end_date")
-
+	role := c.Query("role")
 	limit, err := strconv.Atoi(limitQuery)
 	if err != nil || limit <= 0 || limit > 100 {
 		limit = 10
@@ -261,8 +266,8 @@ func GetAllUserAdmin(c *gin.Context) {
 	if err != nil || offset < 0 {
 		offset = 0
 	}
-
-	db := config.DB.Preload("DataUser").Model(&model.User{}).Where("is_admin != ? AND id != ?", true, userID)
+	fmt.Println(role)
+	db := config.DB.Preload("DataUser").Model(&model.User{}).Where("is_admin != ? AND id != ?  OR role =?", true, userID, role)
 	layout := "2006-01-02"
 	if startDate != "" && endDate != "" {
 		if _, err := time.Parse(layout, startDate); err != nil {
@@ -292,7 +297,33 @@ func GetAllUserAdmin(c *gin.Context) {
 	helper.SuccessPagination(c, http.StatusOK, "Berhasil ambil data Mutasi!", encrypted, limit, offset, int(total))
 }
 
-func GetUserAuth(c *gin.Context) {
+func GetUserAuthAdmin(c *gin.Context) {
+	userID, exists := c.Get("userID")
+	if !exists {
+		helper.Error(c, http.StatusUnauthorized, "User tidak terautentikasi!", "Token tidak valid")
+		return
+	}
+
+	var user model.User
+	if err := config.DB.Preload("DataUser").
+		Preload("DataUser.Wilayah").
+		Preload("DataUser.Daerah").
+		First(&user, "id = ?", userID).Error; err != nil {
+		helper.Error(c, http.StatusNotFound, "User tidak ditemukan!", err.Error())
+		return
+	}
+
+	encrypted, err := utils.EncryptAESJSON(user)
+	if err != nil {
+		helper.Error(c, http.StatusInternalServerError, "Gagal enkripsi data!", err.Error())
+		return
+	}
+
+	helper.Success(c, http.StatusOK, "Berhasil mengambil data!", encrypted)
+}
+
+func GetUserAuthGudang(c *gin.Context) {
+
 	userID, exists := c.Get("userID")
 	if !exists {
 		helper.Error(c, http.StatusUnauthorized, "User tidak terautentikasi!", "Token tidak valid")

@@ -1,6 +1,7 @@
 package model
 
 const (
+	StokAwal             = "STOK_AWAL"
 	TipeMasukPabrik      = "MASUK_PABRIK"
 	TipeMutasiMasuk      = "MUTASI_MASUK"
 	TipeReturKonsumen    = "RETUR_KONSUMEN"
@@ -9,5 +10,5 @@ const (
 	TipeCSR              = "CSR"
 	TipePromo            = "PROMO"
 	TipeRusak            = "RUSAK"
-	TipeReturRusakPabrik = "RETUR_RUSAK_PABRIK"
+	TipeReturRusakPabrik = "RETURN_RUSAK_PABRIK"
 )

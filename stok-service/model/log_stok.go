@@ -4,22 +4,28 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"gorm.io/gorm"
 )
 
-type LogStok struct {
-	ID           uuid.UUID  `gorm:"type:uuid;default:uuid_generate_v4();primaryKey" json:"id"`
-	GudangID     uuid.UUID  `gorm:"type:uuid;not null;index" json:"gudang_id"`
-	ProdukID     uuid.UUID  `gorm:"type:uuid;not null;index" json:"produk_id"`
-	MutasiStokID *uuid.UUID `gorm:"type:uuid" json:"mutasi_stok_id"`
-	Tanggal      time.Time  `gorm:"not null;index" json:"tanggal"`
-	Jumlah       int        `gorm:"not null" json:"jumlah"`
-	Tipe         string     `gorm:"type:varchar(50);not null" json:"tipe"`
-	IsApproved   bool       `gorm:"default:true" json:"is_approved"`
-	Keterangan   string     `gorm:"type:text" json:"keterangan"`
-	CreatedBy    uuid.UUID  `gorm:"type:uuid" json:"created_by"`
+type LogStokMasuk struct {
+	ID                uuid.UUID   `gorm:"type:uuid;default:uuid_generate_v4();primaryKey" json:"id"`
+	StokMasukHarianID uuid.UUID   `gorm:"type:uuid;index" json:"stok_masuk_harian_id"`
+	Jam               time.Time   `gorm:"not null" json:"jam"`
+	TipeMasuk         string      `gorm:"type:varchar(50)" json:"tipe"`
+	Jumlah            int         `gorm:"not null" json:"jumlah"`
+	Keterangan        string      `gorm:"type:text" json:"keterangan,omitempty"`
+	MutasiStokID      *uuid.UUID  `gorm:"type:uuid;index" json:"mutasi_stok_id,omitempty"`
+	MutasiStok        *MutasiStok `gorm:"foreignKey:MutasiStokID" json:"mutasi_stok,omitempty"`
+	UserID            uuid.UUID   `gorm:"type:uuid;index" json:"user_id"`
+}
 
-	CreatedAt time.Time      `json:"created_at"`
-	UpdatedAt time.Time      `json:"updated_at"`
-	DeletedAt gorm.DeletedAt `gorm:"index" json:"-"`
+type LogStokKeluar struct {
+	ID                 uuid.UUID   `gorm:"type:uuid;default:uuid_generate_v4();primaryKey" json:"id"`
+	StokKeluarHarianID uuid.UUID   `gorm:"type:uuid;index" json:"stok_keluar_harian_id"`
+	Jam                time.Time   `gorm:"not null" json:"jam"`
+	TipeKeluar         string      `gorm:"type:varchar(50)" json:"tipe"`
+	Jumlah             int         `gorm:"not null" json:"jumlah"`
+	Keterangan         string      `gorm:"type:text" json:"keterangan,omitempty"`
+	MutasiStokID       *uuid.UUID  `gorm:"type:uuid;index" json:"mutasi_stok_id,omitempty"`
+	MutasiStok         *MutasiStok `gorm:"foreignKey:MutasiStokID" json:"mutasi_stok,omitempty"`
+	UserID             uuid.UUID   `gorm:"type:uuid;index" json:"user_id"`
 }

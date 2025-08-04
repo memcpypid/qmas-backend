@@ -65,19 +65,111 @@ func (x *ValidateRequest) GetToken() string {
 	return ""
 }
 
-type ValidateResponse struct {
+type UserDataRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	Role          string                 `protobuf:"bytes,2,opt,name=role,proto3" json:"role,omitempty"`
-	Valid         bool                   `protobuf:"varint,3,opt,name=valid,proto3" json:"valid,omitempty"`
-	Message       string                 `protobuf:"bytes,4,opt,name=message,proto3" json:"message,omitempty"`
+	UserID        string                 `protobuf:"bytes,1,opt,name=UserID,proto3" json:"UserID,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UserDataRequest) Reset() {
+	*x = UserDataRequest{}
+	mi := &file_proto_auth_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UserDataRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UserDataRequest) ProtoMessage() {}
+
+func (x *UserDataRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_auth_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UserDataRequest.ProtoReflect.Descriptor instead.
+func (*UserDataRequest) Descriptor() ([]byte, []int) {
+	return file_proto_auth_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *UserDataRequest) GetUserID() string {
+	if x != nil {
+		return x.UserID
+	}
+	return ""
+}
+
+type UserDataRequestList struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserID        []string               `protobuf:"bytes,1,rep,name=UserID,proto3" json:"UserID,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UserDataRequestList) Reset() {
+	*x = UserDataRequestList{}
+	mi := &file_proto_auth_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UserDataRequestList) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UserDataRequestList) ProtoMessage() {}
+
+func (x *UserDataRequestList) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_auth_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UserDataRequestList.ProtoReflect.Descriptor instead.
+func (*UserDataRequestList) Descriptor() ([]byte, []int) {
+	return file_proto_auth_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *UserDataRequestList) GetUserID() []string {
+	if x != nil {
+		return x.UserID
+	}
+	return nil
+}
+
+type ValidateResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Data
+	UserId  string `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Role    string `protobuf:"bytes,2,opt,name=role,proto3" json:"role,omitempty"`
+	IsAdmin bool   `protobuf:"varint,3,opt,name=IsAdmin,proto3" json:"IsAdmin,omitempty"`
+	// Response
+	Valid         bool   `protobuf:"varint,4,opt,name=valid,proto3" json:"valid,omitempty"`
+	Message       string `protobuf:"bytes,5,opt,name=message,proto3" json:"message,omitempty"`
+	Error         string `protobuf:"bytes,7,opt,name=error,proto3" json:"error,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ValidateResponse) Reset() {
 	*x = ValidateResponse{}
-	mi := &file_proto_auth_proto_msgTypes[1]
+	mi := &file_proto_auth_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -89,7 +181,7 @@ func (x *ValidateResponse) String() string {
 func (*ValidateResponse) ProtoMessage() {}
 
 func (x *ValidateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_auth_proto_msgTypes[1]
+	mi := &file_proto_auth_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -102,7 +194,7 @@ func (x *ValidateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ValidateResponse.ProtoReflect.Descriptor instead.
 func (*ValidateResponse) Descriptor() ([]byte, []int) {
-	return file_proto_auth_proto_rawDescGZIP(), []int{1}
+	return file_proto_auth_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ValidateResponse) GetUserId() string {
@@ -119,6 +211,13 @@ func (x *ValidateResponse) GetRole() string {
 	return ""
 }
 
+func (x *ValidateResponse) GetIsAdmin() bool {
+	if x != nil {
+		return x.IsAdmin
+	}
+	return false
+}
+
 func (x *ValidateResponse) GetValid() bool {
 	if x != nil {
 		return x.Valid
@@ -133,20 +232,217 @@ func (x *ValidateResponse) GetMessage() string {
 	return ""
 }
 
+func (x *ValidateResponse) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+type UserDataResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Data
+	NamaDepan    string `protobuf:"bytes,1,opt,name=NamaDepan,proto3" json:"NamaDepan,omitempty"`
+	NamaBelakang string `protobuf:"bytes,2,opt,name=NamaBelakang,proto3" json:"NamaBelakang,omitempty"`
+	NoWA         string `protobuf:"bytes,3,opt,name=NoWA,proto3" json:"NoWA,omitempty"`
+	Email        string `protobuf:"bytes,4,opt,name=Email,proto3" json:"Email,omitempty"`
+	Alamat       string `protobuf:"bytes,5,opt,name=Alamat,proto3" json:"Alamat,omitempty"`
+	NamaWilayah  string `protobuf:"bytes,6,opt,name=NamaWilayah,proto3" json:"NamaWilayah,omitempty"`
+	NamaDaerah   string `protobuf:"bytes,7,opt,name=NamaDaerah,proto3" json:"NamaDaerah,omitempty"`
+	// Response
+	Valid         bool   `protobuf:"varint,8,opt,name=valid,proto3" json:"valid,omitempty"`
+	Message       string `protobuf:"bytes,9,opt,name=message,proto3" json:"message,omitempty"`
+	Error         string `protobuf:"bytes,10,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UserDataResponse) Reset() {
+	*x = UserDataResponse{}
+	mi := &file_proto_auth_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UserDataResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UserDataResponse) ProtoMessage() {}
+
+func (x *UserDataResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_auth_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UserDataResponse.ProtoReflect.Descriptor instead.
+func (*UserDataResponse) Descriptor() ([]byte, []int) {
+	return file_proto_auth_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *UserDataResponse) GetNamaDepan() string {
+	if x != nil {
+		return x.NamaDepan
+	}
+	return ""
+}
+
+func (x *UserDataResponse) GetNamaBelakang() string {
+	if x != nil {
+		return x.NamaBelakang
+	}
+	return ""
+}
+
+func (x *UserDataResponse) GetNoWA() string {
+	if x != nil {
+		return x.NoWA
+	}
+	return ""
+}
+
+func (x *UserDataResponse) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+func (x *UserDataResponse) GetAlamat() string {
+	if x != nil {
+		return x.Alamat
+	}
+	return ""
+}
+
+func (x *UserDataResponse) GetNamaWilayah() string {
+	if x != nil {
+		return x.NamaWilayah
+	}
+	return ""
+}
+
+func (x *UserDataResponse) GetNamaDaerah() string {
+	if x != nil {
+		return x.NamaDaerah
+	}
+	return ""
+}
+
+func (x *UserDataResponse) GetValid() bool {
+	if x != nil {
+		return x.Valid
+	}
+	return false
+}
+
+func (x *UserDataResponse) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+func (x *UserDataResponse) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+type UserDataResponseList struct {
+	state         protoimpl.MessageState       `protogen:"open.v1"`
+	Users         map[string]*UserDataResponse `protobuf:"bytes,1,rep,name=users,proto3" json:"users,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"` // key = id
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UserDataResponseList) Reset() {
+	*x = UserDataResponseList{}
+	mi := &file_proto_auth_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UserDataResponseList) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UserDataResponseList) ProtoMessage() {}
+
+func (x *UserDataResponseList) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_auth_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UserDataResponseList.ProtoReflect.Descriptor instead.
+func (*UserDataResponseList) Descriptor() ([]byte, []int) {
+	return file_proto_auth_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *UserDataResponseList) GetUsers() map[string]*UserDataResponse {
+	if x != nil {
+		return x.Users
+	}
+	return nil
+}
+
 var File_proto_auth_proto protoreflect.FileDescriptor
 
 const file_proto_auth_proto_rawDesc = "" +
 	"\n" +
 	"\x10proto/auth.proto\x12\x05proto\"'\n" +
 	"\x0fValidateRequest\x12\x14\n" +
-	"\x05token\x18\x01 \x01(\tR\x05token\"o\n" +
+	"\x05token\x18\x01 \x01(\tR\x05token\")\n" +
+	"\x0fUserDataRequest\x12\x16\n" +
+	"\x06UserID\x18\x01 \x01(\tR\x06UserID\"-\n" +
+	"\x13UserDataRequestList\x12\x16\n" +
+	"\x06UserID\x18\x01 \x03(\tR\x06UserID\"\x9f\x01\n" +
 	"\x10ValidateResponse\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
-	"\x04role\x18\x02 \x01(\tR\x04role\x12\x14\n" +
-	"\x05valid\x18\x03 \x01(\bR\x05valid\x12\x18\n" +
-	"\amessage\x18\x04 \x01(\tR\amessage2U\n" +
+	"\x04role\x18\x02 \x01(\tR\x04role\x12\x18\n" +
+	"\aIsAdmin\x18\x03 \x01(\bR\aIsAdmin\x12\x14\n" +
+	"\x05valid\x18\x04 \x01(\bR\x05valid\x12\x18\n" +
+	"\amessage\x18\x05 \x01(\tR\amessage\x12\x14\n" +
+	"\x05error\x18\a \x01(\tR\x05error\"\x9e\x02\n" +
+	"\x10UserDataResponse\x12\x1c\n" +
+	"\tNamaDepan\x18\x01 \x01(\tR\tNamaDepan\x12\"\n" +
+	"\fNamaBelakang\x18\x02 \x01(\tR\fNamaBelakang\x12\x12\n" +
+	"\x04NoWA\x18\x03 \x01(\tR\x04NoWA\x12\x14\n" +
+	"\x05Email\x18\x04 \x01(\tR\x05Email\x12\x16\n" +
+	"\x06Alamat\x18\x05 \x01(\tR\x06Alamat\x12 \n" +
+	"\vNamaWilayah\x18\x06 \x01(\tR\vNamaWilayah\x12\x1e\n" +
+	"\n" +
+	"NamaDaerah\x18\a \x01(\tR\n" +
+	"NamaDaerah\x12\x14\n" +
+	"\x05valid\x18\b \x01(\bR\x05valid\x12\x18\n" +
+	"\amessage\x18\t \x01(\tR\amessage\x12\x14\n" +
+	"\x05error\x18\n" +
+	" \x01(\tR\x05error\"\xa7\x01\n" +
+	"\x14UserDataResponseList\x12<\n" +
+	"\x05users\x18\x01 \x03(\v2&.proto.UserDataResponseList.UsersEntryR\x05users\x1aQ\n" +
+	"\n" +
+	"UsersEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12-\n" +
+	"\x05value\x18\x02 \x01(\v2\x17.proto.UserDataResponseR\x05value:\x028\x012\xdb\x01\n" +
 	"\vAuthService\x12F\n" +
-	"\x13ValidateAccessToken\x12\x16.proto.ValidateRequest\x1a\x17.proto.ValidateResponseB\x14Z\x12auth-service/protob\x06proto3"
+	"\x13ValidateAccessToken\x12\x16.proto.ValidateRequest\x1a\x17.proto.ValidateResponse\x12;\n" +
+	"\bUserData\x12\x16.proto.UserDataRequest\x1a\x17.proto.UserDataResponse\x12G\n" +
+	"\fUserDataList\x12\x1a.proto.UserDataRequestList\x1a\x1b.proto.UserDataResponseListB\x14Z\x12auth-service/protob\x06proto3"
 
 var (
 	file_proto_auth_proto_rawDescOnce sync.Once
@@ -160,19 +456,30 @@ func file_proto_auth_proto_rawDescGZIP() []byte {
 	return file_proto_auth_proto_rawDescData
 }
 
-var file_proto_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_proto_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_proto_auth_proto_goTypes = []any{
-	(*ValidateRequest)(nil),  // 0: proto.ValidateRequest
-	(*ValidateResponse)(nil), // 1: proto.ValidateResponse
+	(*ValidateRequest)(nil),      // 0: proto.ValidateRequest
+	(*UserDataRequest)(nil),      // 1: proto.UserDataRequest
+	(*UserDataRequestList)(nil),  // 2: proto.UserDataRequestList
+	(*ValidateResponse)(nil),     // 3: proto.ValidateResponse
+	(*UserDataResponse)(nil),     // 4: proto.UserDataResponse
+	(*UserDataResponseList)(nil), // 5: proto.UserDataResponseList
+	nil,                          // 6: proto.UserDataResponseList.UsersEntry
 }
 var file_proto_auth_proto_depIdxs = []int32{
-	0, // 0: proto.AuthService.ValidateAccessToken:input_type -> proto.ValidateRequest
-	1, // 1: proto.AuthService.ValidateAccessToken:output_type -> proto.ValidateResponse
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	6, // 0: proto.UserDataResponseList.users:type_name -> proto.UserDataResponseList.UsersEntry
+	4, // 1: proto.UserDataResponseList.UsersEntry.value:type_name -> proto.UserDataResponse
+	0, // 2: proto.AuthService.ValidateAccessToken:input_type -> proto.ValidateRequest
+	1, // 3: proto.AuthService.UserData:input_type -> proto.UserDataRequest
+	2, // 4: proto.AuthService.UserDataList:input_type -> proto.UserDataRequestList
+	3, // 5: proto.AuthService.ValidateAccessToken:output_type -> proto.ValidateResponse
+	4, // 6: proto.AuthService.UserData:output_type -> proto.UserDataResponse
+	5, // 7: proto.AuthService.UserDataList:output_type -> proto.UserDataResponseList
+	5, // [5:8] is the sub-list for method output_type
+	2, // [2:5] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_proto_auth_proto_init() }
@@ -186,7 +493,7 @@ func file_proto_auth_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_auth_proto_rawDesc), len(file_proto_auth_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

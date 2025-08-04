@@ -4,29 +4,106 @@ package proto;
 
 option go_package = "stok-service/proto";
 
+// ===================== SERVICE =====================
 service StokService {
-  rpc RequestMutasiStok (MutasiStokRequest) returns (MutasiStokResponse);
-  rpc KonfirmasiMutasiStok (KonfirmasiMutasiRequest) returns (MutasiStokResponse);
+  rpc GetStokMasukHarian(StokQueryRequest) returns (StokMasukHarianResponse);
+  rpc GetStokKeluarHarian(StokQueryRequest) returns (StokKeluarHarianResponse);
+  rpc GetStokMasukList(StokQueryRequest) returns (ListStokMasukResponse);
+  rpc GetStokKeluarList(StokQueryRequest) returns (ListStokMasukResponse);
+  rpc TransaksiStok(TransaksiStokRequest) returns (TransaksiStokResponse);
 }
 
-message MutasiStokRequest {
-  string gudang_asal_id = 1;
-  string gudang_tujuan_id = 2;
-  string produk_id = 3;
-  int32 jumlah = 4;
-  string keterangan = 5;
-  string user_id = 6;
+// ===================== REQUEST =====================
+message StokQueryRequest {
+  string gudang_id = 1;
+  string produk_id = 2;
+  string tanggal = 3;
+}
+message StokMasukHarianResponse {
+  string id = 1;
+  string tanggal = 2;
+  string gudang_id = 3;
+  string produk_id = 4;
+
+  int32 jml_dari_pabrik = 5;
+  int32 jml_dari_mutasi = 6;
+  int32 retur_konsumen = 7;
+  int32 jumlah = 8;
+
+  int32 stok_akhir_baik = 9;
+  int32 stok_akhir_rusak = 10;
+  int32 total_stok_akhir = 11;
+
+  repeated LogStokMasuk logs_masuk = 12;
+
+  string created_at = 13;
+  string updated_at = 14;
+}
+message StokKeluarHarianResponse {
+  string id = 1;
+  string tanggal = 2;
+  string gudang_id = 3;
+  string produk_id = 4;
+
+  int32 jml_penjualan = 5;
+  int32 jml_mutasi = 6;
+  int32 csr = 7;
+  int32 promo = 8;
+  int32 rusak = 9;
+  int32 retur_ke_pabrik = 10;
+  int32 jumlah = 11;
+
+  repeated LogStokKeluar logs_keluar = 12;
+
+  string created_at = 13;
+  string updated_at = 14;
+}
+message LogStokMasuk {
+  string id = 1;
+  string stok_masuk_harian_id = 2;
+  string jam = 3;
+  string tipe = 4;
+  int32 jumlah = 5;
+  string keterangan = 6;
+  string mutasi_stok_id = 7;
+  string user_id = 8;
+}
+message LogStokKeluar {
+  string id = 1;
+  string stok_keluar_harian_id = 2;
+  string jam = 3;
+  string tipe = 4;
+  int32 jumlah = 5;
+  string keterangan = 6;
+  string mutasi_stok_id = 7;
+  string user_id = 8;
+}
+message ListStokMasukResponse { repeated StokMasukHarianResponse data = 1; }
+message ListStokKeluarResponse { repeated StokKeluarHarianResponse data = 1; }
+// ==== ENUM Jenis Transaksi ====
+enum JenisTransaksi {
+  TRANSAKSI_TIDAK_DIKETAHUI = 0;
+  PENJUALAN = 1;
+  RETUR_KONSUMEN = 2;
+  RETUR_KE_PABRIK = 3;
+  CSR = 4;
+  PROMO = 5;
+  MUTASI_KELUAR = 6;
+  MUTASI_MASUK = 7;
+  RUSAK = 8;
+  PEMBELIAN_DARI_PABRIK = 9;
+}
+// ==== Transaksi Stok ====
+message TransaksiStokRequest {
+  string gudang_id = 1;
+  string produk_id = 2;
+  string tanggal = 3; // YYYY-MM-DD
+  JenisTransaksi jenis = 4;
+  int32 jumlah = 5;
+  string keterangan = 6; // opsional
 }
 
-message KonfirmasiMutasiRequest {
-  string mutasi_id = 1;
-  bool disetujui = 2;
-  string user_id = 3;
-  string catatan = 4;
-}
-
-message MutasiStokResponse {
-  string status = 1;
+message TransaksiStokResponse {
+  bool success = 1;
   string message = 2;
-  string mutasi_id = 3;
 }

@@ -2,57 +2,31 @@ package grpcclient
 
 import (
 	"context"
-	"fmt"
 	"gudang-service/auth-service/proto"
-	"log"
-	"sync"
-	"time"
+	"gudang-service/config"
 
-	"google.golang.org/grpc"
+	"time"
 )
 
-type AuthClient struct {
-	conn   *grpc.ClientConn
-	client proto.AuthServiceClient
-}
-
-func NewAuthClient(address string) (*AuthClient, error) {
-	conn, err := grpc.Dial(address, grpc.WithInsecure())
-	if err != nil {
-		return nil, fmt.Errorf("gagal konek ke AuthService: %w", err)
-	}
-
-	client := proto.NewAuthServiceClient(conn)
-	log.Println("✅ Berhasil konek ke Auth Service di", address)
-	return &AuthClient{conn: conn, client: client}, nil
-}
-
-func (a *AuthClient) ValidateAccessToken(token string) (*proto.ValidateResponse, error) {
+func ValidateAccessToken(token string) (*proto.ValidateResponse, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
-	return a.client.ValidateAccessToken(ctx, &proto.ValidateRequest{
+	return config.AuthGRPCClient.ValidateAccessToken(ctx, &proto.ValidateRequest{
 		Token: token,
 	})
 }
+func UserData(UserID string) (*proto.UserDataResponse, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
 
-func (a *AuthClient) Close() {
-	a.conn.Close()
-}
-
-var (
-	authClient proto.AuthServiceClient
-	authOnce   sync.Once
-)
-
-func InitAuthGRPCClient() proto.AuthServiceClient {
-	authOnce.Do(func() {
-		conn, err := grpc.Dial("localhost:50051", grpc.WithInsecure())
-		if err != nil {
-			log.Fatalf("❌ Gagal konek ke AuthService: %v", err)
-		}
-		log.Println("✅ Berhasil konek ke AuthService gRPC")
-		authClient = proto.NewAuthServiceClient(conn)
+	return config.AuthGRPCClient.UserData(ctx, &proto.UserDataRequest{
+		UserID: UserID,
 	})
-	return authClient
+}
+func UserDataList(UserID []string) (*proto.UserDataResponseList, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	return config.AuthGRPCClient.UserDataList(ctx, &proto.UserDataRequestList{UserID: UserID})
 }

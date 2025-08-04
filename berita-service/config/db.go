@@ -45,7 +45,7 @@ func ConnectDatabase() {
 	Mongo = client
 	MongoDatabase = client.Database(dbName)
 
-	fmt.Println("✅ Connected to MongoDB:", mongoURI)
+	fmt.Println("Connected to MongoDB:", mongoURI)
 	AutoMigrate(ctx, MongoDatabase)
 }
 
@@ -73,8 +73,8 @@ func AutoMigrate(ctx context.Context, db *mongo.Database) {
 
 	_, err := beritaColl.Indexes().CreateMany(ctx, indexModels)
 	if err != nil {
-		log.Fatalf("❌ Gagal membuat index: %v", err)
+		log.Fatalf(" Gagal membuat index: %v", err)
 	}
 
-	fmt.Println("✅ Auto migration selesai: index berhasil dibuat")
+	fmt.Println("Auto migration selesai: index berhasil dibuat")
 }

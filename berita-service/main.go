@@ -2,7 +2,6 @@ package main
 
 import (
 	"berita-service/config"
-	"berita-service/grpcclient"
 	"berita-service/routes"
 	"flag"
 	"fmt"
@@ -16,14 +15,18 @@ import (
 )
 
 func main() {
-
-	authClient := grpcclient.InitAuthGRPCClient()
+	//ENV
 	env := flag.String("env", "development", "Application environment (development|production)")
 	flag.Parse()
 	envFile := fmt.Sprintf(".env.%s", *env)
 	if err := godotenv.Load(envFile); err != nil {
 		log.Fatalf("Gagal load file %s: %v", envFile, err)
 	}
+	//GRPC
+	config.InitAuthGRPCClient()
+
+	defer config.CloseAuthGRPCClient()
+
 	gin.SetMode(os.Getenv("GIN_MODE"))
 	router := gin.Default()
 	corsConfig := cors.Config{
@@ -39,7 +42,7 @@ func main() {
 	router.Use(gin.Recovery())
 
 	config.ConnectDatabase()
-	routes.SetupRoutes(authClient, router)
+	routes.SetupRoutes(router)
 	// if err := router.Run("0.0.0.0:" + os.Getenv("PORT")); err != nil {
 	// 	log.Fatal("Failed to start server:", err)
 	// }

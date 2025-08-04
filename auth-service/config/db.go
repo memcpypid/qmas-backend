@@ -28,7 +28,7 @@ func ConnectDatabase() {
 
 	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
 	if err != nil {
-		log.Fatalf("❌ failed to connect database: %v", err)
+		log.Fatalf(" failed to connect database: %v", err)
 	}
 	db.Exec(`CREATE EXTENSION IF NOT EXISTS "uuid-ossp";`)
 	db.AutoMigrate(&model.User{}, &model.DataUser{}, &model.Session{}, &model.Wilayah{}, &model.Daerah{})

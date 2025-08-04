@@ -7,9 +7,8 @@ import (
 )
 
 func StokRoutes(router *gin.RouterGroup) {
-	router.GET("/stok", controller.GetAllLogStok)
-	router.GET("/stok/:id", controller.GetStokByID)
-	router.POST("/stok", controller.CreateStok)
-	router.PUT("/stok/:id", controller.UpdateStok)
-	router.DELETE("/stok/:id", controller.DeleteStok)
+	router.POST("/stok/stok-masuk", controller.CreateStokMasuk)
+	router.POST("/stok/stok-keluar", controller.CreateStokKeluar)
+	router.GET("/stok/gudang-auth", controller.GetStokGudang)                 //mengambil Stok Pada Gudang Dengan Tanggal
+	router.GET("/stok/produk/gudang-auth", controller.GetAllStokProdukGudang) //mengambil semua data stok pada gudang
 }
