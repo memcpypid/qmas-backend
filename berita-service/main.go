@@ -5,6 +5,7 @@ import (
 	"berita-service/routes"
 	"flag"
 	"fmt"
+	"time"
 
 	"log"
 	"os"
@@ -15,6 +16,9 @@ import (
 )
 
 func main() {
+	loc, _ := time.LoadLocation("Asia/Jakarta")
+	time.Local = loc
+	fmt.Println(time.Now())
 	//ENV
 	env := flag.String("env", "development", "Application environment (development|production)")
 	flag.Parse()

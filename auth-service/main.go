@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"time"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
@@ -16,6 +17,9 @@ import (
 )
 
 func main() {
+	loc, _ := time.LoadLocation("Asia/Jakarta")
+	time.Local = loc
+	fmt.Println(time.Now())
 	env := flag.String("env", "development", "Application environment (development|production)")
 	flag.Parse()
 	envFile := fmt.Sprintf(".env.%s", *env)
@@ -23,7 +27,7 @@ func main() {
 	if err := godotenv.Load(envFile); err != nil {
 		log.Fatalf("Gagal load file %s: %v", envFile, err)
 	}
-	
+
 	err := gprcserver.InitGRPCServer()
 	if err != nil {
 		log.Fatalf("gagal inisialisasi gRPC server: %v", err)

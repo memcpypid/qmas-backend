@@ -18,8 +18,6 @@ type StokMasukHarian struct {
 	JmlDariMutasi int `gorm:"default:0" json:"jml_dari_mutasi"`
 	ReturKonsumen int `gorm:"default:0" json:"retur_konsumen"`
 
-	Jumlah int `gorm:"default:0" json:"jumlah"`
-
 	StokAkhirBaik  int `gorm:"default:0" json:"stok_akhir_baik"`
 	StokAkhirRusak int `gorm:"default:0" json:"stok_akhir_rusak"`
 	TotalStokAkhir int `gorm:"default:0" json:"total_stok_akhir"`

@@ -22,8 +22,6 @@ type StokKeluarHarian struct {
 	Rusak         int `gorm:"default:0" json:"rusak"`
 	ReturKePabrik int `gorm:"default:0" json:"retur_ke_pabrik"`
 
-	JumlahKeluar int `gorm:"default:0" json:"jumlah"`
-
 	LogsKeluar []LogStokKeluar `gorm:"foreignKey:StokKeluarHarianID;references:ID;constraint:OnDelete:CASCADE" json:"logs_keluar"`
 
 	CreatedAt time.Time      `json:"created_at"`

@@ -2,6 +2,7 @@ package gprcserver
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"os"
@@ -13,6 +14,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"gorm.io/gorm"
 )
 
 type GudangServer struct {
@@ -33,24 +35,31 @@ func (s *GudangServer) GetGudangByID(ctx context.Context, req *proto.GudangReque
 func (s *GudangServer) GetGudangByUserID(ctx context.Context, req *proto.GudangRequestByUserID) (*proto.GudangResponse, error) {
 	var gudangs model.Gudang
 	userID := req.GetUserId()
+
 	err := config.DB.
+		Model(&model.Gudang{}).
 		Joins("JOIN gudang_users ON gudangs.id = gudang_users.gudang_id").
 		Where("gudang_users.user_id = ?", userID).
 		Preload("UserIDs").
-		Find(&gudangs).Error
+		First(&gudangs).Error
 
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, status.Errorf(codes.NotFound, "Gudang tidak ditemukan untuk user ID %s", userID)
+	}
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "Gagal mengambil data gudang: %v", err)
 	}
+
 	return &proto.GudangResponse{
 		Id:        gudangs.ID.String(),
 		Nama:      gudangs.Nama,
 		Alamat:    gudangs.Alamat,
-		DaerahId:  string(gudangs.DaerahID.String()),
-		WilayahId: string(gudangs.WilayahID.String()),
+		DaerahId:  gudangs.DaerahID.String(),
+		WilayahId: gudangs.WilayahID.String(),
 		Aktif:     gudangs.Aktif,
 	}, nil
 }
+
 func StartGRPCServer() {
 	lis, err := net.Listen("tcp", os.Getenv("GRPC_GUDANG"))
 	if err != nil {

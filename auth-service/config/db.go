@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"time"
 
 	"auth-service/model"
 
@@ -30,6 +31,16 @@ func ConnectDatabase() {
 	if err != nil {
 		log.Fatalf(" failed to connect database: %v", err)
 	}
+	// 2. Ambil koneksi sql.DB untuk atur pool
+	sqlDB, err := db.DB()
+	if err != nil {
+		log.Fatalf("❌ Failed to get sql.DB from gorm.DB: %v", err)
+	}
+
+	// 3. Atur konfigurasi koneksi
+	sqlDB.SetMaxOpenConns(50)
+	sqlDB.SetMaxIdleConns(10)
+	sqlDB.SetConnMaxLifetime(time.Hour)
 	db.Exec(`CREATE EXTENSION IF NOT EXISTS "uuid-ossp";`)
 	db.AutoMigrate(&model.User{}, &model.DataUser{}, &model.Session{}, &model.Wilayah{}, &model.Daerah{})
 

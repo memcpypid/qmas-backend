@@ -5,6 +5,7 @@ import (
 	"gudang-service/model"
 	"log"
 	"os"
+	"time"
 
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
@@ -29,6 +30,16 @@ func ConnectDatabase() {
 	if err != nil {
 		log.Fatalf(" failed to connect database: %v", err)
 	}
+	// 2. Ambil koneksi sql.DB untuk atur pool
+	sqlDB, err := db.DB()
+	if err != nil {
+		log.Fatalf("❌ Failed to get sql.DB from gorm.DB: %v", err)
+	}
+
+	// 3. Atur konfigurasi koneksi
+	sqlDB.SetMaxOpenConns(50)
+	sqlDB.SetMaxIdleConns(10)
+	sqlDB.SetConnMaxLifetime(time.Hour)
 	db.Exec(`CREATE EXTENSION IF NOT EXISTS "uuid-ossp";`)
 	db.AutoMigrate(&model.Gudang{}, &model.GudangUser{})
 	DB = db

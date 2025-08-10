@@ -9,7 +9,8 @@ import (
 func GudangRoutes(router *gin.RouterGroup) {
 
 	router.POST("/gudang", controller.CreateGudang)
-	router.GET("/gudang", controller.GetAllGudang)
+	router.GET("/gudang/admin", controller.GetAllGudang)
+	router.GET("/gudang/mutasi", controller.GetGudangMutasi)
 	router.GET("/gudang/:id", controller.GetGudangByID)
 	router.GET("/gudang/user-auth", controller.GetGudangByUserID)
 	router.PUT("/gudang/:id", controller.UpdateGudang)

@@ -8,8 +8,8 @@ import (
 
 func MutasiStok(router *gin.RouterGroup) {
 	router.POST("/stok/mutasi-stok", controller.CreateMutasiStok)
-	// 	router.GET("/mutasi-stok", controller.GetAllMutasiStok)
-	// 	router.GET("/mutasi-stok/:id", controller.GetMutasiStokByID)
+	router.GET("/stok/mutasi-stok", controller.GetMutasiStokGudang)
+	router.GET("/stok/mutasi-stok/tujuan", controller.GetMutasiStokGudangTujuan)
 	// 	router.DELETE("/mutasi-stok/:id", controller.DeleteMutasiStok)
 
 	// router.PUT("/mutasi/:id/terima/:user_id", controller.TerimaMutasiStok)

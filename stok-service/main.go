@@ -3,6 +3,7 @@ package main
 import (
 	"flag"
 	"fmt"
+	"time"
 
 	"stok-service/config"
 	"stok-service/routes"
@@ -16,6 +17,9 @@ import (
 )
 
 func main() {
+	loc, _ := time.LoadLocation("Asia/Jakarta")
+	time.Local = loc
+	fmt.Println(time.Now())
 	//ENV
 	env := flag.String("env", "development", "Application environment (development|production)")
 	flag.Parse()

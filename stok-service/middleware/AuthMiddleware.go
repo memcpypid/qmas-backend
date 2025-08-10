@@ -14,7 +14,6 @@ import (
 )
 
 func AuthMiddleware(c *gin.Context) {
-	//log.Println("Memulai validasi token via gRPC...")
 	accessToken, err := c.Cookie(os.Getenv("COOKIE_NAME_ACCESS"))
 	if err != nil || accessToken == "" {
 		c.JSON(http.StatusForbidden, gin.H{"error": "Token tidak ditemukan di cookie"})

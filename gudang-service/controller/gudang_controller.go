@@ -263,10 +263,36 @@ func GetGudangByUserID(c *gin.Context) {
 		helper.Error(c, http.StatusNotFound, "Gudang Tidak Ditemukan Untuk Anda!", err.Error())
 		return
 	}
-	if !gudang.Aktif {
-		helper.Error(c, http.StatusLocked, "Gudang Belum Diaktifkan!", "Gudang Belum Diaktifkan!")
+	// if !gudang.Aktif {
+	// 	helper.Error(c, http.StatusLocked, "Gudang Belum Diaktifkan!", "Gudang Belum Diaktifkan!")
+	// 	return
+	// }
+	encrypted, err := utils.EncryptAESJSON(gudang)
+	if err != nil {
+		helper.Error(c, http.StatusInternalServerError, "Gagal Melakukan Decrypt Data!", err.Error())
 		return
 	}
+	helper.Success(c, http.StatusOK, "Berhasil Mengambil Data Gudang!", encrypted)
+}
+func GetGudangMutasi(c *gin.Context) {
+	userID, exists := c.Get("userID")
+	if !exists {
+		helper.Error(c, http.StatusUnauthorized, "User tidak terautentikasi!", "Token tidak valid")
+		return
+	}
+	var gudang []model.Gudang
+	if err := config.DB.
+		Joins("JOIN gudang_users ON gudangs.id = gudang_users.gudang_id").
+		Where("gudang_users.user_id != ? AND aktif =?  ", userID, true).
+		Preload("UserIDs").
+		Find(&gudang).Error; err != nil {
+		helper.Error(c, http.StatusNotFound, "Gudang Tidak Ditemukan Untuk Anda!", err.Error())
+		return
+	}
+	// if !gudang.Aktif {
+	// 	helper.Error(c, http.StatusLocked, "Gudang Belum Diaktifkan!", "Gudang Belum Diaktifkan!")
+	// 	return
+	// }
 	encrypted, err := utils.EncryptAESJSON(gudang)
 	if err != nil {
 		helper.Error(c, http.StatusInternalServerError, "Gagal Melakukan Decrypt Data!", err.Error())
