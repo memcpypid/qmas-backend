@@ -9,7 +9,6 @@ import (
 func SetupRoutes(router *gin.Engine) {
 	Stok := router.Group("/api")
 	mutasiStok := router.Group("/api")
-	// LogStok.Use(middleware.AuthMiddleware(authClient))
 	Stok.Use(middleware.AuthMiddleware)
 	mutasiStok.Use(middleware.AuthMiddleware)
 

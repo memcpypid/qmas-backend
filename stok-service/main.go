@@ -14,12 +14,23 @@ import (
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
+	"github.com/robfig/cron/v3"
 )
 
 func main() {
+	//INIT TIME
 	loc, _ := time.LoadLocation("Asia/Jakarta")
 	time.Local = loc
 	fmt.Println(time.Now())
+	//CREATE CRONJOB
+	jakartaTime, _ := time.LoadLocation("Asia/Jakarta")
+	scheduler := cron.New(cron.WithLocation(jakartaTime))
+	defer scheduler.Stop()
+	// menit jam tanggal bulan hari
+	scheduler.AddFunc("59 23 * * *", func() {
+		config.GenerateStokBesok()
+	})
+	go scheduler.Start()
 	//ENV
 	env := flag.String("env", "development", "Application environment (development|production)")
 	flag.Parse()
@@ -49,7 +60,6 @@ func main() {
 	router.Use(cors.New(corsConfig))
 	router.Use(gin.Logger())
 	router.Use(gin.Recovery())
-
 	routes.SetupRoutes(router)
 	// if err := router.Run("0.0.0.0:" + os.Getenv("PORT")); err != nil {
 	// 	log.Fatal("Failed to start server:", err)

@@ -15,7 +15,7 @@ type LogStokMasuk struct {
 	Keterangan        string      `gorm:"type:text" json:"keterangan,omitempty"`
 	MutasiStokID      *uuid.UUID  `gorm:"type:uuid;index" json:"mutasi_stok_id,omitempty"`
 	MutasiStok        *MutasiStok `gorm:"foreignKey:MutasiStokID" json:"mutasi_stok,omitempty"`
-	UserID            uuid.UUID   `gorm:"type:uuid;index" json:"user_id"`
+	UserID            *uuid.UUID  `gorm:"type:uuid;index" json:"user_id"`
 }
 
 type LogStokKeluar struct {
@@ -27,5 +27,5 @@ type LogStokKeluar struct {
 	Keterangan         string      `gorm:"type:text" json:"keterangan,omitempty"`
 	MutasiStokID       *uuid.UUID  `gorm:"type:uuid;index" json:"mutasi_stok_id,omitempty"`
 	MutasiStok         *MutasiStok `gorm:"foreignKey:MutasiStokID" json:"mutasi_stok,omitempty"`
-	UserID             uuid.UUID   `gorm:"type:uuid;index" json:"user_id"`
+	UserID             *uuid.UUID  `gorm:"type:uuid;index" json:"user_id,omitempty"`
 }

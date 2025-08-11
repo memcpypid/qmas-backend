@@ -22,13 +22,30 @@ type GudangServer struct {
 }
 
 func (s *GudangServer) GetGudangByID(ctx context.Context, req *proto.GudangRequestByID) (*proto.GudangResponse, error) {
+
+	var gudangs model.Gudang
+	gudangID := req.GetGudangId()
+
+	err := config.DB.
+		Model(&model.Gudang{}).
+		Where("id = ?", gudangID).
+		Preload("UserIDs").
+		First(&gudangs).Error
+
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, status.Errorf(codes.NotFound, "Gudang tidak ditemukan untuk user ID %s", gudangID)
+	}
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "Gagal mengambil data gudang: %v", err)
+	}
+
 	return &proto.GudangResponse{
-		Id:        req.GudangId,
-		Nama:      "Gudang Pusat",
-		Alamat:    "Jl. Raya",
-		DaerahId:  "123",
-		WilayahId: "456",
-		Aktif:     true,
+		Id:        gudangs.ID.String(),
+		Nama:      gudangs.Nama,
+		Alamat:    gudangs.Alamat,
+		DaerahId:  gudangs.DaerahID.String(),
+		WilayahId: gudangs.WilayahID.String(),
+		Aktif:     gudangs.Aktif,
 	}, nil
 }
 
