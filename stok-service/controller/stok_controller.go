@@ -70,7 +70,7 @@ func CreateStokMasuk(c *gin.Context) {
 	log.Println("Tanggal valid:", tanggal)
 	tx := config.DB.Begin()
 	var stok model.StokMasukHarian
-	err = tx.Where("gudang_id = ? AND produk_id = ? AND tanggal = ?", input.GudangID, input.ProdukID, tanggal).
+	err = tx.Where("gudang_id = ? AND produk_id = ? AND DATE(tanggal) = ?", input.GudangID, input.ProdukID, tanggal).
 		First(&stok).Error
 	if err == nil && input.Tipe == model.StokAwal {
 		helper.Error(c, http.StatusFound, "Stok Awal Produk Ini, Hari Ini Sudah Ada!", "Stok Awal Produk Ini, Hari Ini Sudah Ada!")
@@ -218,7 +218,7 @@ func CreateStokKeluar(c *gin.Context) {
 	log.Println("Tanggal valid:", tanggal)
 	tx := config.DB.Begin()
 	var stok model.StokKeluarHarian
-	err = tx.Where("gudang_id = ? AND produk_id = ? AND tanggal = ?", input.GudangID, input.ProdukID, tanggal).
+	err = tx.Where("gudang_id = ? AND produk_id = ? AND DATE(tanggal) = ?", input.GudangID, input.ProdukID, tanggal).
 		First(&stok).Error
 
 	if err != nil {
@@ -262,7 +262,7 @@ func CreateStokKeluar(c *gin.Context) {
 		return
 	}
 	var stokMasuk model.StokMasukHarian
-	err = tx.Where("gudang_id = ? AND produk_id = ? AND tanggal = ?", input.GudangID, input.ProdukID, tanggal).
+	err = tx.Where("gudang_id = ? AND produk_id = ? AND DATE(tanggal) = ?", input.GudangID, input.ProdukID, tanggal).
 		First(&stokMasuk).Error
 	if err != nil {
 		if err == gorm.ErrRecordNotFound {
@@ -326,6 +326,7 @@ func CreateStokKeluar(c *gin.Context) {
 	}
 	helper.Success(c, http.StatusCreated, "Stok Keluar dicatat", encrypted)
 }
+
 // Get
 func GetStokGudang(c *gin.Context) {
 	userIDInterface, exists := c.Get("UserID")

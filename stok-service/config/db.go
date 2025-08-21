@@ -26,17 +26,17 @@ func ConnectDatabase() {
 	log.Println("🔌 Connecting to PostgreSQL...")
 	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
 	if err != nil {
-		log.Fatalf("❌ Failed to connect to database: %v", err)
+		log.Fatalf("Failed to connect to database: %v", err)
 	}
 	sqlDB, err := db.DB()
 	if err != nil {
-		log.Fatalf("❌ Failed to get sql.DB from gorm.DB: %v", err)
+		log.Fatalf("Failed to get sql.DB from gorm.DB: %v", err)
 	}
 	sqlDB.SetMaxOpenConns(50)
 	sqlDB.SetMaxIdleConns(10)
 	sqlDB.SetConnMaxLifetime(time.Hour)
 	if err := db.Exec(`CREATE EXTENSION IF NOT EXISTS "uuid-ossp";`).Error; err != nil {
-		log.Fatalf("❌ Failed to create extension: %v", err)
+		log.Fatalf("Failed to create extension: %v", err)
 	}
 	if err := db.AutoMigrate(
 		&model.StokMasukHarian{},
@@ -45,19 +45,19 @@ func ConnectDatabase() {
 		&model.StokKeluarHarian{},
 		&model.LogStokKeluar{},
 	); err != nil {
-		log.Fatalf("❌ AutoMigrate error: %v", err)
+		log.Fatalf("AutoMigrate error: %v", err)
 	}
 	DB = db
-	log.Println("✅ Database connected and migrated successfully.")
+	log.Println("Database connected and migrated successfully.")
 }
 
 func GenerateStokBesok() {
-	fmt.Println("⏳ Mulai generate stok untuk besok:", time.Now())
+	fmt.Println("Mulai generate stok untuk besok:", time.Now())
 	hariIni := time.Now()
 	besok := hariIni.Add(24 * time.Hour)
 	var stokHariIni []model.StokMasukHarian
 	if err := DB.Where("DATE(tanggal) = ?", hariIni).Find(&stokHariIni).Error; err != nil {
-		fmt.Println("❌ Gagal ambil stok hari ini:", err)
+		fmt.Println("Gagal ambil stok hari ini:", err)
 		return
 	}
 	tx := DB.Begin()
@@ -83,9 +83,9 @@ func GenerateStokBesok() {
 
 			if err := tx.Create(&newStok).Error; err != nil {
 				tx.Rollback()
-				fmt.Println("❌ Gagal insert stok besok:", err)
+				fmt.Println("Gagal insert stok besok:", err)
 			} else {
-				fmt.Println("✅ Stok besok dibuat untuk Gudang:", stok.GudangID, "Produk:", stok.ProdukID)
+				fmt.Println("Stok besok dibuat untuk Gudang:", stok.GudangID, "Produk:", stok.ProdukID)
 			}
 			log := model.LogStokMasuk{
 				ID:                uuid.New(),
@@ -114,7 +114,7 @@ func GenerateStokBesok() {
 	err := tx.Commit().Error
 	if err != nil {
 		tx.Rollback()
-		fmt.Println("❌ Gagal insert stok besok:", err)
+		fmt.Println("Gagal insert stok besok:", err)
 	}
-	fmt.Println("✅ Proses generate stok besok selesai")
+	fmt.Println("Proses generate stok besok selesai")
 }

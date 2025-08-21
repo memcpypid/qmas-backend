@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"strings"
 	"time"
 
 	"stok-service/config"
@@ -27,6 +28,7 @@ type MutasiStokInput struct {
 	Keterangan        *string   `json:"keterangan" `
 }
 
+// CREATE
 func CreateMutasiStok(c *gin.Context) {
 	userIDInterface, exists := c.Get("UserID")
 	if !exists {
@@ -118,6 +120,7 @@ func CreateMutasiStok(c *gin.Context) {
 		ID:                     uuid.New(),
 		ProdukID:               input.ProdukID,
 		GudangAsalID:           input.GudangAsalID,
+		StokAsalMasukHarianID:  stokHarianMasuk.ID,
 		StokAsalKeluarHarianID: stokHarianKeluar.ID,
 		UserID:                 uuid.MustParse(userID),
 		GudangTujuanID:         input.GudangTujuanID,
@@ -145,7 +148,7 @@ func CreateMutasiStok(c *gin.Context) {
 		Jumlah:             input.Jumlah,
 		TipeKeluar:         model.TipeMutasiKeluar,
 		UserID:             &mutasi.UserID,
-		Keterangan:         fmt.Sprintf("%s Gudang : %s", keterangan, gudang.Nama),
+		Keterangan:         fmt.Sprintf("%s Gudang : %s (%s)", keterangan, gudang.Nama, model.StatusPending),
 		MutasiStokID:       &mutasi.ID,
 	}
 
@@ -158,63 +161,209 @@ func CreateMutasiStok(c *gin.Context) {
 	helper.Success(c, http.StatusCreated, "Mutasi stok berhasil dibuat", mutasi)
 }
 
+// UPDATE
 func TerimaMutasiStok(c *gin.Context) {
-	id := c.Param("id")
+	idMutasi := c.Param("id")
 	userIDInterface, exists := c.Get("UserID")
 	if !exists {
 		helper.Error(c, http.StatusBadRequest, "ID USER tidak valid!", "ID USER tidak valid!")
 		return
 	}
 	userID, ok := userIDInterface.(string)
+	uid, _ := uuid.Parse(userID)
 	if !ok {
 		helper.Error(c, http.StatusBadRequest, "ID USER tidak valid!", "ID USER bukan string!")
 		return
 	}
+	tx := config.DB.Begin()
 	var mutasi model.MutasiStok
-	if err := config.DB.First(&mutasi, "id = ?", id).Error; err != nil {
+	if err := tx.First(&mutasi, "id = ?", idMutasi).Error; err != nil {
 		helper.Error(c, http.StatusNotFound, "Mutasi tidak ditemukan!", err.Error())
 		return
 	}
-	uid, _ := uuid.Parse(userID)
+
+	var StokMasukHarian model.StokMasukHarian
+	err := tx.Where("gudang_id = ? AND produk_id = ? AND DATE(tanggal) = ?", mutasi.GudangTujuanID, mutasi.ProdukID, time.Now()).First(&StokMasukHarian).Error
+	if err != nil {
+		tx.Rollback()
+		helper.Error(c, http.StatusNotFound, "Stok Awal Untuk Produk Ini Tidak Ada, Silahkan Buat Stok Awal Produk Ini terlebih Dahulu!", err.Error())
+		return
+	}
+	//Update Status Mutasi DITERIMA
 	mutasi.Status = model.StatusDiterima
 	mutasi.UserVerifikatorID = &uid
+	mutasi.StokTujuanMasukHarianID = &StokMasukHarian.ID
 	mutasi.UpdatedAt = time.Now()
+	//Update Stok Harian Masuk Gudang Tujuan
+	StokMasukHarian.JmlDariMutasi += mutasi.Jumlah
+	StokMasukHarian.TotalStokAkhir += mutasi.Jumlah
+	StokMasukHarian.StokAkhirBaik += mutasi.Jumlah
+	StokMasukHarian.UpdatedAt = time.Now()
 
-	if err := config.DB.Save(&mutasi).Error; err != nil {
+	gudang, err := grpcclient.GetGudangByID(mutasi.GudangAsalID.String())
+	if err != nil {
+		tx.Rollback()
+		helper.Error(c, http.StatusNotFound, "Gudang Asal tidak ditemukan!", err.Error())
+		return
+	}
+	log := model.LogStokMasuk{
+		ID:                uuid.New(),
+		StokMasukHarianID: StokMasukHarian.ID,
+		Jam:               time.Now(),
+		Jumlah:            mutasi.Jumlah,
+		TipeMasuk:         model.TipeMutasiMasuk,
+		UserID:            mutasi.UserVerifikatorID,
+		MutasiStokID:      &(mutasi.ID),
+		Keterangan:        fmt.Sprintf("Mutasi Masuk dari Gudang : %s", gudang.Nama),
+	}
+
+	var logKeluar model.LogStokKeluar
+	err = tx.Where("stok_keluar_harian_id = ? AND mutasi_stok_id = ?", mutasi.StokAsalKeluarHarianID, mutasi.ID).First(&logKeluar).Error
+	if err != nil {
+		tx.Rollback()
+		helper.Error(c, http.StatusNotFound, "Stok Awal Anda Tidak Ada, Silahkan Buat Stok Awal terlebih Dahulu!", err.Error())
+		return
+	}
+	logKeluar.Keterangan = strings.ReplaceAll(logKeluar.Keterangan, model.StatusPending, model.StatusDiterima)
+	if err := tx.Save(&mutasi).Error; err != nil {
+		tx.Rollback()
 		helper.Error(c, http.StatusInternalServerError, "Gagal memverifikasi mutasi!", err.Error())
 		return
 	}
-
-	helper.Success(c, http.StatusOK, "Mutasi berhasil diverifikasi!", mutasi)
+	if err := tx.Save(&StokMasukHarian).Error; err != nil {
+		tx.Rollback()
+		helper.Error(c, http.StatusInternalServerError, "Gagal memverifikasi mutasi!", err.Error())
+		return
+	}
+	if err := tx.Save(&logKeluar).Error; err != nil {
+		tx.Rollback()
+		helper.Error(c, http.StatusInternalServerError, "Gagal Membuat stok masuk", err.Error())
+		return
+	}
+	if err := tx.Create(&log).Error; err != nil {
+		tx.Rollback()
+		helper.Error(c, http.StatusInternalServerError, "Gagal Membuat Log Stok masuk", err.Error())
+		return
+	}
+	tx.Commit()
+	encrypted, err := utils.EncryptAESJSON(mutasi)
+	if err != nil {
+		helper.Error(c, http.StatusInternalServerError, "Gagal Melakukan Decrypt Data!", err.Error())
+		return
+	}
+	helper.Success(c, http.StatusOK, "Mutasi berhasil diverifikasi!", encrypted)
 }
 
+// UPDATE
 func TolakMutasiStok(c *gin.Context) {
-	id := c.Param("id")
+	idMutasi := c.Param("id")
 	userIDInterface, exists := c.Get("UserID")
 	if !exists {
 		helper.Error(c, http.StatusBadRequest, "ID USER tidak valid!", "ID USER tidak valid!")
 		return
 	}
 	userID, ok := userIDInterface.(string)
+	uid, _ := uuid.Parse(userID)
 	if !ok {
 		helper.Error(c, http.StatusBadRequest, "ID USER tidak valid!", "ID USER bukan string!")
 		return
 	}
+
+	tx := config.DB.Begin()
 	var mutasi model.MutasiStok
-	if err := config.DB.First(&mutasi, "id = ?", id).Error; err != nil {
+	if err := tx.First(&mutasi, "id = ?", idMutasi).Error; err != nil {
+		tx.Rollback()
 		helper.Error(c, http.StatusNotFound, "Mutasi tidak ditemukan!", err.Error())
 		return
 	}
-	uid, _ := uuid.Parse(userID)
-	mutasi.Status = model.StatusDitolak
-	mutasi.UserVerifikatorID = &uid
-	mutasi.UpdatedAt = time.Now()
-	if err := config.DB.Save(&mutasi).Error; err != nil {
-		helper.Error(c, http.StatusInternalServerError, "Gagal menolak mutasi!", err.Error())
+	var StokMasukHarian model.StokMasukHarian
+	err := tx.Where("gudang_id = ? AND produk_id = ?  AND id = ? AND DATE(tanggal) = ?", mutasi.GudangAsalID, mutasi.ProdukID, mutasi.StokAsalMasukHarianID, time.Now()).First(&StokMasukHarian).Error
+	if err != nil {
+		tx.Rollback()
+		helper.Error(c, http.StatusNotFound, "Stok Awal Untuk Produk Ini Tidak Ada, Silahkan Buat Stok Awal Produk Ini terlebih Dahulu!", err.Error())
 		return
 	}
-	helper.Success(c, http.StatusOK, "Mutasi berhasil ditolak!", mutasi)
+	var StokKeluarHarian model.StokKeluarHarian
+	err = tx.Where("gudang_id = ? AND produk_id = ?  AND id = ? AND DATE(tanggal) = ?", mutasi.GudangAsalID, mutasi.ProdukID, mutasi.StokAsalKeluarHarianID, time.Now()).First(&StokKeluarHarian).Error
+	if err != nil {
+		tx.Rollback()
+		helper.Error(c, http.StatusNotFound, "Stok Awal Untuk Produk Ini Tidak Ada, Silahkan Buat Stok Awal Produk Ini terlebih Dahulu!", err.Error())
+		return
+	}
+	//Kembalikan Stok Harian Gudang Asal
+	StokMasukHarian.JmlDariMutasi += mutasi.Jumlah
+	StokMasukHarian.TotalStokAkhir += mutasi.Jumlah
+	StokMasukHarian.StokAkhirBaik += mutasi.Jumlah
+	StokMasukHarian.UpdatedAt = time.Now()
+	//Update Status Mutasi, Dan Kembalikan Ke Gudang Asal
+	mutasi.Status = model.StatusDitolak
+	mutasi.UserVerifikatorID = &uid
+	mutasi.StokTujuanMasukHarianID = &StokMasukHarian.ID
+	mutasi.UpdatedAt = time.Now()
+	//Kembalikan Stok Keluar Harian Gudang Asal
+	StokKeluarHarian.JmlMutasiKeluar -= mutasi.Jumlah
+	StokKeluarHarian.UpdatedAt = time.Now()
+
+	gudang, err := grpcclient.GetGudangByID(mutasi.GudangTujuanID.String())
+	if err != nil {
+		tx.Rollback()
+		helper.Error(c, http.StatusNotFound, "Gudang Asal tidak ditemukan!", err.Error())
+		return
+	}
+	log := model.LogStokMasuk{
+		ID:                uuid.New(),
+		StokMasukHarianID: StokMasukHarian.ID,
+		Jam:               time.Now(),
+		Jumlah:            mutasi.Jumlah,
+		TipeMasuk:         model.TipeMutasiMasuk,
+		MutasiStokID:      &(mutasi.ID),
+		Keterangan:        fmt.Sprintf("Pengembalian Mutasi Tolak dari Gudang : %s", gudang.Nama),
+	}
+
+	var logKeluar model.LogStokKeluar
+	err = tx.Where("stok_keluar_harian_id = ? AND mutasi_stok_id = ?", mutasi.StokAsalKeluarHarianID, mutasi.ID).First(&logKeluar).Error
+	if err != nil {
+		tx.Rollback()
+		helper.Error(c, http.StatusNotFound, "Gagal memverifikasi mutasi!", err.Error())
+		return
+	}
+	logKeluar.Keterangan = strings.ReplaceAll(logKeluar.Keterangan, model.StatusPending, model.StatusDitolak)
+
+	if err := tx.Save(&StokMasukHarian).Error; err != nil {
+		tx.Rollback()
+		helper.Error(c, http.StatusInternalServerError, "Gagal memverifikasi mutasi!", err.Error())
+		return
+	}
+	if err := tx.Save(&StokKeluarHarian).Error; err != nil {
+		tx.Rollback()
+		helper.Error(c, http.StatusInternalServerError, "Gagal memverifikasi mutasi!", err.Error())
+		return
+	}
+	if err := tx.Save(&mutasi).Error; err != nil {
+		tx.Rollback()
+		helper.Error(c, http.StatusInternalServerError, "Gagal memverifikasi mutasi!", err.Error())
+		return
+	}
+	if err := tx.Save(&logKeluar).Error; err != nil {
+		tx.Rollback()
+		helper.Error(c, http.StatusInternalServerError, "Gagal Membuat stok masuk", err.Error())
+		return
+	}
+	if err := tx.Create(&log).Error; err != nil {
+		tx.Rollback()
+		helper.Error(c, http.StatusInternalServerError, "Gagal Membuat Log Stok masuk", err.Error())
+		return
+	}
+	tx.Commit()
+	encrypted, err := utils.EncryptAESJSON(mutasi)
+	if err != nil {
+		helper.Error(c, http.StatusInternalServerError, "Gagal Melakukan Decrypt Data!", err.Error())
+		return
+	}
+	helper.Success(c, http.StatusOK, "Mutasi berhasil diverifikasi!", encrypted)
 }
+
+// GET
 func GetMutasiStokGudangMasuk(c *gin.Context) {
 	userIDInterface, exists := c.Get("UserID")
 	if !exists {
@@ -288,6 +437,7 @@ func GetMutasiStokGudangMasuk(c *gin.Context) {
 	helper.Success(c, http.StatusOK, "Berhasil Mengambil Data Mutasi Gudang Tujuan!", encrypted)
 }
 
+// GET
 func GetMutasiStokGudangKeluar(c *gin.Context) {
 	userIDInterface, exists := c.Get("UserID")
 	if !exists {

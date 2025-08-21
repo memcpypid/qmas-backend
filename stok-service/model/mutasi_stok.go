@@ -36,6 +36,7 @@ type MutasiStok struct {
 	ProdukID uuid.UUID `gorm:"type:uuid;not null" json:"produk_id"`
 
 	GudangAsalID           uuid.UUID `gorm:"type:uuid;not null" json:"gudang_asal_id"`
+	StokAsalMasukHarianID  uuid.UUID `gorm:"type:uuid;not null" json:"stok_asal_harian_masuk_id"`
 	StokAsalKeluarHarianID uuid.UUID `gorm:"type:uuid;not null" json:"stok_asal_harian_keluar_id"`
 
 	GudangTujuanID          uuid.UUID  `gorm:"type:uuid;not null" json:"gudang_tujuan_id"`

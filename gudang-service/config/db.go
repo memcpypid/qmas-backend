@@ -33,7 +33,7 @@ func ConnectDatabase() {
 	// 2. Ambil koneksi sql.DB untuk atur pool
 	sqlDB, err := db.DB()
 	if err != nil {
-		log.Fatalf("❌ Failed to get sql.DB from gorm.DB: %v", err)
+		log.Fatalf("Failed to get sql.DB from gorm.DB: %v", err)
 	}
 
 	// 3. Atur konfigurasi koneksi
