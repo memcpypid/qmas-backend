@@ -8,6 +8,7 @@ import (
 
 func ProdukRoutes(router *gin.RouterGroup) {
 	router.GET("/produk", controller.GetAllProduk)
+	router.GET("/produk/penjualan", controller.GetProdukPenjualan)
 	router.GET("/produk/:id", controller.GetProdukByID)
 	router.POST("/produk", controller.CreateProduk)
 	router.PUT("/produk/:id", controller.UpdateProduk)

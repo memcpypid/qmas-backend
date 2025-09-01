@@ -10,6 +10,7 @@ import (
 type Gudang struct {
 	ID        uuid.UUID    `gorm:"type:uuid;default:uuid_generate_v4();primaryKey" json:"id"`
 	Nama      string       `gorm:"not null" json:"nama"`
+	Slug      string       `gorm:"null" json:"slug"`
 	Alamat    string       `gorm:"not null" json:"alamat"`
 	DaerahID  uuid.UUID    `gorm:"not null" json:"daerah_id"`
 	WilayahID uuid.UUID    `gorm:"not null" json:"wilayah_id"`

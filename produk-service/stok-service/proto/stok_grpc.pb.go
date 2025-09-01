@@ -19,16 +19,26 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	StokService_RequestMutasiStok_FullMethodName    = "/proto.StokService/RequestMutasiStok"
-	StokService_KonfirmasiMutasiStok_FullMethodName = "/proto.StokService/KonfirmasiMutasiStok"
+	StokService_GetStokMasukHarian_FullMethodName  = "/proto.StokService/GetStokMasukHarian"
+	StokService_GetStokKeluarHarian_FullMethodName = "/proto.StokService/GetStokKeluarHarian"
+	StokService_GetStokMasukList_FullMethodName    = "/proto.StokService/GetStokMasukList"
+	StokService_GetStokKeluarList_FullMethodName   = "/proto.StokService/GetStokKeluarList"
+	StokService_TransaksiStok_FullMethodName       = "/proto.StokService/TransaksiStok"
+	StokService_GetStokPenjualan_FullMethodName    = "/proto.StokService/GetStokPenjualan"
 )
 
 // StokServiceClient is the client API for StokService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+//
+// ===================== SERVICE =====================
 type StokServiceClient interface {
-	RequestMutasiStok(ctx context.Context, in *MutasiStokRequest, opts ...grpc.CallOption) (*MutasiStokResponse, error)
-	KonfirmasiMutasiStok(ctx context.Context, in *KonfirmasiMutasiRequest, opts ...grpc.CallOption) (*MutasiStokResponse, error)
+	GetStokMasukHarian(ctx context.Context, in *StokQueryRequest, opts ...grpc.CallOption) (*StokMasukHarianResponse, error)
+	GetStokKeluarHarian(ctx context.Context, in *StokQueryRequest, opts ...grpc.CallOption) (*StokKeluarHarianResponse, error)
+	GetStokMasukList(ctx context.Context, in *StokQueryRequest, opts ...grpc.CallOption) (*ListStokMasukResponse, error)
+	GetStokKeluarList(ctx context.Context, in *StokQueryRequest, opts ...grpc.CallOption) (*ListStokKeluarResponse, error)
+	TransaksiStok(ctx context.Context, in *TransaksiStokRequest, opts ...grpc.CallOption) (*TransaksiStokResponse, error)
+	GetStokPenjualan(ctx context.Context, in *StokPenjualanRequest, opts ...grpc.CallOption) (*StokPenjualanResponseList, error)
 }
 
 type stokServiceClient struct {
@@ -39,20 +49,60 @@ func NewStokServiceClient(cc grpc.ClientConnInterface) StokServiceClient {
 	return &stokServiceClient{cc}
 }
 
-func (c *stokServiceClient) RequestMutasiStok(ctx context.Context, in *MutasiStokRequest, opts ...grpc.CallOption) (*MutasiStokResponse, error) {
+func (c *stokServiceClient) GetStokMasukHarian(ctx context.Context, in *StokQueryRequest, opts ...grpc.CallOption) (*StokMasukHarianResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(MutasiStokResponse)
-	err := c.cc.Invoke(ctx, StokService_RequestMutasiStok_FullMethodName, in, out, cOpts...)
+	out := new(StokMasukHarianResponse)
+	err := c.cc.Invoke(ctx, StokService_GetStokMasukHarian_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *stokServiceClient) KonfirmasiMutasiStok(ctx context.Context, in *KonfirmasiMutasiRequest, opts ...grpc.CallOption) (*MutasiStokResponse, error) {
+func (c *stokServiceClient) GetStokKeluarHarian(ctx context.Context, in *StokQueryRequest, opts ...grpc.CallOption) (*StokKeluarHarianResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(MutasiStokResponse)
-	err := c.cc.Invoke(ctx, StokService_KonfirmasiMutasiStok_FullMethodName, in, out, cOpts...)
+	out := new(StokKeluarHarianResponse)
+	err := c.cc.Invoke(ctx, StokService_GetStokKeluarHarian_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *stokServiceClient) GetStokMasukList(ctx context.Context, in *StokQueryRequest, opts ...grpc.CallOption) (*ListStokMasukResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListStokMasukResponse)
+	err := c.cc.Invoke(ctx, StokService_GetStokMasukList_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *stokServiceClient) GetStokKeluarList(ctx context.Context, in *StokQueryRequest, opts ...grpc.CallOption) (*ListStokKeluarResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListStokKeluarResponse)
+	err := c.cc.Invoke(ctx, StokService_GetStokKeluarList_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *stokServiceClient) TransaksiStok(ctx context.Context, in *TransaksiStokRequest, opts ...grpc.CallOption) (*TransaksiStokResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(TransaksiStokResponse)
+	err := c.cc.Invoke(ctx, StokService_TransaksiStok_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *stokServiceClient) GetStokPenjualan(ctx context.Context, in *StokPenjualanRequest, opts ...grpc.CallOption) (*StokPenjualanResponseList, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(StokPenjualanResponseList)
+	err := c.cc.Invoke(ctx, StokService_GetStokPenjualan_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -62,9 +112,15 @@ func (c *stokServiceClient) KonfirmasiMutasiStok(ctx context.Context, in *Konfir
 // StokServiceServer is the server API for StokService service.
 // All implementations must embed UnimplementedStokServiceServer
 // for forward compatibility.
+//
+// ===================== SERVICE =====================
 type StokServiceServer interface {
-	RequestMutasiStok(context.Context, *MutasiStokRequest) (*MutasiStokResponse, error)
-	KonfirmasiMutasiStok(context.Context, *KonfirmasiMutasiRequest) (*MutasiStokResponse, error)
+	GetStokMasukHarian(context.Context, *StokQueryRequest) (*StokMasukHarianResponse, error)
+	GetStokKeluarHarian(context.Context, *StokQueryRequest) (*StokKeluarHarianResponse, error)
+	GetStokMasukList(context.Context, *StokQueryRequest) (*ListStokMasukResponse, error)
+	GetStokKeluarList(context.Context, *StokQueryRequest) (*ListStokKeluarResponse, error)
+	TransaksiStok(context.Context, *TransaksiStokRequest) (*TransaksiStokResponse, error)
+	GetStokPenjualan(context.Context, *StokPenjualanRequest) (*StokPenjualanResponseList, error)
 	mustEmbedUnimplementedStokServiceServer()
 }
 
@@ -75,11 +131,23 @@ type StokServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedStokServiceServer struct{}
 
-func (UnimplementedStokServiceServer) RequestMutasiStok(context.Context, *MutasiStokRequest) (*MutasiStokResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method RequestMutasiStok not implemented")
+func (UnimplementedStokServiceServer) GetStokMasukHarian(context.Context, *StokQueryRequest) (*StokMasukHarianResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetStokMasukHarian not implemented")
 }
-func (UnimplementedStokServiceServer) KonfirmasiMutasiStok(context.Context, *KonfirmasiMutasiRequest) (*MutasiStokResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method KonfirmasiMutasiStok not implemented")
+func (UnimplementedStokServiceServer) GetStokKeluarHarian(context.Context, *StokQueryRequest) (*StokKeluarHarianResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetStokKeluarHarian not implemented")
+}
+func (UnimplementedStokServiceServer) GetStokMasukList(context.Context, *StokQueryRequest) (*ListStokMasukResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetStokMasukList not implemented")
+}
+func (UnimplementedStokServiceServer) GetStokKeluarList(context.Context, *StokQueryRequest) (*ListStokKeluarResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetStokKeluarList not implemented")
+}
+func (UnimplementedStokServiceServer) TransaksiStok(context.Context, *TransaksiStokRequest) (*TransaksiStokResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method TransaksiStok not implemented")
+}
+func (UnimplementedStokServiceServer) GetStokPenjualan(context.Context, *StokPenjualanRequest) (*StokPenjualanResponseList, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetStokPenjualan not implemented")
 }
 func (UnimplementedStokServiceServer) mustEmbedUnimplementedStokServiceServer() {}
 func (UnimplementedStokServiceServer) testEmbeddedByValue()                     {}
@@ -102,38 +170,110 @@ func RegisterStokServiceServer(s grpc.ServiceRegistrar, srv StokServiceServer) {
 	s.RegisterService(&StokService_ServiceDesc, srv)
 }
 
-func _StokService_RequestMutasiStok_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(MutasiStokRequest)
+func _StokService_GetStokMasukHarian_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StokQueryRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(StokServiceServer).RequestMutasiStok(ctx, in)
+		return srv.(StokServiceServer).GetStokMasukHarian(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: StokService_RequestMutasiStok_FullMethodName,
+		FullMethod: StokService_GetStokMasukHarian_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(StokServiceServer).RequestMutasiStok(ctx, req.(*MutasiStokRequest))
+		return srv.(StokServiceServer).GetStokMasukHarian(ctx, req.(*StokQueryRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _StokService_KonfirmasiMutasiStok_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(KonfirmasiMutasiRequest)
+func _StokService_GetStokKeluarHarian_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StokQueryRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(StokServiceServer).KonfirmasiMutasiStok(ctx, in)
+		return srv.(StokServiceServer).GetStokKeluarHarian(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: StokService_KonfirmasiMutasiStok_FullMethodName,
+		FullMethod: StokService_GetStokKeluarHarian_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(StokServiceServer).KonfirmasiMutasiStok(ctx, req.(*KonfirmasiMutasiRequest))
+		return srv.(StokServiceServer).GetStokKeluarHarian(ctx, req.(*StokQueryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _StokService_GetStokMasukList_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StokQueryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(StokServiceServer).GetStokMasukList(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: StokService_GetStokMasukList_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(StokServiceServer).GetStokMasukList(ctx, req.(*StokQueryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _StokService_GetStokKeluarList_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StokQueryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(StokServiceServer).GetStokKeluarList(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: StokService_GetStokKeluarList_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(StokServiceServer).GetStokKeluarList(ctx, req.(*StokQueryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _StokService_TransaksiStok_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(TransaksiStokRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(StokServiceServer).TransaksiStok(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: StokService_TransaksiStok_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(StokServiceServer).TransaksiStok(ctx, req.(*TransaksiStokRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _StokService_GetStokPenjualan_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StokPenjualanRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(StokServiceServer).GetStokPenjualan(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: StokService_GetStokPenjualan_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(StokServiceServer).GetStokPenjualan(ctx, req.(*StokPenjualanRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -146,12 +286,28 @@ var StokService_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*StokServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "RequestMutasiStok",
-			Handler:    _StokService_RequestMutasiStok_Handler,
+			MethodName: "GetStokMasukHarian",
+			Handler:    _StokService_GetStokMasukHarian_Handler,
 		},
 		{
-			MethodName: "KonfirmasiMutasiStok",
-			Handler:    _StokService_KonfirmasiMutasiStok_Handler,
+			MethodName: "GetStokKeluarHarian",
+			Handler:    _StokService_GetStokKeluarHarian_Handler,
+		},
+		{
+			MethodName: "GetStokMasukList",
+			Handler:    _StokService_GetStokMasukList_Handler,
+		},
+		{
+			MethodName: "GetStokKeluarList",
+			Handler:    _StokService_GetStokKeluarList_Handler,
+		},
+		{
+			MethodName: "TransaksiStok",
+			Handler:    _StokService_TransaksiStok_Handler,
+		},
+		{
+			MethodName: "GetStokPenjualan",
+			Handler:    _StokService_GetStokPenjualan_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -12,4 +12,6 @@ func WilayahRoutes(api *gin.RouterGroup) {
 	api.POST("/wilayah", controller.CreateWilayah)       // Create Wilayah Admin
 	api.PUT("/wilayah/:id", controller.UpdateWilayah)    // Update Wilayah Admin
 	api.DELETE("/wilayah/:id", controller.DeleteWilayah) // Delete Wilayah 	Admin
+	api.POST("/wilayah/import", controller.ImportWilayah)
+
 }

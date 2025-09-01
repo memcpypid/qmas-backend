@@ -4,7 +4,6 @@ import (
 	"auth-service/config"
 	"auth-service/helper"
 	"auth-service/model"
-	"auth-service/utils"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -86,12 +85,8 @@ func GetDaerahByIDWilayah(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Daerah not found"})
 		return
 	}
-	encrypted, err := utils.EncryptAESJSON(daerah)
-	if err != nil {
-		helper.Error(c, http.StatusInternalServerError, "Gagal Melakukan Decrypt Data!", err.Error())
-		return
-	}
-	helper.Success(c, http.StatusOK, "Berhasil Mengambil Data!", encrypted)
+
+	helper.Success(c, http.StatusOK, "Berhasil Mengambil Data!", daerah)
 }
 
 // Update Daerah

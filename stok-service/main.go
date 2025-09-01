@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"stok-service/config"
+	"stok-service/grpcserver"
 	"stok-service/routes"
 
 	"log"
@@ -47,6 +48,7 @@ func main() {
 	defer config.CloseAuthGRPCClient()
 	defer config.CloseGudangGRPCClient()
 	config.InitAesKey()
+	go grpcserver.StartGRPCServerStok()
 	gin.SetMode(os.Getenv("GIN_MODE"))
 	router := gin.Default()
 	corsConfig := cors.Config{
@@ -61,10 +63,10 @@ func main() {
 	router.Use(gin.Logger())
 	router.Use(gin.Recovery())
 	routes.SetupRoutes(router)
-	// if err := router.Run("0.0.0.0:" + os.Getenv("PORT")); err != nil {
-	// 	log.Fatal("Failed to start server:", err)
-	// }
-	if err := router.RunTLS("0.0.0.0:"+os.Getenv("PORT"), "./192.168.1.53.pem", "./192.168.1.53-key.pem"); err != nil {
+	if err := router.Run("0.0.0.0:" + os.Getenv("PORT")); err != nil {
 		log.Fatal("Failed to start server:", err)
 	}
+	// if err := router.RunTLS("0.0.0.0:"+os.Getenv("PORT"), "./192.168.1.53.pem", "./192.168.1.53-key.pem"); err != nil {
+	// 	log.Fatal("Failed to start server:", err)
+	// }
 }

@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package proto;
+
+option go_package = "produk-service/proto";
+
+service ProdukService {
+  rpc GetProdukByID(ProdukRequestByID) returns (ProdukResponse);
+  rpc GetProdukByIDList(ProdukRequestByIDList) returns (ProdukResponseList);
+}
+
+message ProdukRequestByID { string produk_id = 1; }
+message ProdukRequestByIDList { repeated string produk_id = 1; }
+message ProdukResponse {
+  string id = 1;
+  string nama = 2;
+  string kode_sku = 3;
+  string kemasan = 4;
+  int32 jumlah_isi = 5;
+  string satuan = 6;
+  string deskripsi = 7;
+  string kategori = 8;
+  double harga = 9;
+  repeated string foto_produk = 10;
+  string created_at = 11;
+  string updated_at = 12;
+}
+message ProdukResponseList { map<string, ProdukResponse> produk = 1; }

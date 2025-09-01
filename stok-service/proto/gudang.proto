@@ -7,6 +7,7 @@ option go_package = "gudang-service/proto";
 service GudangService {
   rpc GetGudangByID(GudangRequestByID) returns (GudangResponse);
   rpc GetGudangByUserID(GudangRequestByUserID) returns (GudangResponse);
+  rpc GetAllGudang(Empty) returns (GudangListResponse); // baru
 }
 
 message GudangRequestByID { string gudang_id = 1; }
@@ -21,3 +22,5 @@ message GudangResponse {
   string wilayah_id = 5;
   bool aktif = 6;
 }
+message GudangListResponse { repeated GudangResponse gudangs = 1; }
+message Empty {}

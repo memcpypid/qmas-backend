@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"path/filepath"
 	"produk-service/config"
+	"produk-service/grpcclient"
 	"produk-service/helper"
 	"produk-service/model"
 	"produk-service/utils"
@@ -125,7 +126,7 @@ func CreateProduk(c *gin.Context) {
 			IsUtama:  i == 0,
 		})
 	}
-
+	produk.Slug = produk.Nama + "-" + produk.Kemasan + "-" + produk.Kategori
 	if err := config.DB.Create(&produk).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menyimpan produk"})
 		return
@@ -153,6 +154,7 @@ func UpdateProduk(c *gin.Context) {
 	}
 	if nama := c.PostForm("nama"); nama != "" {
 		produk.Nama = nama
+
 	}
 	if kemasan := c.PostForm("kemasan"); kemasan != "" {
 		produk.Kemasan = kemasan
@@ -198,7 +200,7 @@ func UpdateProduk(c *gin.Context) {
 			})
 		}
 	}
-
+	produk.Slug = produk.Nama + "-" + produk.Kemasan + "-" + produk.Kategori
 	if err := config.DB.Session(&gorm.Session{FullSaveAssociations: true}).Save(&produk).Error; err != nil {
 		helper.Error(c, http.StatusInternalServerError, "Gagal memperbarui produk", err.Error())
 		return
@@ -232,4 +234,69 @@ func DeleteFotoProduk(c *gin.Context) {
 		return
 	}
 	helper.Success(c, http.StatusOK, "Berhasil Menghapus Foto Produk!", nil)
+}
+
+func GetProdukPenjualan(c *gin.Context) {
+	now := time.Now()
+	tanggal := now.Format("2006-01-02")
+
+	// ambil stok via gRPC
+	stokResp, err := grpcclient.GetStokPenjualan(tanggal)
+	if err != nil {
+		helper.Error(c, http.StatusInternalServerError, "Gagal mengambil data stok", err.Error())
+		return
+	}
+
+	// ambil semua gudang via gRPC
+	gudangResp, err := grpcclient.GetAllGudang()
+	if err != nil {
+		helper.Error(c, http.StatusInternalServerError, "Gagal mengambil data gudang", err.Error())
+		return
+	}
+
+	// ambil semua produk dari database
+	var produkList []model.Produk
+	if err := config.DB.Preload("FotoProduk").Find(&produkList).Error; err != nil {
+		helper.Error(c, http.StatusInternalServerError, "Gagal mengambil data produk", err.Error())
+		return
+	}
+
+	// struktur respon (flat: produk + gudang + stok)
+	type ProdukGudangStok struct {
+		model.Produk
+		GudangID      string `json:"gudang_id"`
+		NamaGudang    string `json:"nama_gudang"`
+		AlamatGudang  string `json:"alamat_gudang"`
+		StokAkhirBaik int32  `json:"stok_akhir_baik"`
+		JmlPenjualan  int32  `json:"jml_penjualan"`
+	}
+
+	var hasil []ProdukGudangStok
+
+	// looping produk × gudang
+	for _, p := range produkList {
+		for _, g := range gudangResp.Gudangs {
+			item := ProdukGudangStok{
+				Produk:        p,
+				GudangID:      g.Id,
+				NamaGudang:    g.Nama,
+				AlamatGudang:  g.Alamat,
+				StokAkhirBaik: 0,
+				JmlPenjualan:  0,
+			}
+
+			// cari stok berdasarkan produk_id + gudang_id
+			for _, stok := range stokResp.StokPenjualan {
+				if stok.ProdukId == p.ID.String() && stok.GudangId == g.Id {
+					item.StokAkhirBaik = stok.StokAkhirBaik
+					item.JmlPenjualan = stok.JmlPenjualan
+					break
+				}
+			}
+
+			hasil = append(hasil, item)
+		}
+	}
+
+	helper.Success(c, http.StatusOK, "Berhasil Mengambil Data Produk per Gudang!", hasil)
 }

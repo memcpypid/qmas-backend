@@ -5,17 +5,14 @@ package proto;
 option go_package = "gudang-service/proto";
 
 service GudangService {
-  rpc GetGudangByID (GudangRequestByID) returns (GudangResponse);
-  rpc GetGudangByUserID (GudangRequestByUserID) returns (GudangListResponse);
+  rpc GetGudangByID(GudangRequestByID) returns (GudangResponse);
+  rpc GetGudangByUserID(GudangRequestByUserID) returns (GudangResponse);
+  rpc GetAllGudang(Empty) returns (GudangListResponse); // baru
 }
 
-message GudangRequestByID {
-  string gudang_id = 1;
-}
+message GudangRequestByID { string gudang_id = 1; }
 
-message GudangRequestByUserID {
-  string user_id = 1;
-}
+message GudangRequestByUserID { string user_id = 1; }
 
 message GudangResponse {
   string id = 1;
@@ -23,10 +20,7 @@ message GudangResponse {
   string alamat = 3;
   string daerah_id = 4;
   string wilayah_id = 5;
-  repeated string user_ids = 6;
-  bool aktif = 7;
+  bool aktif = 6;
 }
-
-message GudangListResponse {
-  repeated GudangResponse gudangs = 1;
-}
+message GudangListResponse { repeated GudangResponse gudangs = 1; }
+message Empty {}

@@ -26,8 +26,8 @@ var input struct {
 	NamaBelakang string    `json:"nama_belakang"`
 	NoWA         string    `json:"no_wa"`
 	Alamat       string    `json:"alamat"`
-	DaerahID     uuid.UUID `json:"daerah_id"`  // Foreign Key ke Daerah
-	WilayahID    uuid.UUID `json:"wilayah_id"` // Foreign Key ke Wilayah
+	DaerahID     uuid.UUID `json:"daerah_id"`
+	WilayahID    uuid.UUID `json:"wilayah_id"`
 }
 
 func RegisterAdmin(c *gin.Context) {
@@ -57,7 +57,7 @@ func RegisterAdmin(c *gin.Context) {
 		return
 	}
 
-	user := model.User{
+	user := model.UserAdmin{
 		Email:    input.Email,
 		Password: string(hashedPassword),
 		Role:     input.Role,
@@ -76,7 +76,7 @@ func RegisterAdmin(c *gin.Context) {
 		return
 	}
 	fmt.Println(user.ID)
-	dataUser := model.DataUser{
+	dataUser := model.DataUserAdmin{
 		UserID:       user.ID,
 		NamaDepan:    input.NamaDepan,
 		NamaBelakang: input.NamaBelakang,
@@ -102,64 +102,6 @@ func RegisterAdmin(c *gin.Context) {
 
 	helper.Success(c, http.StatusCreated, "Berhasil Menambahkan Data User!", encrypted)
 }
-
-func RegisterDistributor(c *gin.Context) {
-
-	if err := c.ShouldBindJSON(&input); err != nil {
-		helper.Error(c, http.StatusBadRequest, "Form Data Kurang Lengkap!", err.Error())
-		return
-	}
-
-	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(input.Password), bcrypt.DefaultCost)
-	if err != nil {
-		helper.Error(c, http.StatusInternalServerError, "Gagal Enkripsi Password!", err.Error())
-		return
-	}
-
-	user := model.User{
-		Email:    input.Email,
-		Password: string(hashedPassword),
-		Role:     input.Role,
-	}
-
-	tx := config.DB.Begin()
-	if err := tx.Create(&user).Error; err != nil {
-		tx.Rollback()
-		if strings.Contains(err.Error(), "duplicate key value") && strings.Contains(err.Error(), "uni_users_email") {
-			helper.Error(c, http.StatusBadRequest, "Email sudah terdaftar, silakan gunakan email lain.", err.Error())
-			return
-		}
-		helper.Error(c, http.StatusBadRequest, "Gagal Menambahkan User!", err.Error())
-		return
-	}
-	fmt.Println(user.ID)
-	dataUser := model.DataUser{
-		UserID:       user.ID,
-		NamaDepan:    input.NamaDepan,
-		NamaBelakang: input.NamaBelakang,
-		NoWA:         input.NoWA,
-		Alamat:       input.Alamat,
-		DaerahID:     input.DaerahID,
-		WilayahID:    input.WilayahID,
-	}
-
-	if err := tx.Create(&dataUser).Error; err != nil {
-		tx.Rollback()
-		helper.Error(c, http.StatusBadRequest, "Gagal Menambahkan Data User!", err.Error())
-		return
-	}
-
-	tx.Commit()
-
-	encrypted, err := utils.EncryptAESJSON(user)
-	if err != nil {
-		helper.Error(c, http.StatusInternalServerError, "Gagal Melakukan Encrypt Data!", err.Error())
-		return
-	}
-
-	helper.Success(c, http.StatusCreated, "Berhasil Menambahkan Data User!", encrypted)
-}
-
 func Login(c *gin.Context) {
 	var input struct {
 		Email    string `json:"email" binding:"required,email"`
@@ -171,7 +113,7 @@ func Login(c *gin.Context) {
 		return
 	}
 
-	var user model.User
+	var user model.UserAdmin
 	if err := config.DB.Where("email = ?", input.Email).First(&user).Error; err != nil {
 		helper.Error(c, http.StatusUnauthorized, "Email atau password salah!", "User tidak ditemukan")
 		return
@@ -183,7 +125,7 @@ func Login(c *gin.Context) {
 	}
 
 	if !user.Verified {
-		helper.Error(c, http.StatusForbidden, "Akun belum diverifikasi!", "Silakan verifikasi akun Anda.")
+		helper.Error(c, http.StatusForbidden, "Akun belum diverifikasi!", "Silahkan Hubungi Admin untuk verifikasi akun Anda.")
 		return
 	}
 	config.DB.Where("user_id = ?", user.ID).Delete(&model.Session{})
@@ -214,7 +156,7 @@ func Login(c *gin.Context) {
 	}
 	utils.SetAccessTokenCookie(c, accessToken)
 	utils.SetRefreshTokenCookie(c, rawRefreshToken)
-	encrypted, err := utils.EncryptAESJSON(user)
+	encrypted, err := utils.EncryptAESJSON(user.Role)
 	if err != nil {
 		helper.Error(c, http.StatusInternalServerError, "Gagal Melakukan Encrypt Data!", err.Error())
 		return
@@ -222,14 +164,13 @@ func Login(c *gin.Context) {
 
 	helper.Success(c, http.StatusOK, "Login Berhasi!", encrypted)
 }
-
 func Logout(c *gin.Context) {
 	userID, exists := c.Get("userID")
 	if !exists {
 		helper.Error(c, http.StatusUnauthorized, "User tidak terautentikasi!", "Token tidak valid")
 		return
 	}
-	var user model.User
+	var user model.UserAdmin
 	if err := config.DB.First(&user, "id = ?", userID).Error; err != nil {
 		helper.Error(c, http.StatusNotFound, "User tidak ditemukan!", err.Error())
 		return
@@ -247,7 +188,7 @@ func Logout(c *gin.Context) {
 }
 func GetAllUserAdmin(c *gin.Context) {
 	userID, exists := c.Get("userID")
-	var user []model.User
+	var user []model.UserAdmin
 	var total int64
 	if !exists {
 		helper.Error(c, http.StatusUnauthorized, "User tidak terautentikasi!", "Token tidak valid")
@@ -267,7 +208,7 @@ func GetAllUserAdmin(c *gin.Context) {
 		offset = 0
 	}
 	fmt.Println(role)
-	db := config.DB.Preload("DataUser").Model(&model.User{}).Where("is_admin != ? AND id != ?  OR role =?", true, userID, role)
+	db := config.DB.Preload("DataUser").Model(&model.UserAdmin{}).Where("is_admin != ? AND id != ?  OR role =?", true, userID, role)
 	layout := "2006-01-02"
 	if startDate != "" && endDate != "" {
 		if _, err := time.Parse(layout, startDate); err != nil {
@@ -296,7 +237,6 @@ func GetAllUserAdmin(c *gin.Context) {
 
 	helper.SuccessPagination(c, http.StatusOK, "Berhasil ambil data Mutasi!", encrypted, limit, offset, int(total))
 }
-
 func GetUserAuthAdmin(c *gin.Context) {
 	userID, exists := c.Get("userID")
 	if !exists {
@@ -304,7 +244,7 @@ func GetUserAuthAdmin(c *gin.Context) {
 		return
 	}
 
-	var user model.User
+	var user model.UserAdmin
 	if err := config.DB.Preload("DataUser").
 		Preload("DataUser.Wilayah").
 		Preload("DataUser.Daerah").
@@ -321,7 +261,6 @@ func GetUserAuthAdmin(c *gin.Context) {
 
 	helper.Success(c, http.StatusOK, "Berhasil mengambil data!", encrypted)
 }
-
 func GetUserAuthGudang(c *gin.Context) {
 
 	userID, exists := c.Get("userID")
@@ -330,7 +269,7 @@ func GetUserAuthGudang(c *gin.Context) {
 		return
 	}
 
-	var user model.User
+	var user model.UserAdmin
 	if err := config.DB.Preload("DataUser").
 		Preload("DataUser.Wilayah").
 		Preload("DataUser.Daerah").
@@ -347,7 +286,6 @@ func GetUserAuthGudang(c *gin.Context) {
 
 	helper.Success(c, http.StatusOK, "Berhasil mengambil data!", encrypted)
 }
-
 func UpdateAdminGudang(c *gin.Context) {
 	userID := c.Param("user_id")
 	IsAdmin, exists := c.Get("IsAdmin")
@@ -369,7 +307,7 @@ func UpdateAdminGudang(c *gin.Context) {
 		return
 	}
 
-	var user model.User
+	var user model.UserAdmin
 	if err := config.DB.First(&user, "id = ?", userID).Error; err != nil {
 		helper.Error(c, http.StatusNotFound, "User Tidak Ditemukan!", err.Error())
 		return
@@ -401,7 +339,7 @@ func UpdateAdminGudang(c *gin.Context) {
 		return
 	}
 
-	var dataUser model.DataUser
+	var dataUser model.DataUserAdmin
 	if err := tx.First(&dataUser, "user_id = ?", user.ID).Error; err != nil {
 		tx.Rollback()
 		helper.Error(c, http.StatusNotFound, "Data User Tidak Ditemukan!", err.Error())
@@ -442,7 +380,7 @@ func UpdateUserAuth(c *gin.Context) {
 		return
 	}
 
-	var user model.User
+	var user model.UserAdmin
 	if err := config.DB.First(&user, "id = ?", userID).Error; err != nil {
 		helper.Error(c, http.StatusNotFound, "User Tidak Ditemukan!", err.Error())
 		return
@@ -475,7 +413,7 @@ func UpdateUserAuth(c *gin.Context) {
 		return
 	}
 
-	var dataUser model.DataUser
+	var dataUser model.DataUserAdmin
 	if err := tx.First(&dataUser, "user_id = ?", user.ID).Error; err != nil {
 		tx.Rollback()
 		helper.Error(c, http.StatusNotFound, "Data User Tidak Ditemukan!", err.Error())
@@ -521,11 +459,11 @@ func DeleteUser(c *gin.Context) {
 		helper.Error(c, http.StatusUnauthorized, "Tidak Memiliki Ijin untuk Menghapus Akun Ini!", "Tidak Memiliki Ijin untuk Menghapus Akun Ini!")
 		return
 	}
-	if err := config.DB.Delete(&model.User{}, "id = ?", userID).Error; err != nil {
+	if err := config.DB.Delete(&model.UserAdmin{}, "id = ?", userID).Error; err != nil {
 		helper.Error(c, http.StatusInternalServerError, "Gagal Menghapus Akun User!", err.Error())
 		return
 	}
-	if err := config.DB.Delete(&model.DataUser{}, "user_id = ?", userID).Error; err != nil {
+	if err := config.DB.Delete(&model.DataUserAdmin{}, "user_id = ?", userID).Error; err != nil {
 		helper.Error(c, http.StatusInternalServerError, "Gagal Menghapus Data User!", err.Error())
 		return
 	}

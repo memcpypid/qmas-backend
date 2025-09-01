@@ -29,7 +29,11 @@ func main() {
 	}
 	//GRPC
 	config.InitAuthGRPCClient()
+	config.InitGudangGRPCClient()
+	config.InitStokGRPCClient()
 	defer config.CloseAuthGRPCClient()
+	defer config.CloseGudangGRPCClient()
+	defer config.CloseStokGRPCClient()
 	go grpcserver.StartGRPCServerProduk()
 
 	config.InitAesKey()
@@ -49,11 +53,11 @@ func main() {
 
 	config.ConnectDatabase()
 	routes.SetupRoutes(router)
-	// if err := router.Run("0.0.0.0:" + os.Getenv("PORT")); err != nil {
-	// 	log.Fatal("Failed to start server:", err)
-	// }
-	if err := router.RunTLS("0.0.0.0:"+os.Getenv("PORT"), "./192.168.1.53.pem", "./192.168.1.53-key.pem"); err != nil {
+	if err := router.Run("0.0.0.0:" + os.Getenv("PORT")); err != nil {
 		log.Fatal("Failed to start server:", err)
 	}
+	// if err := router.RunTLS("0.0.0.0:"+os.Getenv("PORT"), "./192.168.1.53.pem", "./192.168.1.53-key.pem"); err != nil {
+	// 	log.Fatal("Failed to start server:", err)
+	// }
 	select {}
 }

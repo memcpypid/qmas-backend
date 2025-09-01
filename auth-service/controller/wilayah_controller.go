@@ -4,11 +4,37 @@ import (
 	"auth-service/config"
 	"auth-service/helper"
 	"auth-service/model"
-	"auth-service/utils"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
+
+func ImportWilayah(c *gin.Context) {
+	var input []struct {
+		KodeWilayah string `json:"kode_wilayah" binding:"required"`
+		NamaWilayah string `json:"nama_wilayah" binding:"required"`
+	}
+
+	if err := c.ShouldBindJSON(&input); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	for _, w := range input {
+		wilayah := model.Wilayah{
+			ID:          uuid.New(),
+			KodeWilayah: w.KodeWilayah,
+			NamaWilayah: w.NamaWilayah,
+		}
+		config.DB.Create(&wilayah)
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"message": "Wilayah berhasil diimpor",
+		"count":   len(input),
+	})
+}
 
 // Create Wilayah
 func CreateWilayah(c *gin.Context) {
@@ -41,12 +67,8 @@ func GetAllWilayah(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": result.Error.Error()})
 		return
 	}
-	encrypted, err := utils.EncryptAESJSON(wilayah)
-	if err != nil {
-		helper.Error(c, http.StatusInternalServerError, "Gagal Melakukan Decrypt Data!", err.Error())
-		return
-	}
-	helper.Success(c, http.StatusOK, "Berhasil Mengambil Data!", encrypted)
+
+	helper.Success(c, http.StatusOK, "Berhasil Mengambil Data!", wilayah)
 }
 
 func GetWilayahByID(c *gin.Context) {

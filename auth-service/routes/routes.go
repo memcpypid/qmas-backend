@@ -13,4 +13,5 @@ func SetupRoutes(router *gin.Engine) {
 	AuthRoutes(auth)
 	DaerahRoutes(auth)
 	WilayahRoutes(auth)
+	AuthEcommerceRoutes(auth)
 }

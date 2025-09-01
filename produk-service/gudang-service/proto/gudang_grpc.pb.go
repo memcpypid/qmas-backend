@@ -21,6 +21,7 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	GudangService_GetGudangByID_FullMethodName     = "/proto.GudangService/GetGudangByID"
 	GudangService_GetGudangByUserID_FullMethodName = "/proto.GudangService/GetGudangByUserID"
+	GudangService_GetAllGudang_FullMethodName      = "/proto.GudangService/GetAllGudang"
 )
 
 // GudangServiceClient is the client API for GudangService service.
@@ -28,7 +29,8 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type GudangServiceClient interface {
 	GetGudangByID(ctx context.Context, in *GudangRequestByID, opts ...grpc.CallOption) (*GudangResponse, error)
-	GetGudangByUserID(ctx context.Context, in *GudangRequestByUserID, opts ...grpc.CallOption) (*GudangListResponse, error)
+	GetGudangByUserID(ctx context.Context, in *GudangRequestByUserID, opts ...grpc.CallOption) (*GudangResponse, error)
+	GetAllGudang(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*GudangListResponse, error)
 }
 
 type gudangServiceClient struct {
@@ -49,10 +51,20 @@ func (c *gudangServiceClient) GetGudangByID(ctx context.Context, in *GudangReque
 	return out, nil
 }
 
-func (c *gudangServiceClient) GetGudangByUserID(ctx context.Context, in *GudangRequestByUserID, opts ...grpc.CallOption) (*GudangListResponse, error) {
+func (c *gudangServiceClient) GetGudangByUserID(ctx context.Context, in *GudangRequestByUserID, opts ...grpc.CallOption) (*GudangResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GudangResponse)
+	err := c.cc.Invoke(ctx, GudangService_GetGudangByUserID_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gudangServiceClient) GetAllGudang(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*GudangListResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GudangListResponse)
-	err := c.cc.Invoke(ctx, GudangService_GetGudangByUserID_FullMethodName, in, out, cOpts...)
+	err := c.cc.Invoke(ctx, GudangService_GetAllGudang_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -64,7 +76,8 @@ func (c *gudangServiceClient) GetGudangByUserID(ctx context.Context, in *GudangR
 // for forward compatibility.
 type GudangServiceServer interface {
 	GetGudangByID(context.Context, *GudangRequestByID) (*GudangResponse, error)
-	GetGudangByUserID(context.Context, *GudangRequestByUserID) (*GudangListResponse, error)
+	GetGudangByUserID(context.Context, *GudangRequestByUserID) (*GudangResponse, error)
+	GetAllGudang(context.Context, *Empty) (*GudangListResponse, error)
 	mustEmbedUnimplementedGudangServiceServer()
 }
 
@@ -78,8 +91,11 @@ type UnimplementedGudangServiceServer struct{}
 func (UnimplementedGudangServiceServer) GetGudangByID(context.Context, *GudangRequestByID) (*GudangResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetGudangByID not implemented")
 }
-func (UnimplementedGudangServiceServer) GetGudangByUserID(context.Context, *GudangRequestByUserID) (*GudangListResponse, error) {
+func (UnimplementedGudangServiceServer) GetGudangByUserID(context.Context, *GudangRequestByUserID) (*GudangResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetGudangByUserID not implemented")
+}
+func (UnimplementedGudangServiceServer) GetAllGudang(context.Context, *Empty) (*GudangListResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetAllGudang not implemented")
 }
 func (UnimplementedGudangServiceServer) mustEmbedUnimplementedGudangServiceServer() {}
 func (UnimplementedGudangServiceServer) testEmbeddedByValue()                       {}
@@ -138,6 +154,24 @@ func _GudangService_GetGudangByUserID_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _GudangService_GetAllGudang_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GudangServiceServer).GetAllGudang(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GudangService_GetAllGudang_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GudangServiceServer).GetAllGudang(ctx, req.(*Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // GudangService_ServiceDesc is the grpc.ServiceDesc for GudangService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -152,6 +186,10 @@ var GudangService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetGudangByUserID",
 			Handler:    _GudangService_GetGudangByUserID_Handler,
+		},
+		{
+			MethodName: "GetAllGudang",
+			Handler:    _GudangService_GetAllGudang_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

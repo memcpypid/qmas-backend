@@ -9,9 +9,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// Create DataUser
 func CreateDataUser(c *gin.Context) {
-	var dataUser model.DataUser
+	var dataUser model.DataUserAdmin
 	if err := c.ShouldBindJSON(&dataUser); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -26,9 +25,8 @@ func CreateDataUser(c *gin.Context) {
 	c.JSON(http.StatusCreated, dataUser)
 }
 
-// Get All DataUser
 func GetAllDataUsers(c *gin.Context) {
-	var dataUsers []model.DataUser
+	var dataUsers []model.DataUserAdmin
 	if err := config.DB.Preload("Daerah").Preload("Wilayah").Find(&dataUsers).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to retrieve data users"})
 		return
@@ -37,10 +35,9 @@ func GetAllDataUsers(c *gin.Context) {
 	c.JSON(http.StatusOK, dataUsers)
 }
 
-// Get DataUser by ID
 func GetDataUserByID(c *gin.Context) {
 	id := c.Param("id")
-	var dataUser model.DataUser
+	var dataUser model.DataUserAdmin
 
 	if err := config.DB.Preload("Daerah").Preload("Wilayah").
 		Where("id = ?", id).First(&dataUser).Error; err != nil {
@@ -51,10 +48,9 @@ func GetDataUserByID(c *gin.Context) {
 	c.JSON(http.StatusOK, dataUser)
 }
 
-// Update DataUser
 func UpdateDataUser(c *gin.Context) {
 	id := c.Param("id")
-	var dataUser model.DataUser
+	var dataUser model.DataUserAdmin
 
 	if err := config.DB.First(&dataUser, "id = ?", id).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Data user not found"})
@@ -74,10 +70,9 @@ func UpdateDataUser(c *gin.Context) {
 	c.JSON(http.StatusOK, dataUser)
 }
 
-// Delete DataUser
 func DeleteDataUser(c *gin.Context) {
 	id := c.Param("id")
-	if err := config.DB.Delete(&model.DataUser{}, "id = ?", id).Error; err != nil {
+	if err := config.DB.Delete(&model.DataUserAdmin{}, "id = ?", id).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete data user"})
 		return
 	}

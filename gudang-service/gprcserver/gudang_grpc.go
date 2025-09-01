@@ -76,6 +76,31 @@ func (s *GudangServer) GetGudangByUserID(ctx context.Context, req *proto.GudangR
 		Aktif:     gudangs.Aktif,
 	}, nil
 }
+func (s *GudangServer) GetAllGudang(ctx context.Context, req *proto.Empty) (*proto.GudangListResponse, error) {
+	var gudangs []model.Gudang
+
+	err := config.DB.Find(&gudangs).Error
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "Gagal mengambil semua data gudang: %v", err)
+	}
+
+	// mapping ke response proto
+	var gudangResponses []*proto.GudangResponse
+	for _, g := range gudangs {
+		gudangResponses = append(gudangResponses, &proto.GudangResponse{
+			Id:        g.ID.String(),
+			Nama:      g.Nama,
+			Alamat:    g.Alamat,
+			DaerahId:  g.DaerahID.String(),
+			WilayahId: g.WilayahID.String(),
+			Aktif:     g.Aktif,
+		})
+	}
+
+	return &proto.GudangListResponse{
+		Gudangs: gudangResponses,
+	}, nil
+}
 
 func StartGRPCServer() {
 	lis, err := net.Listen("tcp", os.Getenv("GRPC_GUDANG"))

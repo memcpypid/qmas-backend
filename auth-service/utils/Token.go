@@ -61,7 +61,6 @@ func generateToken(userID, role, sessionID string, IsAdmin bool, duration time.D
 
 func ParseToken(tokenStr string) (*TokenClaims, error) {
 	token, err := jwt.ParseWithClaims(tokenStr, &TokenClaims{}, func(token *jwt.Token) (interface{}, error) {
-		// Pastikan algoritma benar
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, errors.New("unexpected signing method")
 		}
@@ -169,7 +168,7 @@ func RefreshToken(c *gin.Context) {
 		helper.Error(c, http.StatusUnauthorized, "Alamat IP tidak cocok!", "IP tidak valid")
 		return
 	}
-	var user model.User
+	var user model.UserAdmin
 	if err := config.DB.First(&user, oldSession.UserID).Error; err != nil {
 		helper.Error(c, http.StatusUnauthorized, "User tidak ditemukan!", err.Error())
 		return

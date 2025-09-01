@@ -9,8 +9,10 @@ service StokService {
   rpc GetStokMasukHarian(StokQueryRequest) returns (StokMasukHarianResponse);
   rpc GetStokKeluarHarian(StokQueryRequest) returns (StokKeluarHarianResponse);
   rpc GetStokMasukList(StokQueryRequest) returns (ListStokMasukResponse);
-  rpc GetStokKeluarList(StokQueryRequest) returns (ListStokMasukResponse);
+  rpc GetStokKeluarList(StokQueryRequest) returns (ListStokKeluarResponse);
   rpc TransaksiStok(TransaksiStokRequest) returns (TransaksiStokResponse);
+  rpc GetStokPenjualan(StokPenjualanRequest)
+      returns (StokPenjualanResponseList);
 }
 
 // ===================== REQUEST =====================
@@ -18,6 +20,17 @@ message StokQueryRequest {
   string gudang_id = 1;
   string produk_id = 2;
   string tanggal = 3;
+}
+message StokPenjualanRequest { string tanggal = 1; }
+message StokPenjualanResponse {
+  string id = 1;
+  string produk_id = 2;
+  string gudang_id = 3;
+  int32 jml_penjualan = 4;
+  int32 stok_akhir_baik = 5;
+}
+message StokPenjualanResponseList {
+  repeated StokPenjualanResponse stok_penjualan = 1;
 }
 message StokMasukHarianResponse {
   string id = 1;
@@ -97,10 +110,10 @@ enum JenisTransaksi {
 message TransaksiStokRequest {
   string gudang_id = 1;
   string produk_id = 2;
-  string tanggal = 3; // YYYY-MM-DD
+  string tanggal = 3;
   JenisTransaksi jenis = 4;
   int32 jumlah = 5;
-  string keterangan = 6; // opsional
+  string keterangan = 6;
 }
 
 message TransaksiStokResponse {

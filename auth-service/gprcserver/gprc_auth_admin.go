@@ -43,15 +43,13 @@ func (s *AuthServer) ValidateAccessToken(ctx context.Context, req *proto.Validat
 }
 func (s *AuthServer) UserData(ctx context.Context, req *proto.UserDataRequest) (*proto.UserDataResponse, error) {
 	userID := req.GetUserID()
-
-	var user model.User
+	var user model.UserAdmin
 	err := config.DB.Preload("DataUser").
 		Preload("DataUser.Wilayah").
 		Preload("DataUser.Daerah").
 		First(&user, "id = ?", userID).Error
 	if err != nil {
 		return &proto.UserDataResponse{
-			// Data
 			NamaDepan:    user.DataUser.NamaDepan,
 			NamaBelakang: user.DataUser.NamaBelakang,
 			NoWA:         user.DataUser.NoWA,
@@ -59,14 +57,12 @@ func (s *AuthServer) UserData(ctx context.Context, req *proto.UserDataRequest) (
 			Alamat:       user.DataUser.Alamat,
 			NamaDaerah:   user.DataUser.Daerah.NamaDaerah,
 			NamaWilayah:  user.DataUser.Wilayah.NamaWilayah,
-			// Response
-			Valid:   true,
-			Message: "Berhasil Mengambi Data!",
-			Error:   "",
+			Valid:        true,
+			Message:      "Berhasil Mengambi Data!",
+			Error:        "",
 		}, nil
 	} else {
 		return &proto.UserDataResponse{
-			// Response
 			Valid:   false,
 			Message: "Gagal Mengambi Data!",
 			Error:   err.Error(),
@@ -80,7 +76,7 @@ func (s *AuthServer) UserDataList(ctx context.Context, req *proto.UserDataReques
 			Users: map[string]*proto.UserDataResponse{},
 		}, nil
 	}
-	var users []model.User
+	var users []model.UserAdmin
 	if err := config.DB.Preload("DataUser").
 		Preload("DataUser.Daerah").
 		Preload("DataUser.Wilayah").
@@ -108,23 +104,17 @@ func (s *AuthServer) UserDataList(ctx context.Context, req *proto.UserDataReques
 var listener net.Listener
 var grpcServer *grpc.Server
 
-// Inisialisasi GRPC server (hanya setup)
 func InitGRPCServer() error {
 	var err error
 	listener, err = net.Listen("tcp", os.Getenv("GRPC_AUTH"))
 	if err != nil {
 		return fmt.Errorf("gagal listen: %v", err)
 	}
-
 	grpcServer = grpc.NewServer()
-
-	// Register service
 	proto.RegisterAuthServiceServer(grpcServer, &AuthServer{})
-
 	return nil
 }
 
-// Jalankan server
 func StartGRPCServer() {
 	log.Println("gRPC Auth Service running on port 50051")
 	if err := grpcServer.Serve(listener); err != nil {
@@ -132,7 +122,6 @@ func StartGRPCServer() {
 	}
 }
 
-// Fungsi untuk menutup server (jika diperlukan di main atau defer)
 func StopGRPCServer() {
 	if grpcServer != nil {
 		grpcServer.GracefulStop()
