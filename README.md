@@ -1,1 +1,15 @@
 # qmas-backend
+## Auth-service
+## Berita-service
+## Gudang-service
+## Order-service
+## Produk-service
+## HargaProduk-Service
+## Stok-service
+## PurchaseOrder-Service
+## Keranjang-Service
+## MutasiStok-Service
+## Statistik-Service
+## Checkout-Service
+## WebPushNotifikasi-Service
+## MobilePushNotifikasi-Service
