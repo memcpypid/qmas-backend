@@ -16,6 +16,9 @@ build/
 *.dylib
 *.test
 *.out
+# compiled binary output
+*/server
+tmp/
 
 # ========== Logs ==========
 *.log

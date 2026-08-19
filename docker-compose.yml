@@ -1,0 +1,185 @@
+version: "3.9"
+
+services:
+  # ────────────────── Infrastructure ──────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: skripsi-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-skripsi}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mongo:
+    image: mongo:7
+    container_name: skripsi-mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-admin}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:-admin}
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: skripsi-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ────────────────── Microservices ────────────────────
+  auth-service:
+    build:
+      context: ./auth-service
+      dockerfile: Dockerfile
+    container_name: auth-service
+    restart: unless-stopped
+    env_file: ./auth-service/.env.production
+    ports:
+      - "8001:8001"   # HTTP REST
+      - "9001:9001"   # gRPC
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  berita-service:
+    build:
+      context: ./berita-service
+      dockerfile: Dockerfile
+    container_name: berita-service
+    restart: unless-stopped
+    env_file: ./berita-service/.env.production
+    ports:
+      - "8002:8002"
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  gudang-service:
+    build:
+      context: ./gudang-service
+      dockerfile: Dockerfile
+    container_name: gudang-service
+    restart: unless-stopped
+    env_file: ./gudang-service/.env.production
+    ports:
+      - "8003:8003"   # HTTP REST
+      - "9003:9003"   # gRPC
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  notification-service:
+    build:
+      context: ./notification-service
+      dockerfile: Dockerfile
+    container_name: notification-service
+    restart: unless-stopped
+    env_file: ./notification-service/.env.production
+    ports:
+      - "8004:8004"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  order-service:
+    build:
+      context: ./order-service
+      dockerfile: Dockerfile
+    container_name: order-service
+    restart: unless-stopped
+    env_file: ./order-service/.env.production
+    ports:
+      - "8005:8005"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  produk-service:
+    build:
+      context: ./produk-service
+      dockerfile: Dockerfile
+    container_name: produk-service
+    restart: unless-stopped
+    env_file: ./produk-service/.env.production
+    ports:
+      - "8006:8006"   # HTTP REST
+      - "9006:9006"   # gRPC
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  statistik-service:
+    build:
+      context: ./statistik-service
+      dockerfile: Dockerfile
+    container_name: statistik-service
+    restart: unless-stopped
+    env_file: ./statistik-service/.env.production
+    ports:
+      - "8007:8007"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  stok-service:
+    build:
+      context: ./stok-service
+      dockerfile: Dockerfile
+    container_name: stok-service
+    restart: unless-stopped
+    env_file: ./stok-service/.env.production
+    ports:
+      - "8008:8008"   # HTTP REST
+      - "9008:9008"   # gRPC
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # ────────────────── API Gateway ──────────────────────
+  api-gateway:
+    build:
+      context: ./api-gateway
+      dockerfile: Dockerfile
+    container_name: api-gateway
+    restart: unless-stopped
+    env_file: ./api-gateway/.env.production
+    ports:
+      - "8000:8000"
+    depends_on:
+      - auth-service
+      - berita-service
+      - gudang-service
+      - notification-service
+      - order-service
+      - produk-service
+      - statistik-service
+      - stok-service
+
+volumes:
+  postgres_data:
+  mongo_data:

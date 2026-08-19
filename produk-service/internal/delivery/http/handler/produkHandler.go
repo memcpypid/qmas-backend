@@ -1,0 +1,368 @@
+package handler
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"path/filepath"
+	"produk-service/internal/config"
+	"produk-service/internal/service"
+	"produk-service/internal/utils"
+	"produk-service/pkg/response"
+	stokproto "produk-service/stok-service/proto"
+	gudangproto "produk-service/gudang-service/proto"
+	"strconv"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
+)
+
+type ProdukHandler struct {
+	svc    service.ProdukService
+	logger *zap.Logger
+}
+
+func NewProdukHandler(svc service.ProdukService, logger *zap.Logger) *ProdukHandler {
+	return &ProdukHandler{svc: svc, logger: logger}
+}
+
+func (h *ProdukHandler) GetAllProduk(c *gin.Context) {
+	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "10"))
+	offset, _ := strconv.Atoi(c.DefaultQuery("offset", "0"))
+	list, total, err := h.svc.GetAll(limit, offset, c.Query("start_date"), c.Query("end_date"))
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
+		return
+	}
+	encrypted, _ := utils.EncryptAESJSON(list)
+	response.SuccessPagination(c, http.StatusOK, "Berhasil!", encrypted, limit, offset, int(total))
+}
+
+func (h *ProdukHandler) GetProdukByID(c *gin.Context) {
+	p, err := h.svc.GetByID(c.Param("id"))
+	if err != nil {
+		response.Error(c, http.StatusNotFound, "Produk tidak ditemukan!", err.Error())
+		return
+	}
+	encrypted, _ := utils.EncryptAESJSON(p)
+	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+}
+
+func (h *ProdukHandler) CreateProduk(c *gin.Context) {
+	nama := c.PostForm("nama")
+	kemasan := c.PostForm("kemasan")
+	jumlahIsi, _ := strconv.Atoi(c.PostForm("jumlah_isi"))
+	satuan := c.PostForm("satuan")
+	kodeSKU := c.PostForm("kode_sku")
+	deskripsi := c.PostForm("deskripsi")
+	kategori := c.PostForm("kategori")
+	harga, _ := strconv.ParseFloat(c.PostForm("harga"), 64)
+
+	var fotoInputs []service.FotoInput
+	form, _ := c.MultipartForm()
+	if form != nil {
+		for i, file := range form.File["foto_produk[]"] {
+			filename := fmt.Sprintf("%d_%s", time.Now().UnixNano(), file.Filename)
+			savePath := filepath.Join("uploads/produk", filename)
+			c.SaveUploadedFile(file, savePath)
+			fotoInputs = append(fotoInputs, service.FotoInput{URL: "/uploads/produk/" + filename, IsUtama: i == 0})
+		}
+	}
+
+	p, err := h.svc.Create(service.CreateProdukInput{
+		Nama: nama, Kemasan: kemasan, JumlahIsi: jumlahIsi, Satuan: satuan,
+		KodeSKU: kodeSKU, Deskripsi: deskripsi, Kategori: kategori, Harga: harga,
+		FotoURLs: fotoInputs,
+	})
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, "Gagal menyimpan produk", err.Error())
+		return
+	}
+	encrypted, _ := utils.EncryptAESJSON(p)
+	response.Success(c, http.StatusCreated, "Berhasil!", encrypted)
+}
+
+func (h *ProdukHandler) UpdateProduk(c *gin.Context) {
+	nama := c.PostForm("nama")
+	kemasan := c.PostForm("kemasan")
+	jumlahIsiStr := c.PostForm("jumlah_isi")
+	jumlahIsi, _ := strconv.Atoi(jumlahIsiStr)
+	satuan := c.PostForm("satuan")
+	kodeSKU := c.PostForm("kode_sku")
+	deskripsi := c.PostForm("deskripsi")
+	kategori := c.PostForm("kategori")
+	harga, _ := strconv.ParseFloat(c.PostForm("harga"), 64)
+
+	var fotoInputs []service.FotoInput
+	form, _ := c.MultipartForm()
+	if form != nil {
+		for _, file := range form.File["foto_produk[]"] {
+			filename := fmt.Sprintf("%d_%s", time.Now().UnixNano(), file.Filename)
+			savePath := filepath.Join("uploads/produk", filename)
+			c.SaveUploadedFile(file, savePath)
+			fotoInputs = append(fotoInputs, service.FotoInput{URL: "/uploads/produk/" + filename})
+		}
+	}
+
+	p, err := h.svc.Update(c.Param("id"), service.UpdateProdukInput{
+		Nama: nama, Kemasan: kemasan, JumlahIsi: jumlahIsi, Satuan: satuan,
+		KodeSKU: kodeSKU, Deskripsi: deskripsi, Kategori: kategori, Harga: harga,
+		FotoURLs: fotoInputs,
+	})
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, "Gagal update", err.Error())
+		return
+	}
+	encrypted, _ := utils.EncryptAESJSON(p)
+	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+}
+
+func (h *ProdukHandler) DeleteProduk(c *gin.Context) {
+	if err := h.svc.Delete(c.Param("id")); err != nil {
+		response.Error(c, http.StatusInternalServerError, "Gagal menghapus", err.Error())
+		return
+	}
+	response.Success(c, http.StatusOK, "Berhasil menghapus!", nil)
+}
+
+func (h *ProdukHandler) DeleteFotoProduk(c *gin.Context) {
+	if err := h.svc.DeleteFoto(c.Param("id")); err != nil {
+		response.Error(c, http.StatusInternalServerError, "Gagal menghapus foto", err.Error())
+		return
+	}
+	response.Success(c, http.StatusOK, "Berhasil menghapus foto!", nil)
+}
+
+func (h *ProdukHandler) GetProdukPenjualan(c *gin.Context) {
+	tanggal := time.Now().Format("2006-01-02")
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	stokResp, err := config.StokGRPCClient.GetStokPenjualan(ctx, &stokproto.StokPenjualanRequest{Tanggal: tanggal})
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data stok", err.Error())
+		return
+	}
+	gudangResp, err := config.GudangGRPCClient.GetAllGudang(context.Background(), &gudangproto.Empty{})
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data gudang", err.Error())
+		return
+	}
+	produkList, _, err := h.svc.GetAll(100, 0, "", "")
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data produk", err.Error())
+		return
+	}
+	type ProdukGudangStok struct {
+		ID            string  `json:"id"`
+		Nama          string  `json:"nama"`
+		GudangID      string  `json:"gudang_id"`
+		NamaGudang    string  `json:"nama_gudang"`
+		StokAkhirBaik int32   `json:"stok_akhir_baik"`
+		JmlPenjualan  int32   `json:"jml_penjualan"`
+		Harga         float64 `json:"harga"`
+	}
+	var hasil []ProdukGudangStok
+	for _, p := range produkList {
+		for _, g := range gudangResp.Gudangs {
+			item := ProdukGudangStok{ID: p.ID.String(), Nama: p.Nama, GudangID: g.Id, NamaGudang: g.Nama, Harga: p.Harga}
+			for _, stok := range stokResp.StokPenjualan {
+				if stok.ProdukId == p.ID.String() && stok.GudangId == g.Id {
+					item.StokAkhirBaik = stok.StokAkhirBaik
+					item.JmlPenjualan = stok.JmlPenjualan
+					break
+				}
+			}
+			hasil = append(hasil, item)
+		}
+	}
+	response.Success(c, http.StatusOK, "Berhasil!", hasil)
+}
+
+func (h *ProdukHandler) GetAllFotoProduk(c *gin.Context) {
+	list, err := h.svc.GetAllFoto()
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data foto", err.Error())
+		return
+	}
+	encrypted, _ := utils.EncryptAESJSON(list)
+	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+}
+
+func (h *ProdukHandler) GetAllKemasanProduk(c *gin.Context) {
+	list, err := h.svc.GetDistinctKemasan()
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, "Gagal mengambil kemasan", err.Error())
+		return
+	}
+	encrypted, _ := utils.EncryptAESJSON(list)
+	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+}
+
+func (h *ProdukHandler) GetAllSatuanProduk(c *gin.Context) {
+	list, err := h.svc.GetDistinctSatuan()
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, "Gagal mengambil satuan", err.Error())
+		return
+	}
+	encrypted, _ := utils.EncryptAESJSON(list)
+	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+}
+
+func (h *ProdukHandler) GetAllKategoriProduk(c *gin.Context) {
+	list, err := h.svc.GetDistinctKategori()
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, "Gagal mengambil kategori", err.Error())
+		return
+	}
+	encrypted, _ := utils.EncryptAESJSON(list)
+	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+}
+
+func (h *ProdukHandler) GetFilterKemasan(c *gin.Context) {
+	list, err := h.svc.GetKemasanWithCount()
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, "Gagal mengambil filter kemasan", err.Error())
+		return
+	}
+	encrypted, _ := utils.EncryptAESJSON(list)
+	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+}
+
+func (h *ProdukHandler) GetFilterKategori(c *gin.Context) {
+	list, err := h.svc.GetKategoriWithCount()
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, "Gagal mengambil filter kategori", err.Error())
+		return
+	}
+	encrypted, _ := utils.EncryptAESJSON(list)
+	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+}
+
+func (h *ProdukHandler) GetFilterProvinsi(c *gin.Context) {
+	list, err := h.svc.GetFilterProvinsi()
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data provinsi", err.Error())
+		return
+	}
+	encrypted, _ := utils.EncryptAESJSON(list)
+	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+}
+
+func (h *ProdukHandler) GetFilterKota(c *gin.Context) {
+	wilayahID := c.Query("wilayah_id")
+	list, err := h.svc.GetFilterKota(wilayahID)
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data kota", err.Error())
+		return
+	}
+	encrypted, _ := utils.EncryptAESJSON(list)
+	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+}
+
+func (h *ProdukHandler) GetFilterGudang(c *gin.Context) {
+	userID := c.GetString("UserID")
+	list, err := h.svc.GetFilterGudangByUser(userID)
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data gudang", err.Error())
+		return
+	}
+	encrypted, _ := utils.EncryptAESJSON(list)
+	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+}
+
+func (h *ProdukHandler) GetDetailProdukGudangPenjualan(c *gin.Context) {
+	produkID := c.Query("produk_id")
+	gudangID := c.Query("gudang_id")
+	if produkID == "" || gudangID == "" {
+		response.Error(c, http.StatusBadRequest, "produk_id dan gudang_id wajib diisi", "")
+		return
+	}
+
+	p, err := h.svc.GetByID(produkID)
+	if err != nil {
+		response.Error(c, http.StatusNotFound, "Produk tidak ditemukan", err.Error())
+		return
+	}
+
+	tanggal := time.Now().Format("2006-01-02")
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	stokResp, err := config.StokGRPCClient.GetStokMasukHarian(ctx, &stokproto.StokQueryRequest{
+		GudangId: gudangID, ProdukId: produkID, Tanggal: tanggal,
+	})
+	var stokData interface{}
+	if err == nil {
+		stokData = gin.H{
+			"stok_akhir_baik": stokResp.GetStokAkhirBaik(),
+			"total_stok_akhir": stokResp.GetTotalStokAkhir(),
+		}
+	}
+
+	gudangResp, err := config.GudangGRPCClient.GetGudangByID(context.Background(), &gudangproto.GudangRequestByID{GudangId: gudangID})
+	var gudangData interface{}
+	if err == nil {
+		gudangData = gin.H{
+			"id": gudangResp.GetId(), "nama": gudangResp.GetNama(),
+			"alamat": gudangResp.GetAlamat(), "aktif": gudangResp.GetAktif(),
+		}
+	}
+
+	encrypted, _ := utils.EncryptAESJSON(gin.H{
+		"produk": p,
+		"gudang": gudangData,
+		"stok":   stokData,
+	})
+	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+}
+
+// InternalGetProdukByID - called by other services via HTTP REST
+func (h *ProdukHandler) InternalGetProdukByID(c *gin.Context) {
+	p, err := h.svc.GetByID(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Produk tidak ditemukan"})
+		return
+	}
+	var fotoURLs []string
+	for _, f := range p.FotoProduk {
+		fotoURLs = append(fotoURLs, f.URL)
+	}
+	c.JSON(http.StatusOK, gin.H{"data": gin.H{
+		"id": p.ID.String(), "nama": p.Nama, "kode_sku": p.KodeSKU,
+		"kemasan": p.Kemasan, "jumlah_isi": p.JumlahIsi, "satuan": p.Satuan,
+		"deskripsi": p.Deskripsi, "kategori": p.Kategori, "harga": p.Harga,
+		"foto_produk": fotoURLs,
+	}})
+}
+
+// InternalGetProdukByIDList - called by other services via HTTP REST
+func (h *ProdukHandler) InternalGetProdukByIDList(c *gin.Context) {
+	var req struct {
+		IDs []string `json:"ids" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	list, err := h.svc.GetByIDList(req.IDs)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil produk"})
+		return
+	}
+	result := make(map[string]gin.H, len(list))
+	for _, p := range list {
+		var fotoURLs []string
+		for _, f := range p.FotoProduk {
+			fotoURLs = append(fotoURLs, f.URL)
+		}
+		result[p.ID.String()] = gin.H{
+			"id": p.ID.String(), "nama": p.Nama, "kode_sku": p.KodeSKU,
+			"kemasan": p.Kemasan, "jumlah_isi": p.JumlahIsi, "satuan": p.Satuan,
+			"deskripsi": p.Deskripsi, "kategori": p.Kategori, "harga": p.Harga,
+			"foto_produk": fotoURLs,
+		}
+	}
+	c.JSON(http.StatusOK, gin.H{"data": result})
+}

@@ -1,0 +1,86 @@
+package config
+
+import (
+	authproto "order-service/auth-service/proto"
+	gudangproto "order-service/gudang-service/proto"
+	produkproto "order-service/produk-service/proto"
+	stokproto "order-service/stok-service/proto"
+	"log"
+	"os"
+	"sync"
+
+	"google.golang.org/grpc"
+)
+
+var (
+	AuthGRPCClient   authproto.AuthServiceClient
+	GudangGRPCClient gudangproto.GudangServiceClient
+	ProdukGRPCClient produkproto.ProdukServiceClient
+	StokGRPCClient   stokproto.StokServiceClient
+
+	authConn   *grpc.ClientConn
+	gudangConn *grpc.ClientConn
+	produkConn *grpc.ClientConn
+	stokConn   *grpc.ClientConn
+
+	authOnce   sync.Once
+	gudangOnce sync.Once
+	produkOnce sync.Once
+	stokOnce   sync.Once
+)
+
+func InitAuthGRPCClient() {
+	authOnce.Do(func() {
+		var err error
+		authConn, err = grpc.Dial(os.Getenv("GRPC_AUTH"), grpc.WithInsecure())
+		if err != nil {
+			log.Fatalf("Gagal konek AuthService gRPC: %v", err)
+		}
+		AuthGRPCClient = authproto.NewAuthServiceClient(authConn)
+		log.Println("Connected to AuthService gRPC")
+	})
+}
+
+func InitGudangGRPCClient() {
+	gudangOnce.Do(func() {
+		var err error
+		gudangConn, err = grpc.Dial(os.Getenv("GRPC_GUDANG"), grpc.WithInsecure())
+		if err != nil {
+			log.Fatalf("Gagal konek GudangService gRPC: %v", err)
+		}
+		GudangGRPCClient = gudangproto.NewGudangServiceClient(gudangConn)
+		log.Println("Connected to GudangService gRPC")
+	})
+}
+
+func InitProdukGRPCClient() {
+	produkOnce.Do(func() {
+		var err error
+		produkConn, err = grpc.Dial(os.Getenv("GRPC_PRODUK"), grpc.WithInsecure())
+		if err != nil {
+			log.Fatalf("Gagal konek ProdukService gRPC: %v", err)
+		}
+		ProdukGRPCClient = produkproto.NewProdukServiceClient(produkConn)
+		log.Println("Connected to ProdukService gRPC")
+	})
+}
+
+func InitStokGRPCClient() {
+	stokOnce.Do(func() {
+		var err error
+		stokConn, err = grpc.Dial(os.Getenv("GRPC_STOK"), grpc.WithInsecure())
+		if err != nil {
+			log.Fatalf("Gagal konek StokService gRPC: %v", err)
+		}
+		StokGRPCClient = stokproto.NewStokServiceClient(stokConn)
+		log.Println("Connected to StokService gRPC")
+	})
+}
+
+func CloseAllGRPCClients() {
+	for _, conn := range []*grpc.ClientConn{authConn, gudangConn, produkConn, stokConn} {
+		if conn != nil {
+			conn.Close()
+		}
+	}
+}
