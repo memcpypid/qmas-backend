@@ -1,13 +1,20 @@
 package handler
 
 import (
+	"context"
 	"fmt"
 	"net/http"
+	httpclient "order-service/internal/client/http"
+	"order-service/internal/config"
 	"order-service/internal/dto"
+	"order-service/internal/entity"
 	"order-service/internal/service"
 	"order-service/pkg/response"
 	"strconv"
 	"time"
+
+	gudangproto "order-service/gudang-service/proto"
+	produkproto "order-service/produk-service/proto"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -33,7 +40,134 @@ func (h *OrderHandler) GetAllOrder(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
 		return
 	}
-	response.SuccessPagination(c, http.StatusOK, "Berhasil!", dto.FromOrderList(list), limit, offset, int(total))
+	response.SuccessPagination(c, http.StatusOK, "Berhasil!", h.enrichOrders(list), limit, offset, int(total))
+}
+
+// enrichOrders melengkapi setiap order dengan info customer, alamat, produk,
+// dan gudang — order-service sendiri hanya menyimpan ID mentah, jadi data
+// nama/detail diambil dari service lain (gRPC produk/gudang, HTTP auth-service).
+func (h *OrderHandler) enrichOrders(list []entity.Order) []gin.H {
+	produkIDSet := map[string]bool{}
+	gudangIDSet := map[string]bool{}
+	dataUserIDSet := map[string]bool{}
+	alamatIDSet := map[string]bool{}
+	for _, o := range list {
+		dataUserIDSet[o.DataUserID.String()] = true
+		alamatIDSet[o.AlamatID.String()] = true
+		for _, it := range o.OrderItems {
+			produkIDSet[it.ProdukID.String()] = true
+			gudangIDSet[it.GudangID.String()] = true
+		}
+	}
+
+	produkIDs := make([]string, 0, len(produkIDSet))
+	for id := range produkIDSet {
+		produkIDs = append(produkIDs, id)
+	}
+	dataUserIDs := make([]string, 0, len(dataUserIDSet))
+	for id := range dataUserIDSet {
+		dataUserIDs = append(dataUserIDs, id)
+	}
+
+	type produkData struct{ Nama, KodeSku, Kemasan, Satuan, Kategori string; JumlahIsi int32 }
+	type gudangData struct{ Nama string }
+
+	normProduk := map[string]*produkData{}
+	normGudang := map[string]*gudangData{}
+
+	if config.CommProtocol == "http" {
+		if config.ProdukHTTP != nil {
+			if m, err := config.ProdukHTTP.GetProdukByIDList(produkIDs); err == nil {
+				for id, p := range m {
+					normProduk[id] = &produkData{Nama: p.Nama, KodeSku: p.KodeSku, Kemasan: p.Kemasan, Satuan: p.Satuan, Kategori: p.Kategori, JumlahIsi: p.JumlahIsi}
+				}
+			}
+		}
+		if config.GudangHTTP != nil {
+			for id := range gudangIDSet {
+				if g, err := config.GudangHTTP.GetGudangByID(id); err == nil {
+					normGudang[id] = &gudangData{Nama: g.Nama}
+				}
+			}
+		}
+	} else {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if config.ProdukGRPCClient != nil {
+			if produkResp, err := config.ProdukGRPCClient.GetProdukByIDList(ctx, &produkproto.ProdukRequestByIDList{ProdukId: produkIDs}); err == nil {
+				for id, p := range produkResp.Produk {
+					normProduk[id] = &produkData{Nama: p.Nama, KodeSku: p.KodeSku, Kemasan: p.Kemasan, Satuan: p.Satuan, Kategori: p.Kategori, JumlahIsi: p.JumlahIsi}
+				}
+			}
+		}
+		if config.GudangGRPCClient != nil {
+			for id := range gudangIDSet {
+				if g, err := config.GudangGRPCClient.GetGudangByID(ctx, &gudangproto.GudangRequestByID{GudangId: id}); err == nil {
+					normGudang[id] = &gudangData{Nama: g.Nama}
+				}
+			}
+		}
+	}
+
+	userMap := map[string]*httpclient.EcommerceUserInfo{}
+	if config.AuthEcommerceHTTP != nil {
+		if m, err := config.AuthEcommerceHTTP.GetUsersByDataUserIDs(dataUserIDs); err == nil {
+			userMap = m
+		}
+	}
+
+	alamatMap := map[string]*entity.AlamatUser{}
+	for id := range alamatIDSet {
+		if a, err := h.svc.GetAlamat(id); err == nil {
+			alamatMap[id] = a
+		}
+	}
+
+	out := make([]gin.H, 0, len(list))
+	for _, o := range list {
+		items := make([]gin.H, 0, len(o.OrderItems))
+		for _, it := range o.OrderItems {
+			p := normProduk[it.ProdukID.String()]
+			g := normGudang[it.GudangID.String()]
+			produkInfo := gin.H{}
+			if p != nil {
+				produkInfo = gin.H{
+					"nama": p.Nama, "kode_sku": p.KodeSku, "kemasan": p.Kemasan,
+					"satuan": p.Satuan, "kategori": p.Kategori, "jumlah_isi": p.JumlahIsi,
+				}
+			}
+			gudangInfo := gin.H{}
+			if g != nil {
+				gudangInfo = gin.H{"nama": g.Nama}
+			}
+			items = append(items, gin.H{
+				"id": it.ID, "produk_id": it.ProdukID, "gudang_id": it.GudangID,
+				"jumlah": it.Jumlah, "harga": it.Harga,
+				"produk": produkInfo, "gudang": gudangInfo,
+			})
+		}
+
+		customer := gin.H{}
+		if u := userMap[o.DataUserID.String()]; u != nil {
+			customer = gin.H{
+				"nama_depan": u.NamaDepan, "nama_belakang": u.NamaBelakang,
+				"no_wa": u.NoWA, "email": u.Email,
+			}
+		}
+
+		alamat := gin.H{}
+		if a := alamatMap[o.AlamatID.String()]; a != nil {
+			alamat = gin.H{"label": a.Label, "detail": a.Detail}
+		}
+
+		out = append(out, gin.H{
+			"id": o.ID, "nomor_faktur": o.NomorFaktur, "status": o.Status,
+			"total_harga": o.TotalHarga, "created_at": o.CreatedAt, "updated_at": o.UpdatedAt,
+			"customer": customer, "alamat": alamat, "items": items,
+			"pembayaran": dto.FromPembayaran(&o.Pembayaran),
+		})
+	}
+	return out
 }
 
 func (h *OrderHandler) GetOrderByID(c *gin.Context) {
@@ -42,16 +176,16 @@ func (h *OrderHandler) GetOrderByID(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, "Order tidak ditemukan", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil!", dto.FromOrder(o))
+	response.Success(c, http.StatusOK, "Berhasil!", h.enrichOrders([]entity.Order{*o})[0])
 }
 
 func (h *OrderHandler) CreateOrder(c *gin.Context) {
 	userID, _ := c.Get("userID")
 
 	var req struct {
-		DataUserID  string `json:"data_user_id" binding:"required"`
-		AlamatID    string `json:"alamat_id" binding:"required"`
-		Items       []struct {
+		DataUserID string `json:"data_user_id" binding:"required"`
+		AlamatID   string `json:"alamat_id" binding:"required"`
+		Items      []struct {
 			ProdukID string `json:"produk_id" binding:"required"`
 			GudangID string `json:"gudang_id" binding:"required"`
 			Jumlah   int    `json:"jumlah" binding:"required"`
@@ -123,7 +257,7 @@ func (h *OrderHandler) GetOrdersByUser(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data order", err.Error())
 		return
 	}
-	response.SuccessPagination(c, http.StatusOK, "Berhasil!", dto.FromOrderList(list), limit, offset, int(total))
+	response.SuccessPagination(c, http.StatusOK, "Berhasil!", h.enrichOrders(list), limit, offset, int(total))
 }
 
 func (h *OrderHandler) GetOrdersByGudangAdmin(c *gin.Context) {
@@ -135,7 +269,7 @@ func (h *OrderHandler) GetOrdersByGudangAdmin(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data order", err.Error())
 		return
 	}
-	response.SuccessPagination(c, http.StatusOK, "Berhasil!", dto.FromOrderList(list), limit, offset, int(total))
+	response.SuccessPagination(c, http.StatusOK, "Berhasil!", h.enrichOrders(list), limit, offset, int(total))
 }
 
 func (h *OrderHandler) CountOrdersByUser(c *gin.Context) {

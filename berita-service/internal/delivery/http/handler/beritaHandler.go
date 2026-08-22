@@ -6,8 +6,11 @@ import (
 	"berita-service/internal/dto"
 	"berita-service/internal/service"
 	"berita-service/pkg/response"
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"path/filepath"
 	"time"
@@ -41,15 +44,44 @@ func (h *BeritaHandler) GetAllBerita(c *gin.Context) {
 		userIDs = append(userIDs, id)
 	}
 
-	userDataResp, err := config.AuthGRPCClient.UserDataList(context.Background(), &authproto.UserDataRequestList{UserID: userIDs})
-	if err != nil {
-		response.Error(c, http.StatusInternalServerError, "Gagal ambil data user", err.Error())
-		return
+	type userInfo struct{ NamaDepan, NamaBelakang string }
+	userMap := map[string]*userInfo{}
+
+	if config.CommProtocol == "http" && config.HTTPAuthURL != "" {
+		url := fmt.Sprintf("%s/internal/auth/admin-user-list", config.HTTPAuthURL)
+		body, _ := json.Marshal(map[string][]string{"user_ids": userIDs})
+		httpResp, err := (&http.Client{Timeout: 5 * time.Second}).Post(url, "application/json", bytes.NewReader(body))
+		if err == nil {
+			defer httpResp.Body.Close()
+			if httpResp.StatusCode == http.StatusOK {
+				var result struct {
+					Data struct {
+						Users map[string]*userInfo `json:"users"`
+					} `json:"data"`
+				}
+				if err := json.NewDecoder(httpResp.Body).Decode(&result); err == nil {
+					userMap = result.Data.Users
+				}
+			} else {
+				b, _ := io.ReadAll(httpResp.Body)
+				response.Error(c, http.StatusInternalServerError, "Gagal ambil data user", string(b))
+				return
+			}
+		}
+	} else if config.AuthGRPCClient != nil {
+		userDataResp, err := config.AuthGRPCClient.UserDataList(context.Background(), &authproto.UserDataRequestList{UserID: userIDs})
+		if err != nil {
+			response.Error(c, http.StatusInternalServerError, "Gagal ambil data user", err.Error())
+			return
+		}
+		for id, u := range userDataResp.Users {
+			userMap[id] = &userInfo{NamaDepan: u.NamaDepan, NamaBelakang: u.NamaBelakang}
+		}
 	}
 
 	var hasil []dto.BeritaWithPenulisResponse
 	for _, b := range list {
-		u := userDataResp.Users[b.PenulisID]
+		u := userMap[b.PenulisID]
 		var penulis string
 		if u != nil {
 			penulis = u.NamaDepan + " " + u.NamaBelakang

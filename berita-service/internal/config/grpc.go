@@ -11,8 +11,11 @@ import (
 
 var (
 	AuthGRPCClient authproto.AuthServiceClient
-	authConn       *grpc.ClientConn
-	authOnce       sync.Once
+	CommProtocol   string
+	HTTPAuthURL    string
+
+	authConn *grpc.ClientConn
+	authOnce sync.Once
 )
 
 func InitAuthGRPCClient() {

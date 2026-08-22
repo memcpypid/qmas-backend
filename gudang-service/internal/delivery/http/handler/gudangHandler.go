@@ -9,7 +9,6 @@ import (
 	"strconv"
 
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
 )
@@ -165,9 +164,25 @@ func (h *GudangHandler) InternalGetGudangByID(c *gin.Context) {
 	}})
 }
 
+// InternalGetAllGudang - returns all gudang list for inter-service HTTP calls
+func (h *GudangHandler) InternalGetAllGudang(c *gin.Context) {
+	list, _, err := h.svc.GetAll(1000, 0, "", "")
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	gudangs := make([]gin.H, 0, len(list))
+	for _, g := range list {
+		gudangs = append(gudangs, gin.H{
+			"id": g.ID.String(), "nama": g.Nama, "alamat": g.Alamat,
+			"daerah_id": g.DaerahID.String(), "wilayah_id": g.WilayahID.String(), "aktif": g.Aktif,
+		})
+	}
+	c.JSON(http.StatusOK, gin.H{"data": gin.H{"gudangs": gudangs}})
+}
+
 // InternalGetGudangByUserID - called by other services via HTTP REST
 func (h *GudangHandler) InternalGetGudangByUserID(c *gin.Context) {
-	_ = uuid.New() // ensure uuid compiles
 	g, err := h.svc.GetByUserID(c.Param("userId"))
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		response.Error(c, http.StatusNotFound, "Gudang tidak ditemukan", "")

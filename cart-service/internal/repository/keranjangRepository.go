@@ -22,6 +22,12 @@ func (r *keranjangRepository) GetByUser(userID, gudangID string) (*entity.Keranj
 	return &k, err
 }
 
+func (r *keranjangRepository) GetAllByUser(userID string) ([]entity.Keranjang, error) {
+	var list []entity.Keranjang
+	err := r.db.Preload("Items").Where("user_id = ?", userID).Find(&list).Error
+	return list, err
+}
+
 func (r *keranjangRepository) GetItemByID(id string) (*entity.KeranjangItem, error) {
 	var item entity.KeranjangItem
 	err := r.db.First(&item, "id = ?", id).Error

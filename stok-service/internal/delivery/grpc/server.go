@@ -9,7 +9,9 @@ import (
 	"time"
 
 	"stok-service/internal/config"
+	"stok-service/internal/dto"
 	"stok-service/internal/entity"
+	"stok-service/internal/service"
 	"stok-service/stok-service/proto"
 
 	"github.com/google/uuid"
@@ -19,6 +21,7 @@ import (
 
 type StokServer struct {
 	proto.UnimplementedStokServiceServer
+	svc service.StokService
 }
 
 // === GetStokMasukHarian ===
@@ -222,13 +225,107 @@ func (s *StokServer) GetStokPenjualan(ctx context.Context, req *proto.StokPenjua
 
 	return response, nil
 }
-func StartGRPCServerStok() {
+
+// === TransaksiStok ===
+func (s *StokServer) TransaksiStok(ctx context.Context, req *proto.TransaksiStokRequest) (*proto.TransaksiStokResponse, error) {
+	gudangID, err := uuid.Parse(req.GudangId)
+	if err != nil {
+		return &proto.TransaksiStokResponse{Success: false, Message: "gudang_id tidak valid"}, nil
+	}
+	produkID, err := uuid.Parse(req.ProdukId)
+	if err != nil {
+		return &proto.TransaksiStokResponse{Success: false, Message: "produk_id tidak valid"}, nil
+	}
+
+	keterangan := req.Keterangan
+
+	switch req.Jenis {
+	case proto.JenisTransaksi_PENJUALAN:
+		if _, err := s.svc.CreateStokKeluar(dto.CreateStokKeluarInput{
+			GudangID: gudangID, ProdukID: produkID, Tanggal: req.Tanggal,
+			Tipe: entity.TipePenjualan, Jumlah: int(req.Jumlah),
+			Keterangan: &keterangan, UserID: uuid.Nil.String(),
+		}); err != nil {
+			return &proto.TransaksiStokResponse{Success: false, Message: err.Error()}, nil
+		}
+	case proto.JenisTransaksi_RETUR_KE_PABRIK:
+		if _, err := s.svc.CreateStokKeluar(dto.CreateStokKeluarInput{
+			GudangID: gudangID, ProdukID: produkID, Tanggal: req.Tanggal,
+			Tipe: entity.TipeReturRusakPabrik, Jumlah: int(req.Jumlah),
+			Keterangan: &keterangan, UserID: uuid.Nil.String(),
+		}); err != nil {
+			return &proto.TransaksiStokResponse{Success: false, Message: err.Error()}, nil
+		}
+	case proto.JenisTransaksi_CSR:
+		if _, err := s.svc.CreateStokKeluar(dto.CreateStokKeluarInput{
+			GudangID: gudangID, ProdukID: produkID, Tanggal: req.Tanggal,
+			Tipe: entity.TipeCSR, Jumlah: int(req.Jumlah),
+			Keterangan: &keterangan, UserID: uuid.Nil.String(),
+		}); err != nil {
+			return &proto.TransaksiStokResponse{Success: false, Message: err.Error()}, nil
+		}
+	case proto.JenisTransaksi_PROMO:
+		if _, err := s.svc.CreateStokKeluar(dto.CreateStokKeluarInput{
+			GudangID: gudangID, ProdukID: produkID, Tanggal: req.Tanggal,
+			Tipe: entity.TipePromo, Jumlah: int(req.Jumlah),
+			Keterangan: &keterangan, UserID: uuid.Nil.String(),
+		}); err != nil {
+			return &proto.TransaksiStokResponse{Success: false, Message: err.Error()}, nil
+		}
+	case proto.JenisTransaksi_MUTASI_KELUAR:
+		if _, err := s.svc.CreateStokKeluar(dto.CreateStokKeluarInput{
+			GudangID: gudangID, ProdukID: produkID, Tanggal: req.Tanggal,
+			Tipe: entity.TipeMutasiKeluar, Jumlah: int(req.Jumlah),
+			Keterangan: &keterangan, UserID: uuid.Nil.String(),
+		}); err != nil {
+			return &proto.TransaksiStokResponse{Success: false, Message: err.Error()}, nil
+		}
+	case proto.JenisTransaksi_RUSAK:
+		if _, err := s.svc.CreateStokKeluar(dto.CreateStokKeluarInput{
+			GudangID: gudangID, ProdukID: produkID, Tanggal: req.Tanggal,
+			Tipe: entity.TipeRusak, Jumlah: int(req.Jumlah),
+			Keterangan: &keterangan, UserID: uuid.Nil.String(),
+		}); err != nil {
+			return &proto.TransaksiStokResponse{Success: false, Message: err.Error()}, nil
+		}
+	case proto.JenisTransaksi_RETUR_KONSUMEN:
+		if _, err := s.svc.CreateStokMasuk(dto.CreateStokMasukInput{
+			GudangID: req.GudangId, ProdukID: req.ProdukId, Tanggal: req.Tanggal,
+			Tipe: entity.TipeReturKonsumen, Jumlah: int(req.Jumlah),
+			Keterangan: &keterangan, UserID: uuid.Nil.String(),
+		}); err != nil {
+			return &proto.TransaksiStokResponse{Success: false, Message: err.Error()}, nil
+		}
+	case proto.JenisTransaksi_MUTASI_MASUK:
+		if _, err := s.svc.CreateStokMasuk(dto.CreateStokMasukInput{
+			GudangID: req.GudangId, ProdukID: req.ProdukId, Tanggal: req.Tanggal,
+			Tipe: entity.TipeMutasiMasuk, Jumlah: int(req.Jumlah),
+			Keterangan: &keterangan, UserID: uuid.Nil.String(),
+		}); err != nil {
+			return &proto.TransaksiStokResponse{Success: false, Message: err.Error()}, nil
+		}
+	case proto.JenisTransaksi_PEMBELIAN_DARI_PABRIK:
+		if _, err := s.svc.CreateStokMasuk(dto.CreateStokMasukInput{
+			GudangID: req.GudangId, ProdukID: req.ProdukId, Tanggal: req.Tanggal,
+			Tipe: entity.TipeMasukPabrik, Jumlah: int(req.Jumlah),
+			Keterangan: &keterangan, UserID: uuid.Nil.String(),
+		}); err != nil {
+			return &proto.TransaksiStokResponse{Success: false, Message: err.Error()}, nil
+		}
+	default:
+		return &proto.TransaksiStokResponse{Success: false, Message: "jenis transaksi tidak dikenali"}, nil
+	}
+
+	return &proto.TransaksiStokResponse{Success: true, Message: "Transaksi stok berhasil"}, nil
+}
+
+func StartGRPCServerStok(stokSvc service.StokService) {
 	lis, err := net.Listen("tcp", os.Getenv("GRPC_STOK"))
 	if err != nil {
 		panic(fmt.Sprintf("gagal listen: %v", err))
 	}
 	grpcServer := grpc.NewServer()
-	proto.RegisterStokServiceServer(grpcServer, &StokServer{})
+	proto.RegisterStokServiceServer(grpcServer, &StokServer{svc: stokSvc})
 	reflection.Register(grpcServer)
 	log.Println("gRPC Stok Service running on port 50054")
 	if err := grpcServer.Serve(lis); err != nil {

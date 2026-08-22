@@ -61,13 +61,18 @@ func main() {
 	router.Any("/api/user/*path", authProxy)
 	router.Any("/api/refresh-token", authProxy)
 	router.Any("/api/daerah/*path", authProxy)
+	router.Any("/api/daerah", authProxy)
 	router.Any("/api/wilayah/*path", authProxy)
+	router.Any("/api/wilayah", authProxy)
 	router.Any("/api/ecommerce/*path", authProxy)
 
 	// ── Berita Service ───────────────────────────────────────────
 	beritaProxy := proxy.To(config.Services.Berita)
 	router.Any("/api/berita/*path", beritaProxy)
 	router.Any("/api/berita", beritaProxy)
+	router.Any("/api/berita-content/*path", beritaProxy)
+	router.Any("/api/berita-content", beritaProxy)
+	router.Any("/api/berita-media/*path", beritaProxy)
 
 	// ── Cart Service ─────────────────────────────────────────────
 	cartProxy := proxy.To(config.Services.Cart)

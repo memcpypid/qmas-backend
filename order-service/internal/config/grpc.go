@@ -1,11 +1,12 @@
 package config
 
 import (
+	"log"
 	authproto "order-service/auth-service/proto"
 	gudangproto "order-service/gudang-service/proto"
+	httpclient "order-service/internal/client/http"
 	produkproto "order-service/produk-service/proto"
 	stokproto "order-service/stok-service/proto"
-	"log"
 	"os"
 	"sync"
 
@@ -13,10 +14,15 @@ import (
 )
 
 var (
-	AuthGRPCClient   authproto.AuthServiceClient
-	GudangGRPCClient gudangproto.GudangServiceClient
-	ProdukGRPCClient produkproto.ProdukServiceClient
-	StokGRPCClient   stokproto.StokServiceClient
+	AuthGRPCClient    authproto.AuthServiceClient
+	GudangGRPCClient  gudangproto.GudangServiceClient
+	ProdukGRPCClient  produkproto.ProdukServiceClient
+	StokGRPCClient    stokproto.StokServiceClient
+	AuthEcommerceHTTP *httpclient.AuthEcommerceClient
+	ProdukHTTP        *httpclient.ProdukHTTPClient
+	GudangHTTP        *httpclient.GudangHTTPClient
+	StokHTTP          *httpclient.StokHTTPClient
+	CommProtocol      string
 
 	authConn   *grpc.ClientConn
 	gudangConn *grpc.ClientConn
@@ -75,6 +81,16 @@ func InitStokGRPCClient() {
 		StokGRPCClient = stokproto.NewStokServiceClient(stokConn)
 		log.Println("Connected to StokService gRPC")
 	})
+}
+
+func InitAuthEcommerceHTTPClient(baseURL string) {
+	AuthEcommerceHTTP = httpclient.NewAuthEcommerceClient(baseURL)
+}
+
+func InitHTTPClients(produkURL, gudangURL, stokURL string) {
+	ProdukHTTP = httpclient.NewProdukHTTPClient(produkURL)
+	GudangHTTP = httpclient.NewGudangHTTPClient(gudangURL)
+	StokHTTP = httpclient.NewStokHTTPClient(stokURL)
 }
 
 func CloseAllGRPCClients() {

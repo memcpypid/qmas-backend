@@ -15,12 +15,16 @@ var (
 	AuthGRPCClient   authproto.AuthServiceClient
 	GudangGRPCClient gudangproto.GudangServiceClient
 	StokGRPCClient   stokproto.StokServiceClient
-	authConn         *grpc.ClientConn
-	gudangConn       *grpc.ClientConn
-	stokConn         *grpc.ClientConn
-	authOnce         sync.Once
-	gudangOnce       sync.Once
-	stokOnce         sync.Once
+	CommProtocol     string
+	HTTPGudangURL    string
+	HTTPStokURL      string
+
+	authConn   *grpc.ClientConn
+	gudangConn *grpc.ClientConn
+	stokConn   *grpc.ClientConn
+	authOnce   sync.Once
+	gudangOnce sync.Once
+	stokOnce   sync.Once
 )
 
 func InitAuthGRPCClient() {

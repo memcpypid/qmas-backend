@@ -9,7 +9,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
       POSTGRES_DB: ${DB_NAME:-skripsi}
     ports:
-      - "5432:5432"
+      - "55432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -40,7 +40,7 @@ services:
     container_name: skripsi-redis
     restart: unless-stopped
     ports:
-      - "6379:6379"
+      - "56379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -57,7 +57,7 @@ services:
     env_file: ./auth-service/.env.production
     ports:
       - "8001:8001"   # HTTP REST
-      - "9001:9001"   # gRPC
+      - "19001:9001"   # gRPC (host 19001 -> hindari bentrok owly_minio 9000-9001)
     depends_on:
       postgres:
         condition: service_healthy

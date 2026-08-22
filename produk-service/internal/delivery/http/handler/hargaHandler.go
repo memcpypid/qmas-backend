@@ -120,7 +120,7 @@ func (h *HargaHandler) GetHargaKategoriByID(c *gin.Context) {
 }
 
 func (h *HargaHandler) GetHargaByKategoriAndProduk(c *gin.Context) {
-	hk, err := h.svc.GetHargaByKategoriAndProduk(c.Param("kategori_id"), c.Param("produk_id"))
+	hk, err := h.svc.GetHargaByKategoriAndProduk(c.Param("id"), c.Param("produk_id"))
 	if err != nil {
 		response.Error(c, http.StatusNotFound, "Tidak ditemukan", err.Error())
 		return

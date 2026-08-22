@@ -17,7 +17,6 @@ import (
 	"berita-service/internal/repository"
 	"berita-service/internal/service"
 
-	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
 	"github.com/spf13/viper"
@@ -41,8 +40,17 @@ func main() {
 	defer log.Sync()
 
 	config.Mongo, config.MongoDatabase = config.NewMongoDB(cfg, log)
-	config.InitAuthGRPCClient()
-	defer config.CloseAuthGRPCClient()
+	config.CommProtocol = cfg.COMMProtocol
+	config.HTTPAuthURL = cfg.HTTPAuthURL
+
+	switch cfg.COMMProtocol {
+	case "http":
+		log.Info("[COMM] Menggunakan HTTP REST client")
+	default:
+		log.Info("[COMM] Menggunakan gRPC client")
+		config.InitAuthGRPCClient()
+		defer config.CloseAuthGRPCClient()
+	}
 
 	beritaRepo := repository.NewBeritaRepository()
 	beritaSvc := service.NewBeritaService(beritaRepo)
@@ -51,13 +59,6 @@ func main() {
 	gin.SetMode(cfg.GinMode)
 	router := gin.New()
 	router.Use(gin.Recovery())
-	router.Use(cors.New(cors.Config{
-		AllowOrigins:     []string{cfg.Origin},
-		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"},
-		AllowHeaders:     []string{"Origin", "Content-Type", "Content-Length", "Accept-Encoding", "X-CSRF-Token", "Authorization", "Accept", "Cache-Control", "X-Requested-With"},
-		ExposeHeaders:    []string{"Content-Length"},
-		AllowCredentials: true,
-	}))
 
 	router.GET("/health", func(c *gin.Context) {
 		status := "ok"

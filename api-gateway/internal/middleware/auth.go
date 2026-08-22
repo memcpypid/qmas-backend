@@ -1,7 +1,6 @@
 package middleware
 
 import (
-	"net/http"
 	"os"
 	"strings"
 
@@ -18,8 +17,11 @@ type tokenClaims struct {
 }
 
 // JWTAuth validates the JWT cookie and injects X-User-* headers into the forwarded request.
-// If no cookie is present the request passes through — downstream services enforce their own auth.
-// If a cookie IS present but invalid, the gateway rejects with 401.
+// If no cookie is present, or the cookie is present but invalid/expired, the request still
+// passes through with no X-User-* headers set — downstream services enforce their own auth
+// for routes that need it. The gateway must never reject here: public routes (login,
+// refresh-token, and other unauthenticated endpoints) would otherwise become permanently
+// unreachable for any client still carrying a stale/expired access-token cookie.
 func JWTAuth() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		cookieName := os.Getenv("COOKIE_NAME_ACCESS")
@@ -39,16 +41,13 @@ func JWTAuth() gin.HandlerFunc {
 			return secret, nil
 		})
 		if err != nil || !parsed.Valid {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
-				"success": false,
-				"message": "Token tidak valid atau sudah kadaluarsa",
-			})
+			c.Next()
 			return
 		}
 
 		claims, ok := parsed.Claims.(*tokenClaims)
 		if !ok {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"success": false, "message": "Token tidak valid"})
+			c.Next()
 			return
 		}
 

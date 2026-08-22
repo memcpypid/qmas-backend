@@ -11,9 +11,11 @@ import (
 
 var (
 	ProdukGRPCClient produkproto.ProdukServiceClient
+	CommProtocol     string
 
-	produkConn *grpc.ClientConn
-	produkOnce sync.Once
+	produkConn   *grpc.ClientConn
+	produkOnce   sync.Once
+	HTTPProdukURL string
 )
 
 func InitProdukGRPCClient() {

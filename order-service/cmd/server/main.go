@@ -17,7 +17,6 @@ import (
 	"order-service/internal/repository"
 	"order-service/internal/service"
 
-	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
 	"github.com/spf13/viper"
@@ -42,10 +41,20 @@ func main() {
 
 	config.DB = config.NewDB(cfg, log)
 	config.RedisClient = config.NewRedis(cfg, log)
-	config.InitGudangGRPCClient()
-	config.InitProdukGRPCClient()
-	config.InitStokGRPCClient()
-	defer config.CloseAllGRPCClients()
+	config.CommProtocol = cfg.COMMProtocol
+	config.InitAuthEcommerceHTTPClient(cfg.HTTPAuthURL)
+
+	switch cfg.COMMProtocol {
+	case "http":
+		log.Info("[COMM] Menggunakan HTTP REST client")
+		config.InitHTTPClients(cfg.HTTPProdukURL, cfg.HTTPGudangURL, cfg.HTTPStokURL)
+	default:
+		log.Info("[COMM] Menggunakan gRPC client")
+		config.InitGudangGRPCClient()
+		config.InitProdukGRPCClient()
+		config.InitStokGRPCClient()
+		defer config.CloseAllGRPCClients()
+	}
 
 	orderRepo := repository.NewOrderRepository(config.DB)
 	metodeRepo := repository.NewMetodeRepository(config.DB)
@@ -68,13 +77,6 @@ func main() {
 	gin.SetMode(cfg.GinMode)
 	router := gin.New()
 	router.Use(gin.Recovery())
-	router.Use(cors.New(cors.Config{
-		AllowOrigins:     []string{cfg.Origin},
-		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"},
-		AllowHeaders:     []string{"Origin", "Content-Type", "Content-Length", "Accept-Encoding", "Authorization", "Accept", "Cache-Control"},
-		ExposeHeaders:    []string{"Content-Length"},
-		AllowCredentials: true,
-	}))
 
 	router.GET("/health", func(c *gin.Context) {
 		dbStatus := "ok"

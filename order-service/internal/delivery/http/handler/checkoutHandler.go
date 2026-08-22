@@ -8,6 +8,7 @@ import (
 	"order-service/pkg/response"
 	"time"
 
+	gudangproto "order-service/gudang-service/proto"
 	produkproto "order-service/produk-service/proto"
 
 	"github.com/gin-gonic/gin"
@@ -25,21 +26,21 @@ type CheckoutItem struct {
 }
 
 type CheckoutRedisItem struct {
-	ProdukID        string  `json:"produk_id"`
-	NamaProduk      string  `json:"nama_produk"`
-	KodeSKU         string  `json:"kode_sku"`
-	Kemasan         string  `json:"kemasan"`
-	Satuan          string  `json:"satuan"`
-	JumlahIsi       int32   `json:"jumlah_isi"`
-	Kategori        string  `json:"kategori"`
+	ProdukID        string   `json:"produk_id"`
+	NamaProduk      string   `json:"nama_produk"`
+	KodeSKU         string   `json:"kode_sku"`
+	Kemasan         string   `json:"kemasan"`
+	Satuan          string   `json:"satuan"`
+	JumlahIsi       int32    `json:"jumlah_isi"`
+	Kategori        string   `json:"kategori"`
 	FotoProduk      []string `json:"foto_produk"`
-	GudangID        string  `json:"gudang_id"`
-	NamaGudang      string  `json:"nama_gudang"`
-	Quantity        int     `json:"quantity"`
-	Harga           float64 `json:"harga"`
-	Subtotal        float64 `json:"subtotal"`
-	KeranjangID     *string `json:"keranjang_id,omitempty"`
-	KeranjangItemID *string `json:"keranjang_item_id,omitempty"`
+	GudangID        string   `json:"gudang_id"`
+	NamaGudang      string   `json:"nama_gudang"`
+	Quantity        int      `json:"quantity"`
+	Harga           float64  `json:"harga"`
+	Subtotal        float64  `json:"subtotal"`
+	KeranjangID     *string  `json:"keranjang_id,omitempty"`
+	KeranjangItemID *string  `json:"keranjang_item_id,omitempty"`
 }
 
 type CheckoutHandler struct {
@@ -60,29 +61,50 @@ func (h *CheckoutHandler) CreateCheckout(c *gin.Context) {
 		return
 	}
 
-	// Kumpulkan produk IDs untuk query batch ke produk-service via gRPC
 	produkIDs := make([]string, len(items))
 	for i, it := range items {
 		produkIDs[i] = it.ProdukID
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
+	type localProduk struct {
+		Nama, KodeSku, Kemasan, Satuan, Kategori string
+		JumlahIsi                                 int32
+		Harga                                     float64
+		FotoProduk                                []string
+	}
+	produkMap := map[string]*localProduk{}
 
-	produkResp, err := config.ProdukGRPCClient.GetProdukByIDList(ctx, &produkproto.ProdukRequestByIDList{ProdukId: produkIDs})
-	if err != nil {
-		response.Error(c, http.StatusInternalServerError, "Gagal ambil data produk!", err.Error())
+	if config.CommProtocol == "http" {
+		if config.ProdukHTTP != nil {
+			if m, err := config.ProdukHTTP.GetProdukByIDList(produkIDs); err == nil {
+				for id, p := range m {
+					produkMap[id] = &localProduk{Nama: p.Nama, KodeSku: p.KodeSku, Kemasan: p.Kemasan, Satuan: p.Satuan, Kategori: p.Kategori, JumlahIsi: p.JumlahIsi, Harga: float64(p.Harga)}
+				}
+			}
+		}
+	} else {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if config.ProdukGRPCClient != nil {
+			if produkResp, err := config.ProdukGRPCClient.GetProdukByIDList(ctx, &produkproto.ProdukRequestByIDList{ProdukId: produkIDs}); err == nil {
+				for id, p := range produkResp.Produk {
+					produkMap[id] = &localProduk{Nama: p.Nama, KodeSku: p.KodeSku, Kemasan: p.Kemasan, Satuan: p.Satuan, Kategori: p.Kategori, JumlahIsi: p.JumlahIsi, Harga: p.Harga, FotoProduk: p.FotoProduk}
+				}
+			}
+		}
+	}
+	if len(produkMap) == 0 {
+		response.Error(c, http.StatusInternalServerError, "Gagal ambil data produk!", "tidak ada data produk")
 		return
 	}
 
 	redisItems := make([]CheckoutRedisItem, 0, len(items))
 	for _, item := range items {
-		p, ok := produkResp.Produk[item.ProdukID]
+		p, ok := produkMap[item.ProdukID]
 		if !ok {
 			continue
 		}
-		harga := p.Harga
-		subtotal := harga * float64(item.Quantity)
+		subtotal := p.Harga * float64(item.Quantity)
 		ri := CheckoutRedisItem{
 			ProdukID:        item.ProdukID,
 			NamaProduk:      p.Nama,
@@ -95,7 +117,7 @@ func (h *CheckoutHandler) CreateCheckout(c *gin.Context) {
 			GudangID:        item.GudangID,
 			NamaGudang:      item.NamaGudang,
 			Quantity:        item.Quantity,
-			Harga:           harga,
+			Harga:           p.Harga,
 			Subtotal:        subtotal,
 			KeranjangID:     item.KeranjangID,
 			KeranjangItemID: item.KeranjangItemID,
@@ -135,9 +157,14 @@ func (h *CheckoutHandler) GetCheckout(c *gin.Context) {
 	}
 
 	// Group by gudang
+	type Gudang struct {
+		Nama   string `json:"nama"`
+		Alamat string `json:"alamat"`
+	}
 	type GudangGroup struct {
-		GudangID   string            `json:"gudang_id"`
-		NamaGudang string            `json:"nama_gudang"`
+		GudangID   string              `json:"gudang_id"`
+		NamaGudang string              `json:"nama_gudang"`
+		Gudang     Gudang              `json:"gudang"`
 		Items      []CheckoutRedisItem `json:"items"`
 	}
 	grouped := make(map[string]*GudangGroup)
@@ -147,6 +174,7 @@ func (h *CheckoutHandler) GetCheckout(c *gin.Context) {
 			grouped[item.GudangID] = &GudangGroup{
 				GudangID:   item.GudangID,
 				NamaGudang: item.NamaGudang,
+				Gudang:     Gudang{Nama: item.NamaGudang},
 			}
 		}
 		grouped[item.GudangID].Items = append(grouped[item.GudangID].Items, item)
@@ -154,8 +182,26 @@ func (h *CheckoutHandler) GetCheckout(c *gin.Context) {
 	}
 
 	result := make([]*GudangGroup, 0, len(grouped))
-	for _, g := range grouped {
-		result = append(result, g)
+	if config.CommProtocol == "http" {
+		for _, g := range grouped {
+			if config.GudangHTTP != nil {
+				if gudangResp, err := config.GudangHTTP.GetGudangByID(g.GudangID); err == nil {
+					g.Gudang.Alamat = gudangResp.Alamat
+				}
+			}
+			result = append(result, g)
+		}
+	} else {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		for _, g := range grouped {
+			if config.GudangGRPCClient != nil {
+				if gudangResp, err := config.GudangGRPCClient.GetGudangByID(ctx, &gudangproto.GudangRequestByID{GudangId: g.GudangID}); err == nil {
+					g.Gudang.Alamat = gudangResp.Alamat
+				}
+			}
+			result = append(result, g)
+		}
 	}
 
 	response.Success(c, http.StatusOK, "Checkout ditemukan!", gin.H{"checkout": result, "grand_total": grandTotal})

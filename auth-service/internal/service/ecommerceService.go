@@ -239,3 +239,10 @@ func (s *ecommerceService) DeleteBatch(ids []string) error {
 	}
 	return s.repo.DeleteBatch(ids)
 }
+
+func (s *ecommerceService) GetByDataUserIDs(dataUserIDs []string) ([]entity.UserEcommerce, error) {
+	if len(dataUserIDs) == 0 {
+		return nil, nil
+	}
+	return s.repo.FindUsersByDataUserIDs(dataUserIDs)
+}

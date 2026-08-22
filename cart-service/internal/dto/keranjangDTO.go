@@ -50,3 +50,11 @@ func FromKeranjang(k *entity.Keranjang) KeranjangResponse {
 		UpdatedAt: k.UpdatedAt,
 	}
 }
+
+func FromKeranjangList(list []entity.Keranjang) []KeranjangResponse {
+	out := make([]KeranjangResponse, 0, len(list))
+	for i := range list {
+		out = append(out, FromKeranjang(&list[i]))
+	}
+	return out
+}

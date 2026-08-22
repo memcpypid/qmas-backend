@@ -16,6 +16,9 @@ type Config struct {
 	GRPCPort         string
 	GRPCGudang       string
 	GRPCStok         string
+	HTTPGudangURL    string
+	HTTPStokURL      string
+	COMMProtocol     string
 }
 
 func NewConfig() *Config {
@@ -33,5 +36,8 @@ func NewConfig() *Config {
 		GRPCPort:         viper.GetString("GRPC_PORT"),
 		GRPCGudang:       viper.GetString("GRPC_GUDANG"),
 		GRPCStok:         viper.GetString("GRPC_STOK"),
+		HTTPGudangURL:    viper.GetString("HTTP_GUDANG_URL"),
+		HTTPStokURL:      viper.GetString("HTTP_STOK_URL"),
+		COMMProtocol:     viper.GetString("COMM_PROTOCOL"),
 	}
 }

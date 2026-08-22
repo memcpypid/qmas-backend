@@ -8,6 +8,7 @@ import (
 
 type KeranjangRepository interface {
 	GetByUser(userID, gudangID string) (*entity.Keranjang, error)
+	GetAllByUser(userID string) ([]entity.Keranjang, error)
 	GetItemByID(id string) (*entity.KeranjangItem, error)
 	CreateOrGet(userID, gudangID string) (*entity.Keranjang, error)
 	FindItem(keranjangID, produkID uuid.UUID) (*entity.KeranjangItem, error)
@@ -20,6 +21,7 @@ type KeranjangRepository interface {
 
 type KeranjangService interface {
 	GetKeranjang(userID, gudangID string) (*entity.Keranjang, error)
+	GetAllKeranjang(userID string) ([]entity.Keranjang, error)
 	AddItem(userID, gudangID string, input KeranjangItemInput) error
 	UpdateItem(id string, quantity int) error
 	RemoveItem(id string) error

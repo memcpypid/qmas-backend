@@ -1,7 +1,9 @@
 package handler
 
 import (
+	"auth-service/internal/config"
 	"auth-service/internal/dto"
+	"auth-service/internal/entity"
 	"auth-service/internal/service"
 	"auth-service/internal/utils"
 	"auth-service/pkg/response"
@@ -216,6 +218,41 @@ func (h *AuthHandler) InternalValidateToken(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"data": gin.H{"user_id": claims.UserID, "role": claims.Role}})
+}
+
+// InternalGetAdminUserList - mirror gRPC UserDataList untuk komunikasi HTTP antar service
+// POST /internal/auth/admin-user-list, body: {"user_ids": ["uuid1","uuid2",...]}
+func (h *AuthHandler) InternalGetAdminUserList(c *gin.Context) {
+	var req struct {
+		UserIDs []string `json:"user_ids" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "user_ids diperlukan"})
+		return
+	}
+	if len(req.UserIDs) == 0 {
+		c.JSON(http.StatusOK, gin.H{"data": gin.H{"users": map[string]interface{}{}}})
+		return
+	}
+	var users []entity.UserAdmin
+	if err := config.DB.Preload("DataUser").Preload("DataUser.Daerah").Preload("DataUser.Wilayah").
+		Where("id IN ?", req.UserIDs).Find(&users).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	userMap := make(map[string]gin.H, len(users))
+	for _, u := range users {
+		userMap[u.ID.String()] = gin.H{
+			"nama_depan":    u.DataUser.NamaDepan,
+			"nama_belakang": u.DataUser.NamaBelakang,
+			"no_wa":         u.DataUser.NoWA,
+			"email":         u.Email,
+			"alamat":        u.DataUser.Alamat,
+			"nama_daerah":   u.DataUser.Daerah.NamaDaerah,
+			"nama_wilayah":  u.DataUser.Wilayah.NamaWilayah,
+		}
+	}
+	c.JSON(http.StatusOK, gin.H{"data": gin.H{"users": userMap}})
 }
 
 func setAccessTokenCookie(c *gin.Context, token string) {

@@ -34,31 +34,49 @@ func (s *orderService) CreateOrder(input CreateOrderInput) (*entity.Order, error
 	for i, it := range input.Items {
 		produkIDs[i] = it.ProdukID.String()
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	produkResp, err := config.ProdukGRPCClient.GetProdukByIDList(ctx, &produkproto.ProdukRequestByIDList{ProdukId: produkIDs})
-	if err != nil {
-		return nil, fmt.Errorf("gagal memvalidasi harga produk: %w", err)
+	tanggal := time.Now().Format("2006-01-02")
+
+	type localProduk struct{ Harga float64 }
+	produkMap := map[string]*localProduk{}
+
+	if config.CommProtocol == "http" {
+		if config.ProdukHTTP != nil {
+			if m, err := config.ProdukHTTP.GetProdukByIDList(produkIDs); err == nil {
+				for id, p := range m {
+					produkMap[id] = &localProduk{Harga: float64(p.Harga)}
+				}
+			}
+		}
+	} else {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if config.ProdukGRPCClient != nil {
+			if produkResp, err := config.ProdukGRPCClient.GetProdukByIDList(ctx, &produkproto.ProdukRequestByIDList{ProdukId: produkIDs}); err == nil {
+				for id, p := range produkResp.Produk {
+					produkMap[id] = &localProduk{Harga: p.Harga}
+				}
+			}
+		}
+	}
+	if len(produkMap) == 0 {
+		return nil, fmt.Errorf("gagal memvalidasi harga produk")
 	}
 
 	var totalHarga float64
 	var items []entity.OrderItem
-	tanggal := time.Now().Format("2006-01-02")
-
 	for _, it := range input.Items {
-		p, ok := produkResp.Produk[it.ProdukID.String()]
+		p, ok := produkMap[it.ProdukID.String()]
 		if !ok {
 			return nil, fmt.Errorf("produk %s tidak ditemukan", it.ProdukID.String())
 		}
-		harga := p.Harga
-		subtotal := float64(it.Jumlah) * harga
+		subtotal := float64(it.Jumlah) * p.Harga
 		totalHarga += subtotal
 		items = append(items, entity.OrderItem{
 			ID:       uuid.New(),
 			ProdukID: it.ProdukID,
 			GudangID: it.GudangID,
 			Jumlah:   it.Jumlah,
-			Harga:    harga,
+			Harga:    p.Harga,
 		})
 	}
 
@@ -75,28 +93,38 @@ func (s *orderService) CreateOrder(input CreateOrderInput) (*entity.Order, error
 		return nil, err
 	}
 
-	// Deduct stock for each item via StokService gRPC
-	stokCtx, stokCancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer stokCancel()
+	// Deduct stock via StokService (gRPC atau HTTP sesuai COMM_PROTOCOL)
 	for _, it := range input.Items {
-		req := &stokproto.TransaksiStokRequest{
-			GudangId:  it.GudangID.String(),
-			ProdukId:  it.ProdukID.String(),
-			Tanggal:   tanggal,
-			Jenis:     stokproto.JenisTransaksi_PENJUALAN,
-			Jumlah:    int32(it.Jumlah),
-			Keterangan: fmt.Sprintf("Order %s", order.NomorFaktur),
-		}
-		if resp, err := config.StokGRPCClient.TransaksiStok(stokCtx, req); err != nil || !resp.Success {
-			errMsg := "transaksi stok gagal"
-			if err != nil {
-				errMsg = err.Error()
-			} else if resp != nil {
-				errMsg = resp.Message
+		ket := fmt.Sprintf("Order %s", order.NomorFaktur)
+		var stokErr error
+		if config.CommProtocol == "http" {
+			if config.StokHTTP != nil {
+				resp, err := config.StokHTTP.TransaksiStok(it.GudangID.String(), it.ProdukID.String(), tanggal, "PENJUALAN", it.Jumlah, ket)
+				if err != nil {
+					stokErr = err
+				} else if !resp.Success {
+					stokErr = fmt.Errorf("%s", resp.Message)
+				}
 			}
-			// Status order jadi FAILED jika stok tidak cukup
+		} else {
+			stokCtx, stokCancel := context.WithTimeout(context.Background(), 10*time.Second)
+			if config.StokGRPCClient != nil {
+				req := &stokproto.TransaksiStokRequest{
+					GudangId: it.GudangID.String(), ProdukId: it.ProdukID.String(),
+					Tanggal: tanggal, Jenis: stokproto.JenisTransaksi_PENJUALAN,
+					Jumlah: int32(it.Jumlah), Keterangan: ket,
+				}
+				if resp, err := config.StokGRPCClient.TransaksiStok(stokCtx, req); err != nil {
+					stokErr = err
+				} else if !resp.Success {
+					stokErr = fmt.Errorf("%s", resp.Message)
+				}
+			}
+			stokCancel()
+		}
+		if stokErr != nil {
 			s.repo.UpdateStatus(order.ID.String(), "FAILED")
-			return nil, fmt.Errorf("gagal memotong stok: %s", errMsg)
+			return nil, fmt.Errorf("gagal memotong stok: %s", stokErr.Error())
 		}
 	}
 

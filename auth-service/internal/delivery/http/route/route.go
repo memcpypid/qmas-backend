@@ -70,4 +70,6 @@ func SetupRoutes(
 	// Internal endpoint (no auth middleware - called by other services)
 	internal := router.Group("/internal")
 	internal.POST("/auth/validate", authHandler.InternalValidateToken)
+	internal.POST("/auth/admin-user-list", authHandler.InternalGetAdminUserList)
+	internal.POST("/ecommerce-user/by-ids", ecommerceHandler.InternalGetEcommerceUserByDataUserIDs)
 }

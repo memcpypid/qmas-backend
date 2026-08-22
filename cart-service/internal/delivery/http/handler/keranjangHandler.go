@@ -31,6 +31,16 @@ func (h *KeranjangHandler) GetKeranjang(c *gin.Context) {
 	response.Success(c, http.StatusOK, "Berhasil!", dto.FromKeranjang(k))
 }
 
+func (h *KeranjangHandler) GetAllKeranjang(c *gin.Context) {
+	userID, _ := c.Get("userID")
+	list, err := h.svc.GetAllKeranjang(userID.(string))
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, "Gagal mengambil keranjang", err.Error())
+		return
+	}
+	response.Success(c, http.StatusOK, "Berhasil!", dto.FromKeranjangList(list))
+}
+
 func (h *KeranjangHandler) AddItem(c *gin.Context) {
 	userID, _ := c.Get("userID")
 	var req struct {

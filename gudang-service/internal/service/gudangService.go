@@ -1,6 +1,11 @@
 package service
 
-import "gudang-service/internal/entity"
+import (
+	"errors"
+	"gudang-service/internal/entity"
+
+	"github.com/google/uuid"
+)
 
 type gudangService struct {
 	repo GudangRepository
@@ -43,10 +48,21 @@ func (s *gudangService) Create(input CreateGudangInput) (*entity.Gudang, error) 
 	if tipe == "" {
 		tipe = "MARKETING"
 	}
+	daerahID, err := uuid.Parse(input.DaerahID)
+	if err != nil {
+		return nil, errors.New("daerah_id tidak valid")
+	}
+	wilayahID, err := uuid.Parse(input.WilayahID)
+	if err != nil {
+		return nil, errors.New("wilayah_id tidak valid")
+	}
 	gudang := &entity.Gudang{
-		Nama:   input.Nama,
-		Alamat: input.Alamat,
-		Tipe:   tipe,
+		Nama:      input.Nama,
+		Alamat:    input.Alamat,
+		Tipe:      tipe,
+		DaerahID:  daerahID,
+		WilayahID: wilayahID,
+		Aktif:     true,
 	}
 	return gudang, s.repo.Create(gudang, input.UserIDs)
 }

@@ -28,4 +28,5 @@ func SetupRoutes(router *gin.Engine, gudangHandler *handler.GudangHandler) {
 	internal := router.Group("/internal")
 	internal.GET("/gudang/by-id/:id", gudangHandler.InternalGetGudangByID)
 	internal.GET("/gudang/by-user/:userId", gudangHandler.InternalGetGudangByUserID)
+	internal.GET("/gudang/all", gudangHandler.InternalGetAllGudang)
 }

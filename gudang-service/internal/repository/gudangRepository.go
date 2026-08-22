@@ -87,7 +87,10 @@ func (r *gudangRepository) Create(gudang *entity.Gudang, userIDs []string) error
 			return err
 		}
 	}
-	return tx.Commit().Error
+	if err := tx.Commit().Error; err != nil {
+		return err
+	}
+	return r.db.Preload("UserIDs").First(gudang, "id = ?", gudang.ID).Error
 }
 
 func (r *gudangRepository) Update(id string, input service.UpdateGudangInput) (*entity.Gudang, error) {

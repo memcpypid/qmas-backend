@@ -72,6 +72,7 @@ type EcommerceRepository interface {
 	DeleteBatch(ids []string) error
 	CreateDataUser(data *entity.DataUserEcommerce) error
 	FindDataUserByUserID(userID string) (*entity.DataUserEcommerce, error)
+	FindUsersByDataUserIDs(dataUserIDs []string) ([]entity.UserEcommerce, error)
 	UpdateDataUser(data *entity.DataUserEcommerce) error
 	CreateAgen(a *entity.Agen) error
 	CreateDistributor(d *entity.Distributor) error
@@ -93,23 +94,24 @@ type EcommerceService interface {
 	VerifikasiAkun(token string) error
 	GetUserAuth(userID string) (*entity.UserEcommerce, error)
 	DeleteBatch(ids []string) error
+	GetByDataUserIDs(dataUserIDs []string) ([]entity.UserEcommerce, error)
 }
 
 type RegisterEcommerceInput struct {
-	Email           string
-	Password        string
-	Role            string
-	Verified        bool
-	NamaDepan       string
-	NamaBelakang    string
-	NoWA            string
-	Alamat          string
-	DaerahID        string
-	WilayahID       string
-	KategoriHargaID string
-	GudangID        string
-	NamaAgen        string
-	AlamatAgen      string
-	NamaDistributor string
+	Email             string
+	Password          string
+	Role              string
+	Verified          bool
+	NamaDepan         string
+	NamaBelakang      string
+	NoWA              string
+	Alamat            string
+	DaerahID          string
+	WilayahID         string
+	KategoriHargaID   string
+	GudangID          string
+	NamaAgen          string
+	AlamatAgen        string
+	NamaDistributor   string
 	AlamatDistributor string
 }

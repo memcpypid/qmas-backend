@@ -72,22 +72,22 @@ func (h *EcommerceHandler) RefreshToken(c *gin.Context) {
 
 func (h *EcommerceHandler) Register(c *gin.Context) {
 	var req struct {
-		Email             string  `json:"email" binding:"required,email"`
-		Password          string  `json:"password" binding:"required,min=6"`
-		Role              string  `json:"role" binding:"required"`
-		Verified          bool    `json:"verified"`
-		NamaDepan         string  `json:"nama_depan" binding:"required"`
-		NamaBelakang      string  `json:"nama_belakang"`
-		NoWA              string  `json:"no_wa"`
-		Alamat            string  `json:"alamat"`
-		DaerahID          string  `json:"daerah_id" binding:"required"`
-		WilayahID         string  `json:"wilayah_id" binding:"required"`
-		KategoriHargaID   string  `json:"kategori_harga_id"`
-		GudangID          string  `json:"gudang_id"`
-		NamaAgen          string  `json:"nama_agen"`
-		AlamatAgen        string  `json:"alamat_agen"`
-		NamaDistributor   string  `json:"nama_distributor"`
-		AlamatDistributor string  `json:"alamat_distributor"`
+		Email             string `json:"email" binding:"required,email"`
+		Password          string `json:"password" binding:"required,min=6"`
+		Role              string `json:"role" binding:"required"`
+		Verified          bool   `json:"verified"`
+		NamaDepan         string `json:"nama_depan" binding:"required"`
+		NamaBelakang      string `json:"nama_belakang"`
+		NoWA              string `json:"no_wa"`
+		Alamat            string `json:"alamat"`
+		DaerahID          string `json:"daerah_id" binding:"required"`
+		WilayahID         string `json:"wilayah_id" binding:"required"`
+		KategoriHargaID   string `json:"kategori_harga_id"`
+		GudangID          string `json:"gudang_id"`
+		NamaAgen          string `json:"nama_agen"`
+		AlamatAgen        string `json:"alamat_agen"`
+		NamaDistributor   string `json:"nama_distributor"`
+		AlamatDistributor string `json:"alamat_distributor"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		response.Error(c, http.StatusBadRequest, "Data tidak valid", err.Error())
@@ -129,20 +129,20 @@ func (h *EcommerceHandler) GetUserEcommerceByID(c *gin.Context) {
 
 func (h *EcommerceHandler) UpdateUserEcommerce(c *gin.Context) {
 	var req struct {
-		Email             string  `json:"email"`
-		Password          string  `json:"password"`
-		Role              string  `json:"role"`
-		Verified          bool    `json:"verified"`
-		NamaDepan         string  `json:"nama_depan"`
-		NamaBelakang      string  `json:"nama_belakang"`
-		NoWA              string  `json:"no_wa"`
-		Alamat            string  `json:"alamat"`
-		DaerahID          string  `json:"daerah_id"`
-		WilayahID         string  `json:"wilayah_id"`
-		KategoriHargaID   string  `json:"kategori_harga_id"`
-		GudangID          string  `json:"gudang_id"`
-		NamaDistributor   string  `json:"nama_distributor"`
-		AlamatDistributor string  `json:"alamat_distributor"`
+		Email             string `json:"email"`
+		Password          string `json:"password"`
+		Role              string `json:"role"`
+		Verified          bool   `json:"verified"`
+		NamaDepan         string `json:"nama_depan"`
+		NamaBelakang      string `json:"nama_belakang"`
+		NoWA              string `json:"no_wa"`
+		Alamat            string `json:"alamat"`
+		DaerahID          string `json:"daerah_id"`
+		WilayahID         string `json:"wilayah_id"`
+		KategoriHargaID   string `json:"kategori_harga_id"`
+		GudangID          string `json:"gudang_id"`
+		NamaDistributor   string `json:"nama_distributor"`
+		AlamatDistributor string `json:"alamat_distributor"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		response.Error(c, http.StatusBadRequest, "Data tidak valid", err.Error())
@@ -205,6 +205,32 @@ func (h *EcommerceHandler) GetUserAuthEcommerce(c *gin.Context) {
 	response.Success(c, http.StatusOK, "Berhasil!", dto.FromUserEcommerce(user))
 }
 
+// InternalGetEcommerceUserByDataUserIDs - called by other services via HTTP REST
+func (h *EcommerceHandler) InternalGetEcommerceUserByDataUserIDs(c *gin.Context) {
+	var req struct {
+		IDs []string `json:"ids" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	list, err := h.svc.GetByDataUserIDs(req.IDs)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil data user"})
+		return
+	}
+	result := make(map[string]gin.H, len(list))
+	for _, u := range list {
+		result[u.DataUser.ID.String()] = gin.H{
+			"nama_depan":    u.DataUser.NamaDepan,
+			"nama_belakang": u.DataUser.NamaBelakang,
+			"no_wa":         u.DataUser.NoWA,
+			"email":         u.Email,
+		}
+	}
+	c.JSON(http.StatusOK, gin.H{"data": result})
+}
+
 func (h *EcommerceHandler) DeleteBatchUserEcommerce(c *gin.Context) {
 	var req struct {
 		IDs []string `json:"ids" binding:"required"`
@@ -219,4 +245,3 @@ func (h *EcommerceHandler) DeleteBatchUserEcommerce(c *gin.Context) {
 	}
 	response.Success(c, http.StatusOK, "User berhasil dihapus!", nil)
 }
-

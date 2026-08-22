@@ -1,11 +1,15 @@
 package service
 
 import (
+	"bytes"
 	"cart-service/internal/config"
 	"cart-service/internal/entity"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"net/http"
 	"time"
 
 	produkproto "cart-service/produk-service/proto"
@@ -26,20 +30,65 @@ func (s *keranjangService) GetKeranjang(userID, gudangID string) (*entity.Keranj
 	return s.repo.GetByUser(userID, gudangID)
 }
 
-func (s *keranjangService) AddItem(userID, gudangID string, input KeranjangItemInput) error {
+func (s *keranjangService) GetAllKeranjang(userID string) ([]entity.Keranjang, error) {
+	list, err := s.repo.GetAllByUser(userID)
+	if err != nil {
+		return nil, err
+	}
+	out := list[:0]
+	for _, k := range list {
+		if len(k.Items) > 0 {
+			out = append(out, k)
+		}
+	}
+	return out, nil
+}
+
+func (s *keranjangService) fetchHargaProduk(produkID string) (float64, error) {
+	if config.CommProtocol == "http" {
+		url := fmt.Sprintf("%s/internal/produk/by-ids", config.HTTPProdukURL)
+		body, _ := json.Marshal(map[string][]string{"ids": {produkID}})
+		resp, err := (&http.Client{Timeout: 5 * time.Second}).Post(url, "application/json", bytes.NewReader(body))
+		if err != nil {
+			return 0, fmt.Errorf("gagal memvalidasi harga produk: %w", err)
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			b, _ := io.ReadAll(resp.Body)
+			return 0, fmt.Errorf("produk service error: %s", string(b))
+		}
+		var result struct {
+			Data map[string]struct {
+				Harga float64 `json:"harga"`
+			} `json:"data"`
+		}
+		if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+			return 0, fmt.Errorf("decode produk error: %w", err)
+		}
+		p, ok := result.Data[produkID]
+		if !ok {
+			return 0, errors.New("produk tidak ditemukan")
+		}
+		return p.Harga, nil
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	produkResp, err := config.ProdukGRPCClient.GetProdukByIDList(ctx, &produkproto.ProdukRequestByIDList{
-		ProdukId: []string{input.ProdukID.String()},
-	})
+	produkResp, err := config.ProdukGRPCClient.GetProdukByIDList(ctx, &produkproto.ProdukRequestByIDList{ProdukId: []string{produkID}})
 	if err != nil {
-		return fmt.Errorf("gagal memvalidasi harga produk: %w", err)
+		return 0, fmt.Errorf("gagal memvalidasi harga produk: %w", err)
 	}
-	p, ok := produkResp.Produk[input.ProdukID.String()]
+	p, ok := produkResp.Produk[produkID]
 	if !ok {
-		return errors.New("produk tidak ditemukan")
+		return 0, errors.New("produk tidak ditemukan")
 	}
-	harga := p.Harga
+	return p.Harga, nil
+}
+
+func (s *keranjangService) AddItem(userID, gudangID string, input KeranjangItemInput) error {
+	harga, err := s.fetchHargaProduk(input.ProdukID.String())
+	if err != nil {
+		return err
+	}
 
 	k, err := s.repo.CreateOrGet(userID, gudangID)
 	if err != nil {

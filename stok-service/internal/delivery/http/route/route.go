@@ -12,6 +12,12 @@ func SetupRoutes(
 	stokHandler *handler.StokHandler,
 	mutasiHandler *handler.MutasiHandler,
 ) {
+	// Internal routes (no auth middleware) - for inter-service HTTP calls
+	internal := router.Group("/internal")
+	internal.GET("/stok/penjualan", stokHandler.InternalGetStokPenjualan)
+	internal.GET("/stok/masuk-harian", stokHandler.InternalGetStokMasukHarian)
+	internal.POST("/stok/transaksi", stokHandler.InternalTransaksiStok)
+
 	api := router.Group("/api")
 	api.Use(middleware.AuthMiddleware)
 

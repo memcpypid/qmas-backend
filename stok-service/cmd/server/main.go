@@ -20,10 +20,9 @@ import (
 	"stok-service/internal/repository"
 	"stok-service/internal/service"
 
-	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
-	"github.com/robfig/cron/v3"
 	"github.com/joho/godotenv"
+	"github.com/robfig/cron/v3"
 	"github.com/spf13/viper"
 )
 
@@ -53,8 +52,6 @@ func main() {
 	scheduler.AddFunc("59 23 * * *", func() { config.GenerateStokBesok(log) })
 	go scheduler.Start()
 
-	go grpcserver.StartGRPCServerStok()
-
 	var (
 		produkClient service.ProdukClient
 		gudangClient service.GudangClient
@@ -78,19 +75,14 @@ func main() {
 	stokSvc := service.NewStokService(stokRepo, config.DB, produkClient, gudangClient)
 	mutasiSvc := service.NewMutasiService(stokRepo, config.DB, gudangClient, produkClient)
 
+	go grpcserver.StartGRPCServerStok(stokSvc)
+
 	stokHandler := handler.NewStokHandler(stokSvc, log)
 	mutasiHandler := handler.NewMutasiHandler(mutasiSvc, log)
 
 	gin.SetMode(cfg.GinMode)
 	router := gin.New()
 	router.Use(gin.Recovery())
-	router.Use(cors.New(cors.Config{
-		AllowOrigins:     []string{cfg.Origin},
-		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"},
-		AllowHeaders:     []string{"Origin", "Content-Type", "Content-Length", "Accept-Encoding", "X-CSRF-Token", "Authorization", "Accept", "Cache-Control", "X-Requested-With"},
-		ExposeHeaders:    []string{"Content-Length"},
-		AllowCredentials: true,
-	}))
 
 	router.GET("/health", func(c *gin.Context) {
 		dbStatus := "ok"

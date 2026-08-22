@@ -2,15 +2,17 @@ package handler
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"path/filepath"
+	gudangproto "produk-service/gudang-service/proto"
 	"produk-service/internal/config"
 	"produk-service/internal/dto"
 	"produk-service/internal/service"
 	"produk-service/pkg/response"
 	stokproto "produk-service/stok-service/proto"
-	gudangproto "produk-service/gudang-service/proto"
 	"strconv"
 	"time"
 
@@ -131,40 +133,97 @@ func (h *ProdukHandler) DeleteFotoProduk(c *gin.Context) {
 }
 
 func (h *ProdukHandler) GetProdukPenjualan(c *gin.Context) {
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "10"))
+	if page < 1 {
+		page = 1
+	}
+	if limit < 1 {
+		limit = 10
+	}
 	tanggal := time.Now().Format("2006-01-02")
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
 
-	stokResp, err := config.StokGRPCClient.GetStokPenjualan(ctx, &stokproto.StokPenjualanRequest{Tanggal: tanggal})
-	if err != nil {
-		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data stok", err.Error())
-		return
+	type stokItem struct {
+		ProdukID      string `json:"produk_id"`
+		GudangID      string `json:"gudang_id"`
+		StokAkhirBaik int32  `json:"stok_akhir_baik"`
+		JmlPenjualan  int32  `json:"jml_penjualan"`
 	}
-	gudangResp, err := config.GudangGRPCClient.GetAllGudang(context.Background(), &gudangproto.Empty{})
-	if err != nil {
-		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data gudang", err.Error())
-		return
+	type gudangItem struct {
+		ID   string `json:"id"`
+		Nama string `json:"nama"`
 	}
+
+	var stokList []stokItem
+	var gudangList []gudangItem
+
+	if config.CommProtocol == "http" {
+		if config.HTTPStokURL != "" {
+			httpCli := &http.Client{Timeout: 5 * time.Second}
+			if resp, err := httpCli.Get(fmt.Sprintf("%s/internal/stok/penjualan?tanggal=%s", config.HTTPStokURL, tanggal)); err == nil {
+				defer resp.Body.Close()
+				var result struct {
+					Data struct {
+						StokPenjualan []stokItem `json:"stok_penjualan"`
+					} `json:"data"`
+				}
+				json.NewDecoder(resp.Body).Decode(&result)
+				stokList = result.Data.StokPenjualan
+			}
+		}
+		if config.HTTPGudangURL != "" {
+			httpCli := &http.Client{Timeout: 5 * time.Second}
+			if resp, err := httpCli.Get(fmt.Sprintf("%s/internal/gudang/all", config.HTTPGudangURL)); err == nil {
+				defer resp.Body.Close()
+				var result struct {
+					Data struct {
+						Gudangs []gudangItem `json:"gudangs"`
+					} `json:"data"`
+				}
+				json.NewDecoder(resp.Body).Decode(&result)
+				gudangList = result.Data.Gudangs
+			}
+		}
+	} else {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if config.StokGRPCClient != nil {
+			if stokResp, err := config.StokGRPCClient.GetStokPenjualan(ctx, &stokproto.StokPenjualanRequest{Tanggal: tanggal}); err == nil {
+				for _, s := range stokResp.StokPenjualan {
+					stokList = append(stokList, stokItem{ProdukID: s.ProdukId, GudangID: s.GudangId, StokAkhirBaik: s.StokAkhirBaik, JmlPenjualan: s.JmlPenjualan})
+				}
+			}
+		}
+		if config.GudangGRPCClient != nil {
+			if gudangResp, err := config.GudangGRPCClient.GetAllGudang(context.Background(), &gudangproto.Empty{}); err == nil {
+				for _, g := range gudangResp.Gudangs {
+					gudangList = append(gudangList, gudangItem{ID: g.Id, Nama: g.Nama})
+				}
+			}
+		}
+	}
+
 	produkList, _, err := h.svc.GetAll(100, 0, "", "")
 	if err != nil {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data produk", err.Error())
 		return
 	}
 	type ProdukGudangStok struct {
-		ID            string  `json:"id"`
-		Nama          string  `json:"nama"`
-		GudangID      string  `json:"gudang_id"`
-		NamaGudang    string  `json:"nama_gudang"`
-		StokAkhirBaik int32   `json:"stok_akhir_baik"`
-		JmlPenjualan  int32   `json:"jml_penjualan"`
-		Harga         float64 `json:"harga"`
+		ID            string                   `json:"id"`
+		Nama          string                   `json:"nama"`
+		GudangID      string                   `json:"gudang_id"`
+		NamaGudang    string                   `json:"nama_gudang"`
+		StokAkhirBaik int32                    `json:"stok_akhir_baik"`
+		JmlPenjualan  int32                    `json:"jml_penjualan"`
+		Harga         float64                  `json:"harga"`
+		FotoProduk    []dto.ProdukFotoResponse `json:"foto_produk"`
 	}
 	var hasil []ProdukGudangStok
 	for _, p := range produkList {
-		for _, g := range gudangResp.Gudangs {
-			item := ProdukGudangStok{ID: p.ID.String(), Nama: p.Nama, GudangID: g.Id, NamaGudang: g.Nama, Harga: p.Harga}
-			for _, stok := range stokResp.StokPenjualan {
-				if stok.ProdukId == p.ID.String() && stok.GudangId == g.Id {
+		for _, g := range gudangList {
+			item := ProdukGudangStok{ID: p.ID.String(), Nama: p.Nama, GudangID: g.ID, NamaGudang: g.Nama, Harga: p.Harga, FotoProduk: dto.FromProdukFotoList(p.FotoProduk)}
+			for _, stok := range stokList {
+				if stok.ProdukID == p.ID.String() && stok.GudangID == g.ID {
 					item.StokAkhirBaik = stok.StokAkhirBaik
 					item.JmlPenjualan = stok.JmlPenjualan
 					break
@@ -173,7 +232,16 @@ func (h *ProdukHandler) GetProdukPenjualan(c *gin.Context) {
 			hasil = append(hasil, item)
 		}
 	}
-	response.Success(c, http.StatusOK, "Berhasil!", hasil)
+	total := len(hasil)
+	offset := (page - 1) * limit
+	if offset > total {
+		offset = total
+	}
+	end := offset + limit
+	if end > total {
+		end = total
+	}
+	response.SuccessPagination(c, http.StatusOK, "Berhasil!", hasil[offset:end], limit, offset, total)
 }
 
 func (h *ProdukHandler) GetAllFotoProduk(c *gin.Context) {
@@ -274,26 +342,64 @@ func (h *ProdukHandler) GetDetailProdukGudangPenjualan(c *gin.Context) {
 	}
 
 	tanggal := time.Now().Format("2006-01-02")
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
 
-	stokResp, err := config.StokGRPCClient.GetStokMasukHarian(ctx, &stokproto.StokQueryRequest{
-		GudangId: gudangID, ProdukId: produkID, Tanggal: tanggal,
-	})
 	var stokData interface{}
-	if err == nil {
-		stokData = gin.H{
-			"stok_akhir_baik": stokResp.GetStokAkhirBaik(),
-			"total_stok_akhir": stokResp.GetTotalStokAkhir(),
-		}
-	}
-
-	gudangResp, err := config.GudangGRPCClient.GetGudangByID(context.Background(), &gudangproto.GudangRequestByID{GudangId: gudangID})
 	var gudangData interface{}
-	if err == nil {
-		gudangData = gin.H{
-			"id": gudangResp.GetId(), "nama": gudangResp.GetNama(),
-			"alamat": gudangResp.GetAlamat(), "aktif": gudangResp.GetAktif(),
+
+	if config.CommProtocol == "http" {
+		httpCli := &http.Client{Timeout: 5 * time.Second}
+		if config.HTTPStokURL != "" {
+			url := fmt.Sprintf("%s/internal/stok/masuk-harian?gudang_id=%s&produk_id=%s&tanggal=%s", config.HTTPStokURL, gudangID, produkID, tanggal)
+			if resp, err := httpCli.Get(url); err == nil {
+				defer resp.Body.Close()
+				if resp.StatusCode == http.StatusOK {
+					var result struct {
+						Data struct {
+							StokAkhirBaik  int32 `json:"stok_akhir_baik"`
+							TotalStokAkhir int32 `json:"total_stok_akhir"`
+						} `json:"data"`
+					}
+					if json.NewDecoder(resp.Body).Decode(&result) == nil {
+						stokData = gin.H{"stok_akhir_baik": result.Data.StokAkhirBaik, "total_stok_akhir": result.Data.TotalStokAkhir}
+					}
+				} else {
+					io.Copy(io.Discard, resp.Body)
+				}
+			}
+		}
+		if config.HTTPGudangURL != "" {
+			url := fmt.Sprintf("%s/internal/gudang/by-id/%s", config.HTTPGudangURL, gudangID)
+			if resp, err := httpCli.Get(url); err == nil {
+				defer resp.Body.Close()
+				if resp.StatusCode == http.StatusOK {
+					var result struct {
+						Data struct {
+							ID     string `json:"id"`
+							Nama   string `json:"nama"`
+							Alamat string `json:"alamat"`
+							Aktif  bool   `json:"aktif"`
+						} `json:"data"`
+					}
+					if json.NewDecoder(resp.Body).Decode(&result) == nil {
+						gudangData = gin.H{"id": result.Data.ID, "nama": result.Data.Nama, "alamat": result.Data.Alamat, "aktif": result.Data.Aktif}
+					}
+				} else {
+					io.Copy(io.Discard, resp.Body)
+				}
+			}
+		}
+	} else {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if config.StokGRPCClient != nil {
+			if stokResp, err := config.StokGRPCClient.GetStokMasukHarian(ctx, &stokproto.StokQueryRequest{GudangId: gudangID, ProdukId: produkID, Tanggal: tanggal}); err == nil {
+				stokData = gin.H{"stok_akhir_baik": stokResp.GetStokAkhirBaik(), "total_stok_akhir": stokResp.GetTotalStokAkhir()}
+			}
+		}
+		if config.GudangGRPCClient != nil {
+			if gudangResp, err := config.GudangGRPCClient.GetGudangByID(context.Background(), &gudangproto.GudangRequestByID{GudangId: gudangID}); err == nil {
+				gudangData = gin.H{"id": gudangResp.GetId(), "nama": gudangResp.GetNama(), "alamat": gudangResp.GetAlamat(), "aktif": gudangResp.GetAktif()}
+			}
 		}
 	}
 

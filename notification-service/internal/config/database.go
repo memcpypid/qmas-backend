@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"time"
 
+	"notification-service/internal/entity"
+
 	"go.uber.org/zap"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
@@ -24,6 +26,7 @@ func NewDB(cfg *Config, log *zap.Logger) *gorm.DB {
 	sqlDB.SetMaxIdleConns(10)
 	sqlDB.SetConnMaxLifetime(time.Hour)
 	db.Exec(`CREATE EXTENSION IF NOT EXISTS "uuid-ossp";`)
-	log.Info("Database terhubung", zap.String("dbname", cfg.DBName))
+	db.AutoMigrate(&entity.PushSubscription{}, &entity.PushNotificationLog{})
+	log.Info("Database terhubung dan migrasi selesai", zap.String("dbname", cfg.DBName))
 	return db
 }

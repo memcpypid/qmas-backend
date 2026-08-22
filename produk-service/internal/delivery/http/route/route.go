@@ -11,6 +11,11 @@ import (
 func SetupRoutes(router *gin.Engine, produkHandler *handler.ProdukHandler, hargaHandler *handler.HargaHandler) {
 	router.Static("/uploads", "./uploads")
 
+	// Public routes (no auth) — dipakai landing page publik
+	public := router.Group("/api")
+	public.Use(gzip.Gzip(gzip.BestCompression))
+	public.GET("/produk/foto", produkHandler.GetAllFotoProduk)
+
 	api := router.Group("/api")
 	api.Use(gzip.Gzip(gzip.BestCompression))
 	api.Use(middleware.AuthMiddleware)
@@ -20,7 +25,6 @@ func SetupRoutes(router *gin.Engine, produkHandler *handler.ProdukHandler, harga
 	api.GET("/produk/kemasan", produkHandler.GetAllKemasanProduk)
 	api.GET("/produk/satuan", produkHandler.GetAllSatuanProduk)
 	api.GET("/produk/kategori", produkHandler.GetAllKategoriProduk)
-	api.GET("/produk/foto", produkHandler.GetAllFotoProduk)
 	api.GET("/produk/detail-gudang", produkHandler.GetDetailProdukGudangPenjualan)
 	api.GET("/produk/filter/gudang", produkHandler.GetFilterGudang)
 	api.GET("/produk/filter/provinsi", produkHandler.GetFilterProvinsi)
@@ -43,7 +47,7 @@ func SetupRoutes(router *gin.Engine, produkHandler *handler.ProdukHandler, harga
 	// HargaKategori
 	api.GET("/harga-kategori", hargaHandler.GetAllHargaKategori)
 	api.GET("/harga-kategori/:id", hargaHandler.GetHargaKategoriByID)
-	api.GET("/harga-kategori/:kategori_id/:produk_id", hargaHandler.GetHargaByKategoriAndProduk)
+	api.GET("/harga-kategori/:id/:produk_id", hargaHandler.GetHargaByKategoriAndProduk)
 	api.POST("/harga-kategori", hargaHandler.CreateHargaKategori)
 	api.PUT("/harga-kategori/:id", hargaHandler.UpdateHargaKategori)
 	api.DELETE("/harga-kategori/:id", hargaHandler.DeleteHargaKategori)

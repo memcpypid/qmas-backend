@@ -71,6 +71,15 @@ func (r *ecommerceRepository) FindDataUserByUserID(userID string) (*entity.DataU
 	return &data, err
 }
 
+func (r *ecommerceRepository) FindUsersByDataUserIDs(dataUserIDs []string) ([]entity.UserEcommerce, error) {
+	var list []entity.UserEcommerce
+	err := r.db.Preload("DataUser").
+		Joins("JOIN data_user_ecommerces ON data_user_ecommerces.user_id = user_ecommerces.id").
+		Where("data_user_ecommerces.id IN ?", dataUserIDs).
+		Find(&list).Error
+	return list, err
+}
+
 func (r *ecommerceRepository) UpdateDataUser(data *entity.DataUserEcommerce) error {
 	return r.db.Save(data).Error
 }
