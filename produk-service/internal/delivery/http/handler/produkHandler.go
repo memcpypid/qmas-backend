@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"path/filepath"
 	"produk-service/internal/config"
+	"produk-service/internal/dto"
 	"produk-service/internal/service"
 	"produk-service/pkg/response"
 	stokproto "produk-service/stok-service/proto"
@@ -34,7 +35,7 @@ func (h *ProdukHandler) GetAllProduk(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
 		return
 	}
-	response.SuccessPagination(c, http.StatusOK, "Berhasil!", list, limit, offset, int(total))
+	response.SuccessPagination(c, http.StatusOK, "Berhasil!", dto.FromProdukList(list), limit, offset, int(total))
 }
 
 func (h *ProdukHandler) GetProdukByID(c *gin.Context) {
@@ -43,7 +44,7 @@ func (h *ProdukHandler) GetProdukByID(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, "Produk tidak ditemukan!", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil!", p)
+	response.Success(c, http.StatusOK, "Berhasil!", dto.FromProduk(p))
 }
 
 func (h *ProdukHandler) CreateProduk(c *gin.Context) {
@@ -76,7 +77,7 @@ func (h *ProdukHandler) CreateProduk(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal menyimpan produk", err.Error())
 		return
 	}
-	response.Success(c, http.StatusCreated, "Berhasil!", p)
+	response.Success(c, http.StatusCreated, "Berhasil!", dto.FromProduk(p))
 }
 
 func (h *ProdukHandler) UpdateProduk(c *gin.Context) {
@@ -110,7 +111,7 @@ func (h *ProdukHandler) UpdateProduk(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal update", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil!", p)
+	response.Success(c, http.StatusOK, "Berhasil!", dto.FromProduk(p))
 }
 
 func (h *ProdukHandler) DeleteProduk(c *gin.Context) {
@@ -181,7 +182,7 @@ func (h *ProdukHandler) GetAllFotoProduk(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data foto", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil!", list)
+	response.Success(c, http.StatusOK, "Berhasil!", dto.FromProdukFotoList(list))
 }
 
 func (h *ProdukHandler) GetAllKemasanProduk(c *gin.Context) {
@@ -297,7 +298,7 @@ func (h *ProdukHandler) GetDetailProdukGudangPenjualan(c *gin.Context) {
 	}
 
 	response.Success(c, http.StatusOK, "Berhasil!", gin.H{
-		"produk": p,
+		"produk": dto.FromProduk(p),
 		"gudang": gudangData,
 		"stok":   stokData,
 	})

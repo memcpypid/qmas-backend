@@ -2,6 +2,7 @@ package handler
 
 import (
 	"errors"
+	"gudang-service/internal/dto"
 	"gudang-service/internal/service"
 	"gudang-service/pkg/response"
 	"net/http"
@@ -30,7 +31,7 @@ func (h *GudangHandler) GetAllGudang(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
 		return
 	}
-	response.SuccessPagination(c, http.StatusOK, "Berhasil ambil data Gudang!", list, limit, offset, int(total))
+	response.SuccessPagination(c, http.StatusOK, "Berhasil ambil data Gudang!", dto.FromGudangList(list), limit, offset, int(total))
 }
 
 func (h *GudangHandler) GetGudangByID(c *gin.Context) {
@@ -39,7 +40,7 @@ func (h *GudangHandler) GetGudangByID(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, "Gudang tidak ditemukan!", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil!", g)
+	response.Success(c, http.StatusOK, "Berhasil!", dto.FromGudang(g))
 }
 
 func (h *GudangHandler) GetGudangByUserID(c *gin.Context) {
@@ -49,7 +50,7 @@ func (h *GudangHandler) GetGudangByUserID(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, "Gudang tidak ditemukan!", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil!", g)
+	response.Success(c, http.StatusOK, "Berhasil!", dto.FromGudang(g))
 }
 
 func (h *GudangHandler) GetGudangMutasi(c *gin.Context) {
@@ -59,7 +60,7 @@ func (h *GudangHandler) GetGudangMutasi(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil!", list)
+	response.Success(c, http.StatusOK, "Berhasil!", dto.FromGudangList(list))
 }
 
 func (h *GudangHandler) GetAllGudangPabrik(c *gin.Context) {
@@ -68,7 +69,7 @@ func (h *GudangHandler) GetAllGudangPabrik(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil!", list)
+	response.Success(c, http.StatusOK, "Berhasil!", dto.FromGudangList(list))
 }
 
 func (h *GudangHandler) GetAllGudangMarketing(c *gin.Context) {
@@ -77,7 +78,7 @@ func (h *GudangHandler) GetAllGudangMarketing(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil!", list)
+	response.Success(c, http.StatusOK, "Berhasil!", dto.FromGudangList(list))
 }
 
 func (h *GudangHandler) GetPabrikReturn(c *gin.Context) {
@@ -87,7 +88,7 @@ func (h *GudangHandler) GetPabrikReturn(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil!", list)
+	response.Success(c, http.StatusOK, "Berhasil!", dto.FromGudangList(list))
 }
 
 func (h *GudangHandler) CreateGudang(c *gin.Context) {
@@ -111,7 +112,7 @@ func (h *GudangHandler) CreateGudang(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal menyimpan", err.Error())
 		return
 	}
-	response.Success(c, http.StatusCreated, "Gudang berhasil dibuat!", g)
+	response.Success(c, http.StatusCreated, "Gudang berhasil dibuat!", dto.FromGudang(g))
 }
 
 func (h *GudangHandler) UpdateGudang(c *gin.Context) {
@@ -136,7 +137,7 @@ func (h *GudangHandler) UpdateGudang(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal update", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil update!", g)
+	response.Success(c, http.StatusOK, "Berhasil update!", dto.FromGudang(g))
 }
 
 func (h *GudangHandler) DeleteGudang(c *gin.Context) {

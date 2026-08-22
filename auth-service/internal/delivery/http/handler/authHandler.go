@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"auth-service/internal/dto"
 	"auth-service/internal/service"
 	"auth-service/internal/utils"
 	"auth-service/pkg/response"
@@ -97,7 +98,7 @@ func (h *AuthHandler) RegisterAdmin(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, err.Error(), "")
 		return
 	}
-	response.Success(c, http.StatusCreated, "User berhasil dibuat!", user)
+	response.Success(c, http.StatusCreated, "User berhasil dibuat!", dto.FromUserAdmin(user))
 }
 
 func (h *AuthHandler) GetAllUserAdmin(c *gin.Context) {
@@ -109,7 +110,7 @@ func (h *AuthHandler) GetAllUserAdmin(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
 		return
 	}
-	response.SuccessPagination(c, http.StatusOK, "Berhasil!", users, limit, offset, int(total))
+	response.SuccessPagination(c, http.StatusOK, "Berhasil!", dto.FromUserAdminList(users), limit, offset, int(total))
 }
 
 func (h *AuthHandler) GetUserAuthAdmin(c *gin.Context) {
@@ -119,7 +120,7 @@ func (h *AuthHandler) GetUserAuthAdmin(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, "User tidak ditemukan", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil!", user)
+	response.Success(c, http.StatusOK, "Berhasil!", dto.FromUserAdmin(user))
 }
 
 func (h *AuthHandler) UpdateAdminGudang(c *gin.Context) {
@@ -154,7 +155,7 @@ func (h *AuthHandler) UpdateAdminGudang(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, err.Error(), "")
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil update!", user)
+	response.Success(c, http.StatusOK, "Berhasil update!", dto.FromUserAdmin(user))
 }
 
 func (h *AuthHandler) UpdateUserAuth(c *gin.Context) {
@@ -184,7 +185,7 @@ func (h *AuthHandler) UpdateUserAuth(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, err.Error(), "")
 		return
 	}
-	response.Success(c, http.StatusOK, "Data berhasil diperbarui!", user)
+	response.Success(c, http.StatusOK, "Data berhasil diperbarui!", dto.FromUserAdmin(user))
 }
 
 func (h *AuthHandler) DeleteUser(c *gin.Context) {

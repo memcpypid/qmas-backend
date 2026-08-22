@@ -8,24 +8,24 @@ import (
 )
 
 type Keranjang struct {
-	ID       uuid.UUID       `gorm:"type:uuid;default:uuid_generate_v4();primaryKey" json:"id"`
-	UserID   uuid.UUID       `gorm:"type:uuid;not null;uniqueIndex:idx_keranjang_user_gudang" json:"user_id"`
-	GudangID uuid.UUID       `gorm:"type:uuid;not null;uniqueIndex:idx_keranjang_user_gudang" json:"gudang_id"`
-	Items    []KeranjangItem `gorm:"foreignKey:KeranjangID" json:"items"`
+	ID       uuid.UUID       `gorm:"type:uuid;default:uuid_generate_v4();primaryKey"`
+	UserID   uuid.UUID       `gorm:"type:uuid;not null;uniqueIndex:idx_keranjang_user_gudang"`
+	GudangID uuid.UUID       `gorm:"type:uuid;not null;uniqueIndex:idx_keranjang_user_gudang"`
+	Items    []KeranjangItem `gorm:"foreignKey:KeranjangID"`
 
-	CreatedAt time.Time      `json:"created_at"`
-	UpdatedAt time.Time      `json:"updated_at"`
-	DeletedAt gorm.DeletedAt `gorm:"index" json:"-"`
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	DeletedAt gorm.DeletedAt `gorm:"index"`
 }
 
 type KeranjangItem struct {
-	ID          uuid.UUID `gorm:"type:uuid;default:uuid_generate_v4();primaryKey" json:"id"`
-	KeranjangID uuid.UUID `gorm:"type:uuid;not null;uniqueIndex:idx_keranjang_produk" json:"keranjang_id"`
-	ProdukID    uuid.UUID `gorm:"type:uuid;not null;uniqueIndex:idx_keranjang_produk" json:"produk_id"`
-	Quantity    int       `gorm:"not null;default:1" json:"quantity"`
-	Harga       float64   `gorm:"not null" json:"harga"`
-	Subtotal    float64   `gorm:"not null" json:"subtotal"`
+	ID          uuid.UUID `gorm:"type:uuid;default:uuid_generate_v4();primaryKey"`
+	KeranjangID uuid.UUID `gorm:"type:uuid;not null;uniqueIndex:idx_keranjang_produk"`
+	ProdukID    uuid.UUID `gorm:"type:uuid;not null;uniqueIndex:idx_keranjang_produk"`
+	Quantity    int       `gorm:"not null;default:1"`
+	Harga       float64   `gorm:"not null"`
+	Subtotal    float64   `gorm:"not null"`
 
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }

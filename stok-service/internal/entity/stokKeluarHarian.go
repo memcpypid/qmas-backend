@@ -8,22 +8,22 @@ import (
 )
 
 type StokKeluarHarian struct {
-	ID       uuid.UUID `gorm:"type:uuid;default:uuid_generate_v4();primaryKey" json:"id"`
-	Tanggal  time.Time `gorm:"not null;index" json:"tanggal"`
-	GudangID uuid.UUID `gorm:"type:uuid;not null;index" json:"gudang_id"`
-	ProdukID uuid.UUID `gorm:"type:uuid;not null;index" json:"produk_id"`
+	ID       uuid.UUID `gorm:"type:uuid;default:uuid_generate_v4();primaryKey"`
+	Tanggal  time.Time `gorm:"not null;index"`
+	GudangID uuid.UUID `gorm:"type:uuid;not null;index"`
+	ProdukID uuid.UUID `gorm:"type:uuid;not null;index"`
 
-	JmlPenjualan    int `gorm:"default:0" json:"jml_penjualan"`
-	JmlMutasiKeluar int `gorm:"default:0" json:"jml_mutasi"`
+	JmlPenjualan    int `gorm:"default:0"`
+	JmlMutasiKeluar int `gorm:"default:0"`
 
-	CSR           int `gorm:"default:0" json:"csr"`
-	Promo         int `gorm:"default:0" json:"promo"`
-	Rusak         int `gorm:"default:0" json:"rusak"`
-	ReturKePabrik int `gorm:"default:0" json:"retur_ke_pabrik"`
+	CSR           int `gorm:"default:0"`
+	Promo         int `gorm:"default:0"`
+	Rusak         int `gorm:"default:0"`
+	ReturKePabrik int `gorm:"default:0"`
 
-	LogsKeluar []LogStokKeluar `gorm:"foreignKey:StokKeluarHarianID;references:ID;constraint:OnDelete:CASCADE" json:"logs_keluar"`
+	LogsKeluar []LogStokKeluar `gorm:"foreignKey:StokKeluarHarianID;references:ID;constraint:OnDelete:CASCADE"`
 
-	CreatedAt time.Time      `json:"created_at"`
-	UpdatedAt time.Time      `json:"updated_at"`
-	DeletedAt gorm.DeletedAt `gorm:"index" json:"-"`
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	DeletedAt gorm.DeletedAt `gorm:"index"`
 }

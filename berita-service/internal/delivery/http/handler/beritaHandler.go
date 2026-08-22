@@ -3,6 +3,7 @@ package handler
 import (
 	authproto "berita-service/auth-service/proto"
 	"berita-service/internal/config"
+	"berita-service/internal/dto"
 	"berita-service/internal/service"
 	"berita-service/pkg/response"
 	"context"
@@ -22,27 +23,6 @@ type BeritaHandler struct {
 
 func NewBeritaHandler(svc service.BeritaService, logger *zap.Logger) *BeritaHandler {
 	return &BeritaHandler{svc: svc, logger: logger}
-}
-
-type beritaResponse struct {
-	ID            interface{}          `json:"id"`
-	Judul         string               `json:"judul"`
-	Slug          string               `json:"slug"`
-	Deskripsi1    string               `json:"deskripsi1"`
-	Deskripsi2    string               `json:"deskripsi2,omitempty"`
-	Deskripsi3    string               `json:"deskripsi3,omitempty"`
-	KontenLengkap string               `json:"konten_lengkap,omitempty"`
-	Publish       bool                 `json:"publish"`
-	Status        string               `json:"status"`
-	TanggalTerbit time.Time            `json:"tanggal_terbit"`
-	Kategori      string               `json:"kategori"`
-	WilayahID     string               `json:"wilayah_id"`
-	DaerahID      string               `json:"daerah_id"`
-	Penulis       string               `json:"penulis"`
-	Media         interface{}          `json:"media,omitempty"`
-	ViewCount     int64                `json:"view_count"`
-	CreatedAt     time.Time            `json:"created_at"`
-	UpdatedAt     time.Time            `json:"updated_at"`
 }
 
 func (h *BeritaHandler) GetAllBerita(c *gin.Context) {
@@ -67,21 +47,14 @@ func (h *BeritaHandler) GetAllBerita(c *gin.Context) {
 		return
 	}
 
-	var hasil []beritaResponse
+	var hasil []dto.BeritaWithPenulisResponse
 	for _, b := range list {
 		u := userDataResp.Users[b.PenulisID]
 		var penulis string
 		if u != nil {
 			penulis = u.NamaDepan + " " + u.NamaBelakang
 		}
-		hasil = append(hasil, beritaResponse{
-			ID: b.ID, Judul: b.Judul, Slug: b.Slug, Deskripsi1: b.Deskripsi1,
-			Deskripsi2: b.Deskripsi2, Deskripsi3: b.Deskripsi3, KontenLengkap: b.KontenLengkap,
-			Publish: b.Publish, Status: b.Status, TanggalTerbit: b.TanggalTerbit,
-			Kategori: b.Kategori, WilayahID: b.WilayahID, DaerahID: b.DaerahID,
-			Penulis: penulis, Media: b.Media, ViewCount: b.ViewCount,
-			CreatedAt: b.CreatedAt, UpdatedAt: b.UpdatedAt,
-		})
+		hasil = append(hasil, dto.FromBeritaWithPenulis(&b, penulis))
 	}
 	response.Success(c, http.StatusOK, "Data Artikel Berhasil Diambil!", hasil)
 }
@@ -98,7 +71,7 @@ func (h *BeritaHandler) GetAllBeritaQuery(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Data Artikel Berhasil Diambil!", list)
+	response.Success(c, http.StatusOK, "Data Artikel Berhasil Diambil!", dto.FromBeritaList(list))
 }
 
 func (h *BeritaHandler) GetBeritaByID(c *gin.Context) {
@@ -107,7 +80,7 @@ func (h *BeritaHandler) GetBeritaByID(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, "Data tidak ditemukan", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Data Artikel Berhasil Diambil!", b)
+	response.Success(c, http.StatusOK, "Data Artikel Berhasil Diambil!", dto.FromBerita(b))
 }
 
 func (h *BeritaHandler) GetDetailBeritaBySlug(c *gin.Context) {
@@ -117,7 +90,7 @@ func (h *BeritaHandler) GetDetailBeritaBySlug(c *gin.Context) {
 		return
 	}
 	response.Success(c, http.StatusOK, "Data Artikel Berhasil Diambil!", gin.H{
-		"berita": b, "berita_terkait": related,
+		"berita": dto.FromBerita(b), "berita_terkait": dto.FromBeritaList(*related),
 	})
 }
 
@@ -170,7 +143,7 @@ func (h *BeritaHandler) CreateBerita(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal menyimpan berita", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berita berhasil ditambahkan", b)
+	response.Success(c, http.StatusOK, "Berita berhasil ditambahkan", dto.FromBerita(b))
 }
 
 func (h *BeritaHandler) UpdateBerita(c *gin.Context) {

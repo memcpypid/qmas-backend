@@ -2,6 +2,7 @@ package handler
 
 import (
 	"net/http"
+	"order-service/internal/dto"
 	"order-service/internal/service"
 	"order-service/pkg/response"
 	"time"
@@ -27,7 +28,7 @@ func (h *PembayaranHandler) GetPembayaranByOrder(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, "Pembayaran tidak ditemukan", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil!", p)
+	response.Success(c, http.StatusOK, "Berhasil!", dto.FromPembayaran(p))
 }
 
 func (h *PembayaranHandler) CreatePembayaran(c *gin.Context) {
@@ -56,7 +57,7 @@ func (h *PembayaranHandler) CreatePembayaran(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal membuat pembayaran", err.Error())
 		return
 	}
-	response.Success(c, http.StatusCreated, "Pembayaran berhasil dibuat!", p)
+	response.Success(c, http.StatusCreated, "Pembayaran berhasil dibuat!", dto.FromPembayaran(p))
 }
 
 func (h *PembayaranHandler) BayarCicilan(c *gin.Context) {
@@ -104,7 +105,7 @@ func (h *PembayaranHandler) GetAllMetode(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil metode", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil!", list)
+	response.Success(c, http.StatusOK, "Berhasil!", dto.FromMetodePembayaranList(list))
 }
 
 func (h *PembayaranHandler) CreateMetode(c *gin.Context) {
@@ -122,7 +123,7 @@ func (h *PembayaranHandler) CreateMetode(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal membuat metode", err.Error())
 		return
 	}
-	response.Success(c, http.StatusCreated, "Metode berhasil dibuat!", m)
+	response.Success(c, http.StatusCreated, "Metode berhasil dibuat!", dto.FromMetodePembayaran(m))
 }
 
 func (h *PembayaranHandler) UpdateMetode(c *gin.Context) {
@@ -168,7 +169,7 @@ func (h *PembayaranHandler) CreateDetailMetode(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal menambah detail", err.Error())
 		return
 	}
-	response.Success(c, http.StatusCreated, "Detail metode berhasil ditambahkan!", d)
+	response.Success(c, http.StatusCreated, "Detail metode berhasil ditambahkan!", dto.FromDetailMetodePembayaran(d))
 }
 
 func (h *PembayaranHandler) DeleteDetailMetode(c *gin.Context) {
@@ -185,7 +186,7 @@ func (h *PembayaranHandler) GetMetodePembayaranByID(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, "Metode pembayaran tidak ditemukan", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil!", m)
+	response.Success(c, http.StatusOK, "Berhasil!", dto.FromMetodePembayaran(m))
 }
 
 func (h *PembayaranHandler) GetMetodePembayaranAktif(c *gin.Context) {
@@ -194,7 +195,7 @@ func (h *PembayaranHandler) GetMetodePembayaranAktif(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil metode aktif", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil!", list)
+	response.Success(c, http.StatusOK, "Berhasil!", dto.FromMetodePembayaranList(list))
 }
 
 func (h *PembayaranHandler) ListDetailMetodePembayaran(c *gin.Context) {
@@ -203,7 +204,7 @@ func (h *PembayaranHandler) ListDetailMetodePembayaran(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil detail metode", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil!", list)
+	response.Success(c, http.StatusOK, "Berhasil!", dto.FromDetailMetodePembayaranList(list))
 }
 
 func (h *PembayaranHandler) UpdateDetailMetodePembayaran(c *gin.Context) {

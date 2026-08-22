@@ -2,6 +2,7 @@ package handler
 
 import (
 	"net/http"
+	"order-service/internal/dto"
 	"order-service/internal/service"
 	"order-service/pkg/response"
 	"strconv"
@@ -27,7 +28,7 @@ func (h *SuratJalanHandler) GetAllSuratJalan(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
 		return
 	}
-	response.SuccessPagination(c, http.StatusOK, "Berhasil!", list, limit, offset, int(total))
+	response.SuccessPagination(c, http.StatusOK, "Berhasil!", dto.FromSuratJalanList(list), limit, offset, int(total))
 }
 
 func (h *SuratJalanHandler) GetSuratJalanByID(c *gin.Context) {
@@ -36,7 +37,7 @@ func (h *SuratJalanHandler) GetSuratJalanByID(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, "Surat jalan tidak ditemukan", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil!", sj)
+	response.Success(c, http.StatusOK, "Berhasil!", dto.FromSuratJalan(sj))
 }
 
 func (h *SuratJalanHandler) GetSuratJalanByPO(c *gin.Context) {
@@ -45,7 +46,7 @@ func (h *SuratJalanHandler) GetSuratJalanByPO(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil!", list)
+	response.Success(c, http.StatusOK, "Berhasil!", dto.FromSuratJalanList(list))
 }
 
 func (h *SuratJalanHandler) CreateSuratJalan(c *gin.Context) {
@@ -92,7 +93,7 @@ func (h *SuratJalanHandler) CreateSuratJalan(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal membuat surat jalan", err.Error())
 		return
 	}
-	response.Success(c, http.StatusCreated, "Surat jalan berhasil dibuat!", sj)
+	response.Success(c, http.StatusCreated, "Surat jalan berhasil dibuat!", dto.FromSuratJalan(sj))
 }
 
 func (h *SuratJalanHandler) UpdateSuratJalan(c *gin.Context) {
@@ -139,7 +140,7 @@ func (h *SuratJalanHandler) UpdateSuratJalan(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal update surat jalan", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Surat jalan berhasil diperbarui!", sj)
+	response.Success(c, http.StatusOK, "Surat jalan berhasil diperbarui!", dto.FromSuratJalan(sj))
 }
 
 func (h *SuratJalanHandler) DeleteSuratJalan(c *gin.Context) {
@@ -157,5 +158,5 @@ func (h *SuratJalanHandler) GetListSuratJalan(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil daftar surat jalan", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil!", list)
+	response.Success(c, http.StatusOK, "Berhasil!", dto.FromSuratJalanList(list))
 }

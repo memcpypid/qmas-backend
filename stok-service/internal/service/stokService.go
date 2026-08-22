@@ -364,8 +364,8 @@ func (u *stokService) GetStokProdukGudangTerbaru(userID string) ([]dto.StokGudan
 
 		results = append(results, dto.StokGudangResult{
 			Produk:     produkMap[pid],
-			StokMasuk:  []entity.StokMasukHarian{masuk},
-			StokKeluar: []entity.StokKeluarHarian{keluar},
+			StokMasuk:  []dto.StokMasukHarianResponse{dto.FromStokMasukHarian(&masuk)},
+			StokKeluar: []dto.StokKeluarHarianResponse{dto.FromStokKeluarHarian(&keluar)},
 		})
 	}
 	return results, nil
@@ -398,10 +398,10 @@ func (u *stokService) GetStokMasuk(userID string, tanggal time.Time) ([]dto.Stok
 	}
 
 	var results []dto.StokGudangResult
-	for _, s := range masukList {
+	for i := range masukList {
 		results = append(results, dto.StokGudangResult{
-			Produk:    produkMap[s.ProdukID.String()],
-			StokMasuk: []entity.StokMasukHarian{s},
+			Produk:    produkMap[masukList[i].ProdukID.String()],
+			StokMasuk: []dto.StokMasukHarianResponse{dto.FromStokMasukHarian(&masukList[i])},
 		})
 	}
 	return results, nil
@@ -434,10 +434,10 @@ func (u *stokService) GetStokKeluar(userID string, tanggal time.Time) ([]dto.Sto
 	}
 
 	var results []dto.StokGudangResult
-	for _, s := range keluarList {
+	for i := range keluarList {
 		results = append(results, dto.StokGudangResult{
-			Produk:     produkMap[s.ProdukID.String()],
-			StokKeluar: []entity.StokKeluarHarian{s},
+			Produk:     produkMap[keluarList[i].ProdukID.String()],
+			StokKeluar: []dto.StokKeluarHarianResponse{dto.FromStokKeluarHarian(&keluarList[i])},
 		})
 	}
 	return results, nil
@@ -463,19 +463,19 @@ func (u *stokService) buildStokResult(masukList []entity.StokMasukHarian, keluar
 	}
 
 	resultMap := map[string]*dto.StokGudangResult{}
-	for _, s := range masukList {
-		pid := s.ProdukID.String()
+	for i := range masukList {
+		pid := masukList[i].ProdukID.String()
 		if resultMap[pid] == nil {
 			resultMap[pid] = &dto.StokGudangResult{Produk: produkMap[pid]}
 		}
-		resultMap[pid].StokMasuk = append(resultMap[pid].StokMasuk, s)
+		resultMap[pid].StokMasuk = append(resultMap[pid].StokMasuk, dto.FromStokMasukHarian(&masukList[i]))
 	}
-	for _, s := range keluarList {
-		pid := s.ProdukID.String()
+	for i := range keluarList {
+		pid := keluarList[i].ProdukID.String()
 		if resultMap[pid] == nil {
 			resultMap[pid] = &dto.StokGudangResult{Produk: produkMap[pid]}
 		}
-		resultMap[pid].StokKeluar = append(resultMap[pid].StokKeluar, s)
+		resultMap[pid].StokKeluar = append(resultMap[pid].StokKeluar, dto.FromStokKeluarHarian(&keluarList[i]))
 	}
 
 	var results []dto.StokGudangResult

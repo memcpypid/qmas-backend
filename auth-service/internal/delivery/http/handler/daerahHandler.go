@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"auth-service/internal/dto"
 	"auth-service/internal/entity"
 	"auth-service/internal/service"
 	"auth-service/pkg/response"
@@ -25,7 +26,7 @@ func (h *DaerahHandler) GetAllDaerah(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil!", list)
+	response.Success(c, http.StatusOK, "Berhasil!", dto.FromDaerahList(list))
 }
 
 func (h *DaerahHandler) GetDaerahByID(c *gin.Context) {
@@ -34,7 +35,7 @@ func (h *DaerahHandler) GetDaerahByID(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, "Tidak ditemukan", err.Error())
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"data": d})
+	c.JSON(http.StatusOK, gin.H{"data": dto.FromDaerah(d)})
 }
 
 func (h *DaerahHandler) GetDaerahByWilayah(c *gin.Context) {
@@ -43,7 +44,7 @@ func (h *DaerahHandler) GetDaerahByWilayah(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil!", list)
+	response.Success(c, http.StatusOK, "Berhasil!", dto.FromDaerahList(list))
 }
 
 func (h *DaerahHandler) CreateDaerah(c *gin.Context) {
@@ -66,7 +67,7 @@ func (h *DaerahHandler) CreateDaerah(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"data": d})
+	c.JSON(http.StatusOK, gin.H{"data": dto.FromDaerah(d)})
 }
 
 func (h *DaerahHandler) UpdateDaerah(c *gin.Context) {
@@ -75,12 +76,18 @@ func (h *DaerahHandler) UpdateDaerah(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Tidak ditemukan"})
 		return
 	}
-	if err := c.ShouldBindJSON(d); err != nil {
+	var input struct {
+		NamaDaerah string `json:"nama_daerah"`
+		KodeDaerah string `json:"kode_daerah"`
+	}
+	if err := c.ShouldBindJSON(&input); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+	d.NamaDaerah = input.NamaDaerah
+	d.KodeDaerah = input.KodeDaerah
 	h.repo.UpdateDaerah(d)
-	c.JSON(http.StatusOK, gin.H{"data": d})
+	c.JSON(http.StatusOK, gin.H{"data": dto.FromDaerah(d)})
 }
 
 func (h *DaerahHandler) DeleteDaerah(c *gin.Context) {
@@ -106,7 +113,7 @@ func (h *WilayahHandler) GetAllWilayah(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil!", list)
+	response.Success(c, http.StatusOK, "Berhasil!", dto.FromWilayahList(list))
 }
 
 func (h *WilayahHandler) GetWilayahByID(c *gin.Context) {
@@ -115,17 +122,21 @@ func (h *WilayahHandler) GetWilayahByID(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Tidak ditemukan"})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"data": w})
+	c.JSON(http.StatusOK, gin.H{"data": dto.FromWilayah(w)})
 }
 
 func (h *WilayahHandler) CreateWilayah(c *gin.Context) {
-	var w entity.Wilayah
-	if err := c.ShouldBindJSON(&w); err != nil {
+	var input struct {
+		NamaWilayah string `json:"nama_wilayah"`
+		KodeWilayah string `json:"kode_wilayah"`
+	}
+	if err := c.ShouldBindJSON(&input); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+	w := entity.Wilayah{NamaWilayah: input.NamaWilayah, KodeWilayah: input.KodeWilayah}
 	h.repo.CreateWilayah(&w)
-	c.JSON(http.StatusOK, gin.H{"data": w})
+	c.JSON(http.StatusOK, gin.H{"data": dto.FromWilayah(&w)})
 }
 
 func (h *WilayahHandler) UpdateWilayah(c *gin.Context) {
@@ -134,9 +145,18 @@ func (h *WilayahHandler) UpdateWilayah(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Tidak ditemukan"})
 		return
 	}
-	c.ShouldBindJSON(w)
+	var input struct {
+		NamaWilayah string `json:"nama_wilayah"`
+		KodeWilayah string `json:"kode_wilayah"`
+	}
+	if err := c.ShouldBindJSON(&input); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	w.NamaWilayah = input.NamaWilayah
+	w.KodeWilayah = input.KodeWilayah
 	h.repo.UpdateWilayah(w)
-	c.JSON(http.StatusOK, gin.H{"data": w})
+	c.JSON(http.StatusOK, gin.H{"data": dto.FromWilayah(w)})
 }
 
 func (h *WilayahHandler) DeleteWilayah(c *gin.Context) {

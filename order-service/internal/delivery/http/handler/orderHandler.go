@@ -3,6 +3,7 @@ package handler
 import (
 	"fmt"
 	"net/http"
+	"order-service/internal/dto"
 	"order-service/internal/service"
 	"order-service/pkg/response"
 	"strconv"
@@ -32,7 +33,7 @@ func (h *OrderHandler) GetAllOrder(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
 		return
 	}
-	response.SuccessPagination(c, http.StatusOK, "Berhasil!", list, limit, offset, int(total))
+	response.SuccessPagination(c, http.StatusOK, "Berhasil!", dto.FromOrderList(list), limit, offset, int(total))
 }
 
 func (h *OrderHandler) GetOrderByID(c *gin.Context) {
@@ -41,7 +42,7 @@ func (h *OrderHandler) GetOrderByID(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, "Order tidak ditemukan", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil!", o)
+	response.Success(c, http.StatusOK, "Berhasil!", dto.FromOrder(o))
 }
 
 func (h *OrderHandler) CreateOrder(c *gin.Context) {
@@ -86,7 +87,7 @@ func (h *OrderHandler) CreateOrder(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal membuat order", err.Error())
 		return
 	}
-	response.Success(c, http.StatusCreated, "Order berhasil dibuat!", order)
+	response.Success(c, http.StatusCreated, "Order berhasil dibuat!", dto.FromOrder(order))
 }
 
 func (h *OrderHandler) UpdateStatusOrder(c *gin.Context) {
@@ -122,7 +123,7 @@ func (h *OrderHandler) GetOrdersByUser(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data order", err.Error())
 		return
 	}
-	response.SuccessPagination(c, http.StatusOK, "Berhasil!", list, limit, offset, int(total))
+	response.SuccessPagination(c, http.StatusOK, "Berhasil!", dto.FromOrderList(list), limit, offset, int(total))
 }
 
 func (h *OrderHandler) GetOrdersByGudangAdmin(c *gin.Context) {
@@ -134,7 +135,7 @@ func (h *OrderHandler) GetOrdersByGudangAdmin(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data order", err.Error())
 		return
 	}
-	response.SuccessPagination(c, http.StatusOK, "Berhasil!", list, limit, offset, int(total))
+	response.SuccessPagination(c, http.StatusOK, "Berhasil!", dto.FromOrderList(list), limit, offset, int(total))
 }
 
 func (h *OrderHandler) CountOrdersByUser(c *gin.Context) {
@@ -199,7 +200,7 @@ func (h *OrderHandler) GetAlamatByUser(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil alamat", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil!", list)
+	response.Success(c, http.StatusOK, "Berhasil!", dto.FromAlamatUserList(list))
 }
 
 func (h *OrderHandler) CreateAlamat(c *gin.Context) {
@@ -237,7 +238,7 @@ func (h *OrderHandler) CreateAlamat(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal membuat alamat", err.Error())
 		return
 	}
-	response.Success(c, http.StatusCreated, "Alamat berhasil ditambahkan!", a)
+	response.Success(c, http.StatusCreated, "Alamat berhasil ditambahkan!", dto.FromAlamatUser(a))
 }
 
 func (h *OrderHandler) UpdateAlamat(c *gin.Context) {

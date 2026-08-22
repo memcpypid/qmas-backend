@@ -1,7 +1,6 @@
 package dto
 
 import (
-	"stok-service/internal/entity"
 	"time"
 
 	"github.com/google/uuid"
@@ -80,13 +79,13 @@ type CreateMutasiInput struct {
 // --- Output ---
 
 type StokGudangResult struct {
-	Produk     *ProdukInfo
-	StokMasuk  []entity.StokMasukHarian
-	StokKeluar []entity.StokKeluarHarian
+	Produk     *ProdukInfo                `json:"produk,omitempty"`
+	StokMasuk  []StokMasukHarianResponse  `json:"stok_masuk"`
+	StokKeluar []StokKeluarHarianResponse `json:"stok_keluar"`
 }
 
 type MutasiListResult struct {
-	Produk      *ProdukInfo
-	Mutasi      entity.MutasiStok
-	GudangLawan *GudangInfo
+	Produk      *ProdukInfo         `json:"produk,omitempty"`
+	Mutasi      MutasiStokResponse  `json:"mutasi"`
+	GudangLawan *GudangInfo         `json:"gudang_lawan,omitempty"`
 }

@@ -325,7 +325,7 @@ func (u *mutasiService) GetMutasiGudangMasuk(userID string, tanggal time.Time) (
 		}
 		results = append(results, dto.MutasiListResult{
 			Produk:      produk,
-			Mutasi:      m,
+			Mutasi:      dto.FromMutasiStok(&m),
 			GudangLawan: gudangAsal,
 		})
 	}
@@ -437,7 +437,7 @@ func (u *mutasiService) GetMutasiGudangKeluar(userID string, tanggal time.Time) 
 		}
 		results = append(results, dto.MutasiListResult{
 			Produk:      produk,
-			Mutasi:      m,
+			Mutasi:      dto.FromMutasiStok(&m),
 			GudangLawan: gudangTujuan,
 		})
 	}

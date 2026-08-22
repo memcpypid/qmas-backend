@@ -8,32 +8,32 @@ import (
 )
 
 type UserAdmin struct {
-	ID         uuid.UUID      `gorm:"type:uuid;default:uuid_generate_v4();primaryKey" json:"id"`
-	Email      string         `gorm:"unique" json:"email"`
-	Password   string         `json:"-"`
-	Role       string         `json:"role"`
-	Verified   bool           `json:"verified"`
-	IsAdmin    bool           `json:"is_admin"`
-	LastLogin  *time.Time     `json:"last_login,omitempty"`
-	LastLogout *time.Time     `json:"last_logout,omitempty"`
-	CreatedAt  time.Time      `json:"created_at"`
-	UpdatedAt  time.Time      `json:"updated_at"`
-	DeletedAt  gorm.DeletedAt `gorm:"index" json:"-"`
-	DataUser   DataUserAdmin  `gorm:"foreignKey:UserID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE" json:"data_user"`
+	ID         uuid.UUID `gorm:"type:uuid;default:uuid_generate_v4();primaryKey"`
+	Email      string    `gorm:"unique"`
+	Password   string
+	Role       string
+	Verified   bool
+	IsAdmin    bool
+	LastLogin  *time.Time
+	LastLogout *time.Time
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+	DeletedAt  gorm.DeletedAt `gorm:"index"`
+	DataUser   DataUserAdmin  `gorm:"foreignKey:UserID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE"`
 }
 
 type DataUserAdmin struct {
-	ID           uuid.UUID      `gorm:"type:uuid;default:uuid_generate_v4();primaryKey" json:"user_data_id"`
-	UserID       uuid.UUID      `gorm:"type:uuid;not null;unique" json:"userId"`
-	NamaDepan    string         `json:"nama_depan"`
-	NamaBelakang string         `json:"nama_belakang"`
-	NoWA         string         `json:"no_wa"`
-	Alamat       string         `json:"alamat"`
-	Daerah       Daerah         `gorm:"foreignKey:DaerahID" json:"daerah"`
-	Wilayah      Wilayah        `gorm:"foreignKey:WilayahID" json:"wilayah"`
-	DaerahID     uuid.UUID      `gorm:"type:bigint;not null" json:"daerah_id"`
-	WilayahID    uuid.UUID      `gorm:"type:bigint;not null" json:"wilayah_id"`
-	CreatedAt    time.Time      `json:"created_at"`
-	UpdatedAt    time.Time      `json:"updated_at"`
-	DeletedAt    gorm.DeletedAt `gorm:"index" json:"-"`
+	ID           uuid.UUID `gorm:"type:uuid;default:uuid_generate_v4();primaryKey"`
+	UserID       uuid.UUID `gorm:"type:uuid;not null;unique"`
+	NamaDepan    string
+	NamaBelakang string
+	NoWA         string
+	Alamat       string
+	Daerah       Daerah    `gorm:"foreignKey:DaerahID"`
+	Wilayah      Wilayah   `gorm:"foreignKey:WilayahID"`
+	DaerahID     uuid.UUID `gorm:"type:bigint;not null"`
+	WilayahID    uuid.UUID `gorm:"type:bigint;not null"`
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+	DeletedAt    gorm.DeletedAt `gorm:"index"`
 }

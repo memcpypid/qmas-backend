@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"cart-service/internal/dto"
 	"cart-service/internal/service"
 	"cart-service/pkg/response"
 	"net/http"
@@ -27,7 +28,7 @@ func (h *KeranjangHandler) GetKeranjang(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, "Keranjang tidak ditemukan", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil!", k)
+	response.Success(c, http.StatusOK, "Berhasil!", dto.FromKeranjang(k))
 }
 
 func (h *KeranjangHandler) AddItem(c *gin.Context) {

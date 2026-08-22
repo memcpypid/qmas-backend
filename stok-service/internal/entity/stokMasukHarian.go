@@ -8,22 +8,22 @@ import (
 )
 
 type StokMasukHarian struct {
-	ID       uuid.UUID `gorm:"type:uuid;default:uuid_generate_v4();primaryKey" json:"id"`
-	Tanggal  time.Time `gorm:"not null;index" json:"tanggal"`
-	GudangID uuid.UUID `gorm:"type:uuid;not null;index" json:"gudang_id"`
-	ProdukID uuid.UUID `gorm:"type:uuid;not null;index" json:"produk_id"`
+	ID       uuid.UUID `gorm:"type:uuid;default:uuid_generate_v4();primaryKey"`
+	Tanggal  time.Time `gorm:"not null;index"`
+	GudangID uuid.UUID `gorm:"type:uuid;not null;index"`
+	ProdukID uuid.UUID `gorm:"type:uuid;not null;index"`
 
-	JmlDariPabrik int `gorm:"default:0" json:"jml_dari_pabrik"`
-	JmlDariMutasi int `gorm:"default:0" json:"jml_dari_mutasi"`
-	ReturKonsumen int `gorm:"default:0" json:"retur_konsumen"`
+	JmlDariPabrik int `gorm:"default:0"`
+	JmlDariMutasi int `gorm:"default:0"`
+	ReturKonsumen int `gorm:"default:0"`
 
-	StokAkhirBaik  int `gorm:"default:0" json:"stok_akhir_baik"`
-	StokAkhirRusak int `gorm:"default:0" json:"stok_akhir_rusak"`
-	TotalStokAkhir int `gorm:"default:0" json:"total_stok_akhir"`
+	StokAkhirBaik  int `gorm:"default:0"`
+	StokAkhirRusak int `gorm:"default:0"`
+	TotalStokAkhir int `gorm:"default:0"`
 
-	LogsMasuk []LogStokMasuk `gorm:"foreignKey:StokMasukHarianID;references:ID;constraint:OnDelete:CASCADE" json:"logs_masuk"`
+	LogsMasuk []LogStokMasuk `gorm:"foreignKey:StokMasukHarianID;references:ID;constraint:OnDelete:CASCADE"`
 
-	CreatedAt time.Time      `json:"created_at"`
-	UpdatedAt time.Time      `json:"updated_at"`
-	DeletedAt gorm.DeletedAt `gorm:"index" json:"-"`
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	DeletedAt gorm.DeletedAt `gorm:"index"`
 }

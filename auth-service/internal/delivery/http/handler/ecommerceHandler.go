@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"auth-service/internal/dto"
 	"auth-service/internal/service"
 	"auth-service/pkg/response"
 	"net/http"
@@ -103,7 +104,7 @@ func (h *EcommerceHandler) Register(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Registrasi gagal", err.Error())
 		return
 	}
-	response.Success(c, http.StatusCreated, "Registrasi berhasil!", user)
+	response.Success(c, http.StatusCreated, "Registrasi berhasil!", dto.FromUserEcommerce(user))
 }
 
 func (h *EcommerceHandler) GetAllUserEcommerce(c *gin.Context) {
@@ -114,7 +115,7 @@ func (h *EcommerceHandler) GetAllUserEcommerce(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
 		return
 	}
-	response.SuccessPagination(c, http.StatusOK, "Berhasil!", list, limit, offset, int(total))
+	response.SuccessPagination(c, http.StatusOK, "Berhasil!", dto.FromUserEcommerceList(list), limit, offset, int(total))
 }
 
 func (h *EcommerceHandler) GetUserEcommerceByID(c *gin.Context) {
@@ -123,7 +124,7 @@ func (h *EcommerceHandler) GetUserEcommerceByID(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, "User tidak ditemukan", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil!", user)
+	response.Success(c, http.StatusOK, "Berhasil!", dto.FromUserEcommerce(user))
 }
 
 func (h *EcommerceHandler) UpdateUserEcommerce(c *gin.Context) {
@@ -157,7 +158,7 @@ func (h *EcommerceHandler) UpdateUserEcommerce(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal update", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil!", user)
+	response.Success(c, http.StatusOK, "Berhasil!", dto.FromUserEcommerce(user))
 }
 
 func (h *EcommerceHandler) DeleteUserEcommerce(c *gin.Context) {
@@ -176,7 +177,7 @@ func (h *EcommerceHandler) GetCurrentUserEcommerce(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, "User tidak ditemukan", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil!", user)
+	response.Success(c, http.StatusOK, "Berhasil!", dto.FromUserEcommerce(user))
 }
 
 func (h *EcommerceHandler) VerifikasiAkunEcommerce(c *gin.Context) {
@@ -201,7 +202,7 @@ func (h *EcommerceHandler) GetUserAuthEcommerce(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, err.Error(), err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil!", user)
+	response.Success(c, http.StatusOK, "Berhasil!", dto.FromUserEcommerce(user))
 }
 
 func (h *EcommerceHandler) DeleteBatchUserEcommerce(c *gin.Context) {

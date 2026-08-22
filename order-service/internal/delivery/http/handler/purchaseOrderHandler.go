@@ -2,6 +2,7 @@ package handler
 
 import (
 	"net/http"
+	"order-service/internal/dto"
 	"order-service/internal/service"
 	"order-service/pkg/response"
 	"strconv"
@@ -27,7 +28,7 @@ func (h *PurchaseOrderHandler) GetAllPO(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
 		return
 	}
-	response.SuccessPagination(c, http.StatusOK, "Berhasil!", list, limit, offset, int(total))
+	response.SuccessPagination(c, http.StatusOK, "Berhasil!", dto.FromPurchaseOrderList(list), limit, offset, int(total))
 }
 
 func (h *PurchaseOrderHandler) GetPOByID(c *gin.Context) {
@@ -36,7 +37,7 @@ func (h *PurchaseOrderHandler) GetPOByID(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, "PO tidak ditemukan", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil!", po)
+	response.Success(c, http.StatusOK, "Berhasil!", dto.FromPurchaseOrder(po))
 }
 
 func (h *PurchaseOrderHandler) CreatePO(c *gin.Context) {
@@ -80,7 +81,7 @@ func (h *PurchaseOrderHandler) CreatePO(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal membuat PO", err.Error())
 		return
 	}
-	response.Success(c, http.StatusCreated, "PO berhasil dibuat!", po)
+	response.Success(c, http.StatusCreated, "PO berhasil dibuat!", dto.FromPurchaseOrder(po))
 }
 
 func (h *PurchaseOrderHandler) UpdatePO(c *gin.Context) {
@@ -122,7 +123,7 @@ func (h *PurchaseOrderHandler) UpdatePO(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal update PO", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "PO berhasil diperbarui!", po)
+	response.Success(c, http.StatusOK, "PO berhasil diperbarui!", dto.FromPurchaseOrder(po))
 }
 
 func (h *PurchaseOrderHandler) UpdateStatusPO(c *gin.Context) {
@@ -170,7 +171,7 @@ func (h *PurchaseOrderHandler) ListPOByUser(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil daftar PO", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Berhasil!", list)
+	response.Success(c, http.StatusOK, "Berhasil!", dto.FromPurchaseOrderList(list))
 }
 
 func (h *PurchaseOrderHandler) ProsesPO(c *gin.Context) {
@@ -204,7 +205,7 @@ func (h *PurchaseOrderHandler) ProsesPO(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, "Gagal proses PO", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "PO berhasil diproses!", po)
+	response.Success(c, http.StatusOK, "PO berhasil diproses!", dto.FromPurchaseOrder(po))
 }
 
 func (h *PurchaseOrderHandler) TolakPO(c *gin.Context) {
@@ -214,7 +215,7 @@ func (h *PurchaseOrderHandler) TolakPO(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal menolak PO", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "PO berhasil ditolak!", po)
+	response.Success(c, http.StatusOK, "PO berhasil ditolak!", dto.FromPurchaseOrder(po))
 }
 
 func (h *PurchaseOrderHandler) KirimPO(c *gin.Context) {
@@ -224,7 +225,7 @@ func (h *PurchaseOrderHandler) KirimPO(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengirim PO", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "PO berhasil dikirim!", po)
+	response.Success(c, http.StatusOK, "PO berhasil dikirim!", dto.FromPurchaseOrder(po))
 }
 
 func (h *PurchaseOrderHandler) TerimaPO(c *gin.Context) {
@@ -234,7 +235,7 @@ func (h *PurchaseOrderHandler) TerimaPO(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, "Gagal menerima PO", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "PO berhasil diterima! Stok telah diperbarui.", po)
+	response.Success(c, http.StatusOK, "PO berhasil diterima! Stok telah diperbarui.", dto.FromPurchaseOrder(po))
 }
 
 func (h *PurchaseOrderHandler) UpdateHargaItemPO(c *gin.Context) {
@@ -299,5 +300,5 @@ func (h *PurchaseOrderHandler) UpdateItemsPO(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal update item PO", err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Item PO berhasil diupdate!", po)
+	response.Success(c, http.StatusOK, "Item PO berhasil diupdate!", dto.FromPurchaseOrder(po))
 }

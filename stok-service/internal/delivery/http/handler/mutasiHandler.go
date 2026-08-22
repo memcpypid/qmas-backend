@@ -43,7 +43,7 @@ func (h *MutasiHandler) CreateMutasiStok(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, err.Error(), err.Error())
 		return
 	}
-	response.Success(c, http.StatusCreated, "Mutasi stok berhasil dibuat", result)
+	response.Success(c, http.StatusCreated, "Mutasi stok berhasil dibuat", dto.FromMutasiStok(result))
 }
 
 func (h *MutasiHandler) TerimaMutasiStok(c *gin.Context) {
@@ -55,7 +55,7 @@ func (h *MutasiHandler) TerimaMutasiStok(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, err.Error(), err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Mutasi berhasil diverifikasi", result)
+	response.Success(c, http.StatusOK, "Mutasi berhasil diverifikasi", dto.FromMutasiStok(result))
 }
 
 func (h *MutasiHandler) TolakMutasiStok(c *gin.Context) {
@@ -67,7 +67,7 @@ func (h *MutasiHandler) TolakMutasiStok(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, err.Error(), err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Mutasi berhasil ditolak", result)
+	response.Success(c, http.StatusOK, "Mutasi berhasil ditolak", dto.FromMutasiStok(result))
 }
 
 func (h *MutasiHandler) ProsesMutasiStok(c *gin.Context) {
@@ -78,7 +78,7 @@ func (h *MutasiHandler) ProsesMutasiStok(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, err.Error(), err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Mutasi berhasil diproses", result)
+	response.Success(c, http.StatusOK, "Mutasi berhasil diproses", dto.FromMutasiStok(result))
 }
 
 func (h *MutasiHandler) KirimMutasiStok(c *gin.Context) {
@@ -89,7 +89,7 @@ func (h *MutasiHandler) KirimMutasiStok(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, err.Error(), err.Error())
 		return
 	}
-	response.Success(c, http.StatusOK, "Mutasi berhasil dikirim", result)
+	response.Success(c, http.StatusOK, "Mutasi berhasil dikirim", dto.FromMutasiStok(result))
 }
 
 func (h *MutasiHandler) GetMutasiGudangMasuk(c *gin.Context) {

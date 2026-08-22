@@ -44,7 +44,7 @@ func (h *StokHandler) CreateStokMasuk(c *gin.Context) {
 		return
 	}
 
-	response.Success(c, http.StatusCreated, "Stok masuk dicatat", result)
+	response.Success(c, http.StatusCreated, "Stok masuk dicatat", dto.FromStokMasukHarian(result))
 }
 
 func (h *StokHandler) CreateStokKeluar(c *gin.Context) {
@@ -69,7 +69,7 @@ func (h *StokHandler) CreateStokKeluar(c *gin.Context) {
 		return
 	}
 
-	response.Success(c, http.StatusCreated, "Stok keluar dicatat", result)
+	response.Success(c, http.StatusCreated, "Stok keluar dicatat", dto.FromStokKeluarHarian(result))
 }
 
 func (h *StokHandler) GetStokGudang(c *gin.Context) {

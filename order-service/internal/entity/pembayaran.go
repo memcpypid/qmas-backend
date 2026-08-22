@@ -8,56 +8,56 @@ import (
 )
 
 type MetodePembayaran struct {
-	ID       uuid.UUID                `gorm:"type:uuid;default:uuid_generate_v4();primaryKey" json:"id"`
-	Nama     string                   `gorm:"type:varchar(100);not null" json:"nama"`
-	Tipe     string                   `gorm:"type:varchar(50);not null" json:"tipe"`
-	IsActive bool                     `gorm:"default:true" json:"is_active"`
-	Details  []DetailMetodePembayaran `gorm:"foreignKey:MetodeID" json:"details"`
+	ID       uuid.UUID                `gorm:"type:uuid;default:uuid_generate_v4();primaryKey"`
+	Nama     string                   `gorm:"type:varchar(100);not null"`
+	Tipe     string                   `gorm:"type:varchar(50);not null"`
+	IsActive bool                     `gorm:"default:true"`
+	Details  []DetailMetodePembayaran `gorm:"foreignKey:MetodeID"`
 
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 type DetailMetodePembayaran struct {
-	ID        uuid.UUID `gorm:"type:uuid;default:uuid_generate_v4();primaryKey" json:"id"`
-	MetodeID  uuid.UUID `gorm:"type:uuid;not null" json:"metode_id"`
-	Label     string    `gorm:"type:varchar(100)" json:"label"`
-	Value     string    `gorm:"type:text" json:"value"`
-	IsPrimary bool      `gorm:"default:false" json:"is_primary"`
-	Url       string    `gorm:"type:text" json:"url"`
+	ID        uuid.UUID `gorm:"type:uuid;default:uuid_generate_v4();primaryKey"`
+	MetodeID  uuid.UUID `gorm:"type:uuid;not null"`
+	Label     string    `gorm:"type:varchar(100)"`
+	Value     string    `gorm:"type:text"`
+	IsPrimary bool      `gorm:"default:false"`
+	Url       string    `gorm:"type:text"`
 
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 type Pembayaran struct {
-	ID      uuid.UUID `gorm:"type:uuid;default:uuid_generate_v4();primaryKey" json:"id"`
-	OrderID uuid.UUID `gorm:"type:uuid;not null;unique" json:"order_id"`
+	ID      uuid.UUID `gorm:"type:uuid;default:uuid_generate_v4();primaryKey"`
+	OrderID uuid.UUID `gorm:"type:uuid;not null;unique"`
 
-	NomorInvoice     string     `gorm:"not null" json:"nomor_invoice"`
-	Tipe             string     `gorm:"not null" json:"tipe"`
-	Status           string     `gorm:"type:varchar(50);not null;default:'PENDING'" json:"status"`
-	TotalPembayaran  float64    `gorm:"not null" json:"total_bayar"`
-	JumlahPembayaran float64    `gorm:"not null" json:"jumlah_bayar"`
-	JatuhTempo       *time.Time `json:"jatuh_tempo,omitempty"`
+	NomorInvoice     string  `gorm:"not null"`
+	Tipe             string  `gorm:"not null"`
+	Status           string  `gorm:"type:varchar(50);not null;default:'PENDING'"`
+	TotalPembayaran  float64 `gorm:"not null"`
+	JumlahPembayaran float64 `gorm:"not null"`
+	JatuhTempo       *time.Time
 
-	DetailBayar []DetailPembayaran `gorm:"foreignKey:PembayaranID" json:"detail_bayar"`
+	DetailBayar []DetailPembayaran `gorm:"foreignKey:PembayaranID"`
 
-	CreatedAt time.Time      `json:"created_at"`
-	UpdatedAt time.Time      `json:"updated_at"`
-	DeletedAt gorm.DeletedAt `gorm:"index" json:"-"`
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	DeletedAt gorm.DeletedAt `gorm:"index"`
 }
 
 type DetailPembayaran struct {
-	ID           uuid.UUID `gorm:"type:uuid;default:uuid_generate_v4();primaryKey" json:"id"`
-	PembayaranID uuid.UUID `gorm:"type:uuid;not null" json:"pembayaran_id"`
-	Status       string    `gorm:"not null;default:'PENDING'" json:"status"`
-	JumlahBayar  float64   `gorm:"not null" json:"jumlah_bayar"`
-	DetailMetodeID uuid.UUID `gorm:"type:uuid;not null" json:"detail_metode_pembayaran_id"`
-	BuktiBayar   string    `json:"bukti_bayar,omitempty"`
-	TanggalBayar time.Time `gorm:"not null" json:"tanggal_bayar"`
+	ID             uuid.UUID `gorm:"type:uuid;default:uuid_generate_v4();primaryKey"`
+	PembayaranID   uuid.UUID `gorm:"type:uuid;not null"`
+	Status         string    `gorm:"not null;default:'PENDING'"`
+	JumlahBayar    float64   `gorm:"not null"`
+	DetailMetodeID uuid.UUID `gorm:"type:uuid;not null"`
+	BuktiBayar     string
+	TanggalBayar   time.Time `gorm:"not null"`
 
-	CreatedAt time.Time      `json:"created_at"`
-	UpdatedAt time.Time      `json:"updated_at"`
-	DeletedAt gorm.DeletedAt `gorm:"index" json:"-"`
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	DeletedAt gorm.DeletedAt `gorm:"index"`
 }
