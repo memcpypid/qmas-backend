@@ -14,7 +14,6 @@ type Config struct {
 	DBSSLMode        string
 	RedisAddr        string
 	RedisPassword    string
-	AESKey           string
 	CookieNameAccess string
 	GRPCPort         string
 	GRPCGudang       string
@@ -37,7 +36,6 @@ func NewConfig() *Config {
 		DBSSLMode:        viper.GetString("DB_SSL_MODE"),
 		RedisAddr:        viper.GetString("REDIS_ADDR"),
 		RedisPassword:    viper.GetString("REDIS_PASSWORD"),
-		AESKey:           viper.GetString("AES_KEY"),
 		CookieNameAccess: viper.GetString("COOKIE_NAME_ACCESS"),
 		GRPCPort:         viper.GetString("GRPC_PORT"),
 		GRPCGudang:       viper.GetString("GRPC_GUDANG"),

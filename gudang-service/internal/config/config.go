@@ -12,7 +12,6 @@ type Config struct {
 	DBPassword       string
 	DBName           string
 	DBSSLMode        string
-	AESKey           string
 	CookieNameAccess string
 	GRPCPort         string
 }
@@ -28,7 +27,6 @@ func NewConfig() *Config {
 		DBPassword:       viper.GetString("DB_PASSWORD"),
 		DBName:           viper.GetString("DB_NAME"),
 		DBSSLMode:        viper.GetString("DB_SSL_MODE"),
-		AESKey:           viper.GetString("AES_KEY"),
 		CookieNameAccess: viper.GetString("COOKIE_NAME_ACCESS"),
 		GRPCPort:         viper.GetString("GRPC_PORT"),
 	}

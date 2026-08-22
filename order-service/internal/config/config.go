@@ -15,7 +15,6 @@ type Config struct {
 	RedisAddr        string
 	RedisPassword    string
 	RedisDB          int
-	AESKey           string
 	CookieNameAccess string
 	GRPCProduk       string
 	GRPCGudang       string
@@ -36,7 +35,6 @@ func NewConfig() *Config {
 		RedisAddr:        viper.GetString("REDIS_ADDR"),
 		RedisPassword:    viper.GetString("REDIS_PASSWORD"),
 		RedisDB:          viper.GetInt("REDIS_DB"),
-		AESKey:           viper.GetString("AES_KEY"),
 		CookieNameAccess: viper.GetString("COOKIE_NAME_ACCESS"),
 		GRPCProduk:       viper.GetString("GRPC_PRODUK"),
 		GRPCGudang:       viper.GetString("GRPC_GUDANG"),

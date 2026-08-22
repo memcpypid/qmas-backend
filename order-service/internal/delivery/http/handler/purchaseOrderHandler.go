@@ -3,7 +3,6 @@ package handler
 import (
 	"net/http"
 	"order-service/internal/service"
-	"order-service/internal/utils"
 	"order-service/pkg/response"
 	"strconv"
 
@@ -28,8 +27,7 @@ func (h *PurchaseOrderHandler) GetAllPO(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
 		return
 	}
-	enc, _ := utils.EncryptAESJSON(list)
-	response.SuccessPagination(c, http.StatusOK, "Berhasil!", enc, limit, offset, int(total))
+	response.SuccessPagination(c, http.StatusOK, "Berhasil!", list, limit, offset, int(total))
 }
 
 func (h *PurchaseOrderHandler) GetPOByID(c *gin.Context) {
@@ -38,8 +36,7 @@ func (h *PurchaseOrderHandler) GetPOByID(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, "PO tidak ditemukan", err.Error())
 		return
 	}
-	enc, _ := utils.EncryptAESJSON(po)
-	response.Success(c, http.StatusOK, "Berhasil!", enc)
+	response.Success(c, http.StatusOK, "Berhasil!", po)
 }
 
 func (h *PurchaseOrderHandler) CreatePO(c *gin.Context) {
@@ -83,8 +80,7 @@ func (h *PurchaseOrderHandler) CreatePO(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal membuat PO", err.Error())
 		return
 	}
-	enc, _ := utils.EncryptAESJSON(po)
-	response.Success(c, http.StatusCreated, "PO berhasil dibuat!", enc)
+	response.Success(c, http.StatusCreated, "PO berhasil dibuat!", po)
 }
 
 func (h *PurchaseOrderHandler) UpdatePO(c *gin.Context) {
@@ -126,8 +122,7 @@ func (h *PurchaseOrderHandler) UpdatePO(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal update PO", err.Error())
 		return
 	}
-	enc, _ := utils.EncryptAESJSON(po)
-	response.Success(c, http.StatusOK, "PO berhasil diperbarui!", enc)
+	response.Success(c, http.StatusOK, "PO berhasil diperbarui!", po)
 }
 
 func (h *PurchaseOrderHandler) UpdateStatusPO(c *gin.Context) {
@@ -175,8 +170,7 @@ func (h *PurchaseOrderHandler) ListPOByUser(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil daftar PO", err.Error())
 		return
 	}
-	enc, _ := utils.EncryptAESJSON(list)
-	response.Success(c, http.StatusOK, "Berhasil!", enc)
+	response.Success(c, http.StatusOK, "Berhasil!", list)
 }
 
 func (h *PurchaseOrderHandler) ProsesPO(c *gin.Context) {
@@ -210,8 +204,7 @@ func (h *PurchaseOrderHandler) ProsesPO(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, "Gagal proses PO", err.Error())
 		return
 	}
-	enc, _ := utils.EncryptAESJSON(po)
-	response.Success(c, http.StatusOK, "PO berhasil diproses!", enc)
+	response.Success(c, http.StatusOK, "PO berhasil diproses!", po)
 }
 
 func (h *PurchaseOrderHandler) TolakPO(c *gin.Context) {
@@ -221,8 +214,7 @@ func (h *PurchaseOrderHandler) TolakPO(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal menolak PO", err.Error())
 		return
 	}
-	enc, _ := utils.EncryptAESJSON(po)
-	response.Success(c, http.StatusOK, "PO berhasil ditolak!", enc)
+	response.Success(c, http.StatusOK, "PO berhasil ditolak!", po)
 }
 
 func (h *PurchaseOrderHandler) KirimPO(c *gin.Context) {
@@ -232,8 +224,7 @@ func (h *PurchaseOrderHandler) KirimPO(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengirim PO", err.Error())
 		return
 	}
-	enc, _ := utils.EncryptAESJSON(po)
-	response.Success(c, http.StatusOK, "PO berhasil dikirim!", enc)
+	response.Success(c, http.StatusOK, "PO berhasil dikirim!", po)
 }
 
 func (h *PurchaseOrderHandler) TerimaPO(c *gin.Context) {
@@ -243,8 +234,7 @@ func (h *PurchaseOrderHandler) TerimaPO(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, "Gagal menerima PO", err.Error())
 		return
 	}
-	enc, _ := utils.EncryptAESJSON(po)
-	response.Success(c, http.StatusOK, "PO berhasil diterima! Stok telah diperbarui.", enc)
+	response.Success(c, http.StatusOK, "PO berhasil diterima! Stok telah diperbarui.", po)
 }
 
 func (h *PurchaseOrderHandler) UpdateHargaItemPO(c *gin.Context) {
@@ -309,6 +299,5 @@ func (h *PurchaseOrderHandler) UpdateItemsPO(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal update item PO", err.Error())
 		return
 	}
-	enc, _ := utils.EncryptAESJSON(po)
-	response.Success(c, http.StatusOK, "Item PO berhasil diupdate!", enc)
+	response.Success(c, http.StatusOK, "Item PO berhasil diupdate!", po)
 }

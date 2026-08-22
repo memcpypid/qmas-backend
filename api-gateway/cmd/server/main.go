@@ -4,11 +4,14 @@ import (
 	"api-gateway/internal/config"
 	"api-gateway/internal/middleware"
 	"api-gateway/internal/proxy"
+	"context"
 	"flag"
 	"fmt"
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -48,6 +51,7 @@ func main() {
 				"produk":       config.Services.Produk,
 				"statistik":    config.Services.Statistik,
 				"stok":         config.Services.Stok,
+				"cart":         config.Services.Cart,
 			},
 		})
 	})
@@ -65,6 +69,11 @@ func main() {
 	router.Any("/api/berita/*path", beritaProxy)
 	router.Any("/api/berita", beritaProxy)
 
+	// ── Cart Service ─────────────────────────────────────────────
+	cartProxy := proxy.To(config.Services.Cart)
+	router.Any("/api/keranjang/*path", cartProxy)
+	router.Any("/api/keranjang", cartProxy)
+
 	// ── Gudang Service ───────────────────────────────────────────
 	gudangProxy := proxy.To(config.Services.Gudang)
 	router.Any("/api/gudang/*path", gudangProxy)
@@ -80,8 +89,6 @@ func main() {
 	orderProxy := proxy.To(config.Services.Order)
 	router.Any("/api/order/*path", orderProxy)
 	router.Any("/api/order", orderProxy)
-	router.Any("/api/keranjang/*path", orderProxy)
-	router.Any("/api/keranjang", orderProxy)
 	router.Any("/api/pembayaran/*path", orderProxy)
 	router.Any("/api/pembayaran", orderProxy)
 	router.Any("/api/purchase-order/*path", orderProxy)
@@ -116,8 +123,28 @@ func main() {
 	if port == "" {
 		port = "8000"
 	}
-	log.Printf("API Gateway running on :%s", port)
-	if err := router.Run("0.0.0.0:" + port); err != nil {
-		log.Fatal(err)
+
+	srv := &http.Server{
+		Addr:    "0.0.0.0:" + port,
+		Handler: router,
 	}
+
+	go func() {
+		log.Printf("API Gateway running on :%s", port)
+		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Fatal(err)
+		}
+	}()
+
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+	<-quit
+	log.Println("Menerima sinyal shutdown, mematikan server...")
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(ctx); err != nil {
+		log.Fatal("Gagal shutdown server: " + err.Error())
+	}
+	log.Println("Server berhasil dimatikan")
 }

@@ -1,10 +1,9 @@
 package handler
 
 import (
+	"cart-service/internal/service"
+	"cart-service/pkg/response"
 	"net/http"
-	"order-service/internal/service"
-	"order-service/internal/utils"
-	"order-service/pkg/response"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -28,17 +27,15 @@ func (h *KeranjangHandler) GetKeranjang(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, "Keranjang tidak ditemukan", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(k)
-	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil!", k)
 }
 
 func (h *KeranjangHandler) AddItem(c *gin.Context) {
 	userID, _ := c.Get("userID")
 	var req struct {
-		GudangID string  `json:"gudang_id" binding:"required"`
-		ProdukID string  `json:"produk_id" binding:"required"`
-		Quantity int     `json:"quantity" binding:"required"`
-		Harga    float64 `json:"harga" binding:"required"`
+		GudangID string `json:"gudang_id" binding:"required"`
+		ProdukID string `json:"produk_id" binding:"required"`
+		Quantity int    `json:"quantity" binding:"required"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		response.Error(c, http.StatusBadRequest, "Data tidak valid", err.Error())
@@ -48,7 +45,6 @@ func (h *KeranjangHandler) AddItem(c *gin.Context) {
 	if err := h.svc.AddItem(userID.(string), req.GudangID, service.KeranjangItemInput{
 		ProdukID: produkID,
 		Quantity: req.Quantity,
-		Harga:    req.Harga,
 	}); err != nil {
 		response.Error(c, http.StatusInternalServerError, "Gagal menambah item", err.Error())
 		return

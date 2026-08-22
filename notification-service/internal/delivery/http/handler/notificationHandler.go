@@ -3,7 +3,6 @@ package handler
 import (
 	"net/http"
 	"notification-service/internal/service"
-	"notification-service/internal/utils"
 	"notification-service/pkg/response"
 
 	"github.com/gin-gonic/gin"
@@ -20,8 +19,7 @@ func NewNotificationHandler(svc service.NotificationService, logger *zap.Logger)
 }
 
 func (h *NotificationHandler) GetVAPIDPublicKey(c *gin.Context) {
-	enc, _ := utils.EncryptAESJSON(gin.H{"vapid_public_key": h.svc.GetVAPIDPublicKey()})
-	response.Success(c, http.StatusOK, "OK", enc)
+	response.Success(c, http.StatusOK, "OK", gin.H{"vapid_public_key": h.svc.GetVAPIDPublicKey()})
 }
 
 func (h *NotificationHandler) Subscribe(c *gin.Context) {

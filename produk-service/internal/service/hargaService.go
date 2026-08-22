@@ -5,6 +5,7 @@ import (
 	"produk-service/internal/entity"
 
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 )
 
 type hargaService struct {
@@ -83,7 +84,13 @@ func (s *hargaService) CreateHargaKategori(input CreateHargaKategoriInput) (*ent
 
 	if !isMarketing {
 		defaultHarga, err := s.hargaRepo.GetDefaultByKategoriAndProduk(input.KategoriID, input.ProdukID)
-		if err == nil && input.Harga > defaultHarga.Harga {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, errors.New("harga default untuk produk ini belum ditentukan oleh marketing")
+		}
+		if err != nil {
+			return nil, err
+		}
+		if input.Harga > defaultHarga.Harga {
 			return nil, errors.New("harga melebihi harga default yang ditentukan marketing")
 		}
 		gid := uuid.MustParse(input.GudangID)

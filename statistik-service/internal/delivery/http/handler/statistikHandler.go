@@ -3,7 +3,6 @@ package handler
 import (
 	"net/http"
 	"statistik-service/internal/service"
-	"statistik-service/internal/utils"
 	"statistik-service/pkg/response"
 	"strconv"
 	"time"
@@ -30,8 +29,7 @@ func (h *StatistikHandler) GetHarian(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, err.Error(), "")
 		return
 	}
-	enc, _ := utils.EncryptAESJSON(data)
-	response.Success(c, http.StatusOK, "Statistik harian berhasil diambil", enc)
+	response.Success(c, http.StatusOK, "Statistik harian berhasil diambil", data)
 }
 
 func (h *StatistikHandler) GetBulanan(c *gin.Context) {
@@ -43,8 +41,7 @@ func (h *StatistikHandler) GetBulanan(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, err.Error(), "")
 		return
 	}
-	enc, _ := utils.EncryptAESJSON(data)
-	response.Success(c, http.StatusOK, "Statistik bulanan berhasil diambil", enc)
+	response.Success(c, http.StatusOK, "Statistik bulanan berhasil diambil", data)
 }
 
 func (h *StatistikHandler) GetLowStockAlert(c *gin.Context) {
@@ -56,6 +53,5 @@ func (h *StatistikHandler) GetLowStockAlert(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, err.Error(), "")
 		return
 	}
-	enc, _ := utils.EncryptAESJSON(data)
-	response.Success(c, http.StatusOK, "Alert stok rendah berhasil diambil", enc)
+	response.Success(c, http.StatusOK, "Alert stok rendah berhasil diambil", data)
 }

@@ -1,8 +1,8 @@
 package repository
 
 import (
-	"order-service/internal/entity"
-	"order-service/internal/service"
+	"cart-service/internal/entity"
+	"cart-service/internal/service"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -40,6 +40,12 @@ func (r *keranjangRepository) CreateOrGet(userID, gudangID string) (*entity.Kera
 		err = r.db.Create(&k).Error
 	}
 	return &k, err
+}
+
+func (r *keranjangRepository) FindItem(keranjangID, produkID uuid.UUID) (*entity.KeranjangItem, error) {
+	var item entity.KeranjangItem
+	err := r.db.Where("keranjang_id = ? AND produk_id = ?", keranjangID, produkID).First(&item).Error
+	return &item, err
 }
 
 func (r *keranjangRepository) AddItem(keranjangID uuid.UUID, item *entity.KeranjangItem) error {

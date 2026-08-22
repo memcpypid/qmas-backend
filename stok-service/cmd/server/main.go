@@ -1,8 +1,13 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	grpcclient "stok-service/internal/client/grpc"
@@ -41,7 +46,6 @@ func main() {
 
 	config.DB = config.NewDB(cfg, log)
 	config.RedisClient = config.NewRedis(cfg, log)
-	config.AESKey = config.NewAESKey(cfg, log)
 
 	jakartaTime, _ := time.LoadLocation("Asia/Jakarta")
 	scheduler := cron.New(cron.WithLocation(jakartaTime))
@@ -88,11 +92,48 @@ func main() {
 		AllowCredentials: true,
 	}))
 
+	router.GET("/health", func(c *gin.Context) {
+		dbStatus := "ok"
+		if sqlDB, err := config.DB.DB(); err != nil || sqlDB.Ping() != nil {
+			dbStatus = "down"
+		}
+		redisStatus := "ok"
+		if err := config.RedisClient.Ping(config.RedisCtx).Err(); err != nil {
+			redisStatus = "down"
+		}
+		c.JSON(http.StatusOK, gin.H{
+			"service":   "stok-service",
+			"status":    "ok",
+			"db":        dbStatus,
+			"redis":     redisStatus,
+			"timestamp": time.Now().Format(time.RFC3339),
+		})
+	})
+
 	route.SetupRoutes(router, stokHandler, mutasiHandler)
 
-	log.Info("[COMM] Protocol: " + cfg.COMMProtocol)
-	log.Info("stok-service running on :" + cfg.Port)
-	if err := router.Run("0.0.0.0:" + cfg.Port); err != nil {
-		log.Fatal("Gagal menjalankan server: " + err.Error())
+	srv := &http.Server{
+		Addr:    "0.0.0.0:" + cfg.Port,
+		Handler: router,
 	}
+
+	go func() {
+		log.Info("[COMM] Protocol: " + cfg.COMMProtocol)
+		log.Info("stok-service running on :" + cfg.Port)
+		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Fatal("Gagal menjalankan server: " + err.Error())
+		}
+	}()
+
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+	<-quit
+	log.Info("Menerima sinyal shutdown, mematikan server...")
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(ctx); err != nil {
+		log.Fatal("Gagal shutdown server: " + err.Error())
+	}
+	log.Info("Server berhasil dimatikan")
 }

@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"produk-service/internal/config"
 	"produk-service/internal/service"
-	"produk-service/internal/utils"
 	"produk-service/pkg/response"
 	stokproto "produk-service/stok-service/proto"
 	gudangproto "produk-service/gudang-service/proto"
@@ -35,8 +34,7 @@ func (h *ProdukHandler) GetAllProduk(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(list)
-	response.SuccessPagination(c, http.StatusOK, "Berhasil!", encrypted, limit, offset, int(total))
+	response.SuccessPagination(c, http.StatusOK, "Berhasil!", list, limit, offset, int(total))
 }
 
 func (h *ProdukHandler) GetProdukByID(c *gin.Context) {
@@ -45,8 +43,7 @@ func (h *ProdukHandler) GetProdukByID(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, "Produk tidak ditemukan!", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(p)
-	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil!", p)
 }
 
 func (h *ProdukHandler) CreateProduk(c *gin.Context) {
@@ -79,8 +76,7 @@ func (h *ProdukHandler) CreateProduk(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal menyimpan produk", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(p)
-	response.Success(c, http.StatusCreated, "Berhasil!", encrypted)
+	response.Success(c, http.StatusCreated, "Berhasil!", p)
 }
 
 func (h *ProdukHandler) UpdateProduk(c *gin.Context) {
@@ -114,8 +110,7 @@ func (h *ProdukHandler) UpdateProduk(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal update", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(p)
-	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil!", p)
 }
 
 func (h *ProdukHandler) DeleteProduk(c *gin.Context) {
@@ -186,8 +181,7 @@ func (h *ProdukHandler) GetAllFotoProduk(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data foto", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(list)
-	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil!", list)
 }
 
 func (h *ProdukHandler) GetAllKemasanProduk(c *gin.Context) {
@@ -196,8 +190,7 @@ func (h *ProdukHandler) GetAllKemasanProduk(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil kemasan", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(list)
-	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil!", list)
 }
 
 func (h *ProdukHandler) GetAllSatuanProduk(c *gin.Context) {
@@ -206,8 +199,7 @@ func (h *ProdukHandler) GetAllSatuanProduk(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil satuan", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(list)
-	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil!", list)
 }
 
 func (h *ProdukHandler) GetAllKategoriProduk(c *gin.Context) {
@@ -216,8 +208,7 @@ func (h *ProdukHandler) GetAllKategoriProduk(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil kategori", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(list)
-	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil!", list)
 }
 
 func (h *ProdukHandler) GetFilterKemasan(c *gin.Context) {
@@ -226,8 +217,7 @@ func (h *ProdukHandler) GetFilterKemasan(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil filter kemasan", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(list)
-	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil!", list)
 }
 
 func (h *ProdukHandler) GetFilterKategori(c *gin.Context) {
@@ -236,8 +226,7 @@ func (h *ProdukHandler) GetFilterKategori(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil filter kategori", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(list)
-	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil!", list)
 }
 
 func (h *ProdukHandler) GetFilterProvinsi(c *gin.Context) {
@@ -246,8 +235,7 @@ func (h *ProdukHandler) GetFilterProvinsi(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data provinsi", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(list)
-	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil!", list)
 }
 
 func (h *ProdukHandler) GetFilterKota(c *gin.Context) {
@@ -257,8 +245,7 @@ func (h *ProdukHandler) GetFilterKota(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data kota", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(list)
-	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil!", list)
 }
 
 func (h *ProdukHandler) GetFilterGudang(c *gin.Context) {
@@ -268,8 +255,7 @@ func (h *ProdukHandler) GetFilterGudang(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data gudang", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(list)
-	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil!", list)
 }
 
 func (h *ProdukHandler) GetDetailProdukGudangPenjualan(c *gin.Context) {
@@ -310,12 +296,11 @@ func (h *ProdukHandler) GetDetailProdukGudangPenjualan(c *gin.Context) {
 		}
 	}
 
-	encrypted, _ := utils.EncryptAESJSON(gin.H{
+	response.Success(c, http.StatusOK, "Berhasil!", gin.H{
 		"produk": p,
 		"gudang": gudangData,
 		"stok":   stokData,
 	})
-	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
 }
 
 // InternalGetProdukByID - called by other services via HTTP REST

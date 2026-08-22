@@ -17,7 +17,9 @@ type OrderRepository interface {
 	CountByEcommerceUserID(userID string) (int64, error)
 	Create(order *entity.Order) error
 	UpdateStatus(id, status string) error
+	IsOwnedByUser(orderID, userID string) (bool, error)
 	UpdateOrderItemPrice(itemID string, harga float64) error
+	RecalculateTotalHarga(orderID string) error
 	Delete(id string) error
 	GetAlamat(id string) (*entity.AlamatUser, error)
 	GetAlamatByUser(userDataID string) ([]entity.AlamatUser, error)
@@ -34,6 +36,7 @@ type OrderService interface {
 	CountOrdersByUser(userID string) (int64, error)
 	CreateOrder(input CreateOrderInput) (*entity.Order, error)
 	UpdateStatus(id, status string) error
+	UpdateStatusByUser(id, status, userID string) error
 	UpdateHargaItems(orderID string, items []UpdateHargaItemInput) error
 	Delete(id string) error
 	GetAlamat(id string) (*entity.AlamatUser, error)
@@ -59,7 +62,6 @@ type OrderItemInput struct {
 	ProdukID uuid.UUID
 	GudangID uuid.UUID
 	Jumlah   int
-	Harga    float64
 }
 
 type CreateAlamatInput struct {
@@ -74,33 +76,6 @@ type CreateAlamatInput struct {
 	FotoAlamat *string
 }
 
-// --- Keranjang ---
-
-type KeranjangRepository interface {
-	GetByUser(userID, gudangID string) (*entity.Keranjang, error)
-	GetItemByID(id string) (*entity.KeranjangItem, error)
-	CreateOrGet(userID, gudangID string) (*entity.Keranjang, error)
-	AddItem(keranjangID uuid.UUID, item *entity.KeranjangItem) error
-	UpdateItem(id string, quantity int, harga, subtotal float64) error
-	RemoveItem(id string) error
-	ClearKeranjang(keranjangID string) error
-	CountItemsByUser(userID string) (int64, error)
-}
-
-type KeranjangService interface {
-	GetKeranjang(userID, gudangID string) (*entity.Keranjang, error)
-	AddItem(userID, gudangID string, input KeranjangItemInput) error
-	UpdateItem(id string, quantity int) error
-	RemoveItem(id string) error
-	ClearKeranjang(userID, gudangID string) error
-	GetCountByUser(userID string) (int64, error)
-}
-
-type KeranjangItemInput struct {
-	ProdukID uuid.UUID
-	Quantity int
-	Harga    float64
-}
 
 // --- MetodePembayaran ---
 

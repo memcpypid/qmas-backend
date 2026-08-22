@@ -65,7 +65,7 @@ func (r *gudangRepository) GetPabrikReturn(userID string) ([]entity.Gudang, erro
 	var list []entity.Gudang
 	err := r.db.
 		Joins("JOIN gudang_users ON gudangs.id = gudang_users.gudang_id").
-		Where("LOWER(gudangs.nama) LIKE ? AND gudang_users.user_id != ? AND gudangs.aktif = ?", "%pabrik%", userID, true).
+		Where("gudangs.tipe = ? AND gudang_users.user_id != ? AND gudangs.aktif = ?", "PABRIK", userID, true).
 		Preload("UserIDs").
 		Find(&list).Error
 	return list, err

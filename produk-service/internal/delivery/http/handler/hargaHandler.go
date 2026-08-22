@@ -3,7 +3,6 @@ package handler
 import (
 	"net/http"
 	"produk-service/internal/service"
-	"produk-service/internal/utils"
 	"produk-service/pkg/response"
 
 	"github.com/gin-gonic/gin"
@@ -27,8 +26,7 @@ func (h *HargaHandler) GetAllKategoriHarga(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
 		return
 	}
-	enc, _ := utils.EncryptAESJSON(list)
-	response.Success(c, http.StatusOK, "Berhasil!", enc)
+	response.Success(c, http.StatusOK, "Berhasil!", list)
 }
 
 func (h *HargaHandler) GetKategoriHargaByID(c *gin.Context) {
@@ -37,8 +35,7 @@ func (h *HargaHandler) GetKategoriHargaByID(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, "Tidak ditemukan", err.Error())
 		return
 	}
-	enc, _ := utils.EncryptAESJSON(k)
-	response.Success(c, http.StatusOK, "Berhasil!", enc)
+	response.Success(c, http.StatusOK, "Berhasil!", k)
 }
 
 func (h *HargaHandler) CreateKategoriHarga(c *gin.Context) {
@@ -58,8 +55,7 @@ func (h *HargaHandler) CreateKategoriHarga(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal membuat", err.Error())
 		return
 	}
-	enc, _ := utils.EncryptAESJSON(k)
-	response.Success(c, http.StatusCreated, "Berhasil!", enc)
+	response.Success(c, http.StatusCreated, "Berhasil!", k)
 }
 
 func (h *HargaHandler) UpdateKategoriHarga(c *gin.Context) {
@@ -79,8 +75,7 @@ func (h *HargaHandler) UpdateKategoriHarga(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal update", err.Error())
 		return
 	}
-	enc, _ := utils.EncryptAESJSON(k)
-	response.Success(c, http.StatusOK, "Berhasil!", enc)
+	response.Success(c, http.StatusOK, "Berhasil!", k)
 }
 
 func (h *HargaHandler) DeleteKategoriHarga(c *gin.Context) {
@@ -111,8 +106,7 @@ func (h *HargaHandler) GetAllHargaKategori(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
 		return
 	}
-	enc, _ := utils.EncryptAESJSON(list)
-	response.Success(c, http.StatusOK, "Berhasil!", enc)
+	response.Success(c, http.StatusOK, "Berhasil!", list)
 }
 
 func (h *HargaHandler) GetHargaKategoriByID(c *gin.Context) {
@@ -121,8 +115,7 @@ func (h *HargaHandler) GetHargaKategoriByID(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, "Tidak ditemukan", err.Error())
 		return
 	}
-	enc, _ := utils.EncryptAESJSON(hk)
-	response.Success(c, http.StatusOK, "Berhasil!", enc)
+	response.Success(c, http.StatusOK, "Berhasil!", hk)
 }
 
 func (h *HargaHandler) GetHargaByKategoriAndProduk(c *gin.Context) {
@@ -131,8 +124,7 @@ func (h *HargaHandler) GetHargaByKategoriAndProduk(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, "Tidak ditemukan", err.Error())
 		return
 	}
-	enc, _ := utils.EncryptAESJSON(gin.H{"harga": hk.Harga})
-	response.Success(c, http.StatusOK, "Berhasil!", enc)
+	response.Success(c, http.StatusOK, "Berhasil!", gin.H{"harga": hk.Harga})
 }
 
 func (h *HargaHandler) CreateHargaKategori(c *gin.Context) {
@@ -160,8 +152,7 @@ func (h *HargaHandler) CreateHargaKategori(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, "Gagal membuat", err.Error())
 		return
 	}
-	enc, _ := utils.EncryptAESJSON(hk)
-	response.Success(c, http.StatusCreated, "Berhasil!", enc)
+	response.Success(c, http.StatusCreated, "Berhasil!", hk)
 }
 
 func (h *HargaHandler) UpdateHargaKategori(c *gin.Context) {
@@ -189,8 +180,7 @@ func (h *HargaHandler) UpdateHargaKategori(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal update", err.Error())
 		return
 	}
-	enc, _ := utils.EncryptAESJSON(hk)
-	response.Success(c, http.StatusOK, "Berhasil!", enc)
+	response.Success(c, http.StatusOK, "Berhasil!", hk)
 }
 
 func (h *HargaHandler) DeleteHargaKategori(c *gin.Context) {

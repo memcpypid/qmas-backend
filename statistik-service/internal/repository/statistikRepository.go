@@ -52,7 +52,7 @@ func (r *statistikRepository) GetStatistikHarian(gudangIDs []string, tanggal str
 	r.db.Raw(fmt.Sprintf(`
 		SELECT COALESCE(SUM(o.total_harga), 0)
 		FROM orders o JOIN order_items oi ON o.id = oi.order_id
-		WHERE oi.gudang_id IN (%s) AND o.status IN ('PAID','SELESAI') AND DATE(o.created_at) = ?`, ph), tanggal).Scan(&estimasiPenjualan)
+		WHERE oi.gudang_id IN (%s) AND o.status = 'SELESAI' AND DATE(o.created_at) = ?`, ph), tanggal).Scan(&estimasiPenjualan)
 
 	r.db.Raw(fmt.Sprintf(`
 		SELECT COUNT(DISTINCT o.id) FROM orders o JOIN order_items oi ON o.id = oi.order_id
@@ -148,7 +148,7 @@ func (r *statistikRepository) GetStatistikBulanan(gudangIDs []string, bulan stri
 		FROM stok_keluar_harians WHERE gudang_id IN (%s) AND DATE_TRUNC('month',tanggal)=?::date`, ph), bulanDate).Scan(&produkKeluar)
 
 	r.db.Raw(fmt.Sprintf(`SELECT COALESCE(SUM(o.total_harga),0) FROM orders o JOIN order_items oi ON o.id=oi.order_id
-		WHERE oi.gudang_id IN (%s) AND o.status IN ('PAID','SELESAI') AND DATE_TRUNC('month',o.created_at)=?::date`, ph), bulanDate).Scan(&estimasiPenjualan)
+		WHERE oi.gudang_id IN (%s) AND o.status = 'SELESAI' AND DATE_TRUNC('month',o.created_at)=?::date`, ph), bulanDate).Scan(&estimasiPenjualan)
 
 	r.db.Raw(fmt.Sprintf(`SELECT COUNT(DISTINCT o.id) FROM orders o JOIN order_items oi ON o.id=oi.order_id
 		WHERE oi.gudang_id IN (%s) AND o.status IN ('DIKIRIM','SELESAI') AND DATE_TRUNC('month',o.created_at)=?::date`, ph), bulanDate).Scan(&jumlahPengiriman)

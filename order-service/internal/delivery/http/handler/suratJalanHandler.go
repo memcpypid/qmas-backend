@@ -3,7 +3,6 @@ package handler
 import (
 	"net/http"
 	"order-service/internal/service"
-	"order-service/internal/utils"
 	"order-service/pkg/response"
 	"strconv"
 
@@ -28,8 +27,7 @@ func (h *SuratJalanHandler) GetAllSuratJalan(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
 		return
 	}
-	enc, _ := utils.EncryptAESJSON(list)
-	response.SuccessPagination(c, http.StatusOK, "Berhasil!", enc, limit, offset, int(total))
+	response.SuccessPagination(c, http.StatusOK, "Berhasil!", list, limit, offset, int(total))
 }
 
 func (h *SuratJalanHandler) GetSuratJalanByID(c *gin.Context) {
@@ -38,8 +36,7 @@ func (h *SuratJalanHandler) GetSuratJalanByID(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, "Surat jalan tidak ditemukan", err.Error())
 		return
 	}
-	enc, _ := utils.EncryptAESJSON(sj)
-	response.Success(c, http.StatusOK, "Berhasil!", enc)
+	response.Success(c, http.StatusOK, "Berhasil!", sj)
 }
 
 func (h *SuratJalanHandler) GetSuratJalanByPO(c *gin.Context) {
@@ -48,8 +45,7 @@ func (h *SuratJalanHandler) GetSuratJalanByPO(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
 		return
 	}
-	enc, _ := utils.EncryptAESJSON(list)
-	response.Success(c, http.StatusOK, "Berhasil!", enc)
+	response.Success(c, http.StatusOK, "Berhasil!", list)
 }
 
 func (h *SuratJalanHandler) CreateSuratJalan(c *gin.Context) {
@@ -96,8 +92,7 @@ func (h *SuratJalanHandler) CreateSuratJalan(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal membuat surat jalan", err.Error())
 		return
 	}
-	enc, _ := utils.EncryptAESJSON(sj)
-	response.Success(c, http.StatusCreated, "Surat jalan berhasil dibuat!", enc)
+	response.Success(c, http.StatusCreated, "Surat jalan berhasil dibuat!", sj)
 }
 
 func (h *SuratJalanHandler) UpdateSuratJalan(c *gin.Context) {
@@ -144,8 +139,7 @@ func (h *SuratJalanHandler) UpdateSuratJalan(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal update surat jalan", err.Error())
 		return
 	}
-	enc, _ := utils.EncryptAESJSON(sj)
-	response.Success(c, http.StatusOK, "Surat jalan berhasil diperbarui!", enc)
+	response.Success(c, http.StatusOK, "Surat jalan berhasil diperbarui!", sj)
 }
 
 func (h *SuratJalanHandler) DeleteSuratJalan(c *gin.Context) {
@@ -163,6 +157,5 @@ func (h *SuratJalanHandler) GetListSuratJalan(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil daftar surat jalan", err.Error())
 		return
 	}
-	enc, _ := utils.EncryptAESJSON(list)
-	response.Success(c, http.StatusOK, "Berhasil!", enc)
+	response.Success(c, http.StatusOK, "Berhasil!", list)
 }

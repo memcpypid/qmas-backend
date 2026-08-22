@@ -6,7 +6,6 @@ import (
 
 	"stok-service/internal/dto"
 	"stok-service/internal/service"
-	"stok-service/internal/utils"
 	"stok-service/pkg/response"
 
 	"github.com/gin-gonic/gin"
@@ -56,12 +55,7 @@ func (h *MutasiHandler) TerimaMutasiStok(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, err.Error(), err.Error())
 		return
 	}
-	encrypted, err := utils.EncryptAESJSON(result)
-	if err != nil {
-		response.Error(c, http.StatusInternalServerError, "Gagal enkripsi data", err.Error())
-		return
-	}
-	response.Success(c, http.StatusOK, "Mutasi berhasil diverifikasi", encrypted)
+	response.Success(c, http.StatusOK, "Mutasi berhasil diverifikasi", result)
 }
 
 func (h *MutasiHandler) TolakMutasiStok(c *gin.Context) {
@@ -73,12 +67,7 @@ func (h *MutasiHandler) TolakMutasiStok(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, err.Error(), err.Error())
 		return
 	}
-	encrypted, err := utils.EncryptAESJSON(result)
-	if err != nil {
-		response.Error(c, http.StatusInternalServerError, "Gagal enkripsi data", err.Error())
-		return
-	}
-	response.Success(c, http.StatusOK, "Mutasi berhasil ditolak", encrypted)
+	response.Success(c, http.StatusOK, "Mutasi berhasil ditolak", result)
 }
 
 func (h *MutasiHandler) ProsesMutasiStok(c *gin.Context) {
@@ -89,12 +78,7 @@ func (h *MutasiHandler) ProsesMutasiStok(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, err.Error(), err.Error())
 		return
 	}
-	encrypted, err := utils.EncryptAESJSON(result)
-	if err != nil {
-		response.Error(c, http.StatusInternalServerError, "Gagal enkripsi data", err.Error())
-		return
-	}
-	response.Success(c, http.StatusOK, "Mutasi berhasil diproses", encrypted)
+	response.Success(c, http.StatusOK, "Mutasi berhasil diproses", result)
 }
 
 func (h *MutasiHandler) KirimMutasiStok(c *gin.Context) {
@@ -105,12 +89,7 @@ func (h *MutasiHandler) KirimMutasiStok(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, err.Error(), err.Error())
 		return
 	}
-	encrypted, err := utils.EncryptAESJSON(result)
-	if err != nil {
-		response.Error(c, http.StatusInternalServerError, "Gagal enkripsi data", err.Error())
-		return
-	}
-	response.Success(c, http.StatusOK, "Mutasi berhasil dikirim", encrypted)
+	response.Success(c, http.StatusOK, "Mutasi berhasil dikirim", result)
 }
 
 func (h *MutasiHandler) GetMutasiGudangMasuk(c *gin.Context) {
@@ -133,12 +112,7 @@ func (h *MutasiHandler) GetMutasiGudangMasuk(c *gin.Context) {
 	if results == nil {
 		results = []dto.MutasiListResult{}
 	}
-	encrypted, err := utils.EncryptAESJSON(results)
-	if err != nil {
-		response.Error(c, http.StatusInternalServerError, "Gagal enkripsi data", err.Error())
-		return
-	}
-	response.Success(c, http.StatusOK, "Berhasil mengambil data mutasi gudang masuk", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil mengambil data mutasi gudang masuk", results)
 }
 
 func (h *MutasiHandler) GetMutasiGudangKeluar(c *gin.Context) {
@@ -161,10 +135,5 @@ func (h *MutasiHandler) GetMutasiGudangKeluar(c *gin.Context) {
 	if results == nil {
 		results = []dto.MutasiListResult{}
 	}
-	encrypted, err := utils.EncryptAESJSON(results)
-	if err != nil {
-		response.Error(c, http.StatusInternalServerError, "Gagal enkripsi data", err.Error())
-		return
-	}
-	response.Success(c, http.StatusOK, "Berhasil mengambil data mutasi gudang keluar", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil mengambil data mutasi gudang keluar", results)
 }

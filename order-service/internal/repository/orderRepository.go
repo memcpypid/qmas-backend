@@ -50,6 +50,15 @@ func (r *orderRepository) GetByEcommerceUserID(userID string, limit, offset int)
 	return list, total, err
 }
 
+func (r *orderRepository) IsOwnedByUser(orderID, userID string) (bool, error) {
+	var count int64
+	err := r.db.Model(&entity.Order{}).
+		Joins("JOIN data_user_ecommerces due ON orders.data_user_id = due.id").
+		Where("orders.id = ? AND due.user_id = ?", orderID, userID).
+		Count(&count).Error
+	return count > 0, err
+}
+
 func (r *orderRepository) GetByAdminUserID(userID string, limit, offset int) ([]entity.Order, int64, error) {
 	var list []entity.Order
 	var total int64
@@ -76,6 +85,16 @@ func (r *orderRepository) CountByEcommerceUserID(userID string) (int64, error) {
 func (r *orderRepository) UpdateOrderItemPrice(itemID string, harga float64) error {
 	return r.db.Model(&entity.OrderItem{}).Where("id = ?", itemID).
 		Updates(map[string]interface{}{"harga": harga}).Error
+}
+
+func (r *orderRepository) RecalculateTotalHarga(orderID string) error {
+	var total float64
+	if err := r.db.Model(&entity.OrderItem{}).
+		Where("order_id = ?", orderID).
+		Select("COALESCE(SUM(jumlah * harga), 0)").Scan(&total).Error; err != nil {
+		return err
+	}
+	return r.db.Model(&entity.Order{}).Where("id = ?", orderID).Update("total_harga", total).Error
 }
 
 func (r *orderRepository) UpdateStatus(id, status string) error {

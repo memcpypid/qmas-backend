@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"net/http"
 	"order-service/internal/service"
-	"order-service/internal/utils"
 	"order-service/pkg/response"
 	"strconv"
 	"time"
@@ -33,8 +32,7 @@ func (h *OrderHandler) GetAllOrder(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(list)
-	response.SuccessPagination(c, http.StatusOK, "Berhasil!", encrypted, limit, offset, int(total))
+	response.SuccessPagination(c, http.StatusOK, "Berhasil!", list, limit, offset, int(total))
 }
 
 func (h *OrderHandler) GetOrderByID(c *gin.Context) {
@@ -43,8 +41,7 @@ func (h *OrderHandler) GetOrderByID(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, "Order tidak ditemukan", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(o)
-	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil!", o)
 }
 
 func (h *OrderHandler) CreateOrder(c *gin.Context) {
@@ -54,10 +51,9 @@ func (h *OrderHandler) CreateOrder(c *gin.Context) {
 		DataUserID  string `json:"data_user_id" binding:"required"`
 		AlamatID    string `json:"alamat_id" binding:"required"`
 		Items       []struct {
-			ProdukID string  `json:"produk_id" binding:"required"`
-			GudangID string  `json:"gudang_id" binding:"required"`
-			Jumlah   int     `json:"jumlah" binding:"required"`
-			Harga    float64 `json:"harga" binding:"required"`
+			ProdukID string `json:"produk_id" binding:"required"`
+			GudangID string `json:"gudang_id" binding:"required"`
+			Jumlah   int    `json:"jumlah" binding:"required"`
 		} `json:"items" binding:"required"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -77,7 +73,6 @@ func (h *OrderHandler) CreateOrder(c *gin.Context) {
 			ProdukID: produkID,
 			GudangID: gudangID,
 			Jumlah:   it.Jumlah,
-			Harga:    it.Harga,
 		})
 	}
 
@@ -91,11 +86,11 @@ func (h *OrderHandler) CreateOrder(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal membuat order", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(order)
-	response.Success(c, http.StatusCreated, "Order berhasil dibuat!", encrypted)
+	response.Success(c, http.StatusCreated, "Order berhasil dibuat!", order)
 }
 
 func (h *OrderHandler) UpdateStatusOrder(c *gin.Context) {
+	userID, _ := c.Get("userID")
 	var req struct {
 		Status string `json:"status" binding:"required"`
 	}
@@ -103,8 +98,8 @@ func (h *OrderHandler) UpdateStatusOrder(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, "Data tidak valid", err.Error())
 		return
 	}
-	if err := h.svc.UpdateStatus(c.Param("id"), req.Status); err != nil {
-		response.Error(c, http.StatusInternalServerError, "Gagal update status", err.Error())
+	if err := h.svc.UpdateStatusByUser(c.Param("id"), req.Status, userID.(string)); err != nil {
+		response.Error(c, http.StatusForbidden, "Gagal update status", err.Error())
 		return
 	}
 	response.Success(c, http.StatusOK, "Status berhasil diupdate!", nil)
@@ -127,8 +122,7 @@ func (h *OrderHandler) GetOrdersByUser(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data order", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(list)
-	response.SuccessPagination(c, http.StatusOK, "Berhasil!", encrypted, limit, offset, int(total))
+	response.SuccessPagination(c, http.StatusOK, "Berhasil!", list, limit, offset, int(total))
 }
 
 func (h *OrderHandler) GetOrdersByGudangAdmin(c *gin.Context) {
@@ -140,8 +134,7 @@ func (h *OrderHandler) GetOrdersByGudangAdmin(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data order", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(list)
-	response.SuccessPagination(c, http.StatusOK, "Berhasil!", encrypted, limit, offset, int(total))
+	response.SuccessPagination(c, http.StatusOK, "Berhasil!", list, limit, offset, int(total))
 }
 
 func (h *OrderHandler) CountOrdersByUser(c *gin.Context) {
@@ -155,6 +148,11 @@ func (h *OrderHandler) CountOrdersByUser(c *gin.Context) {
 }
 
 func (h *OrderHandler) UpdateStatusOrderAdmin(c *gin.Context) {
+	isAdmin, _ := c.Get("IsAdmin")
+	if isAdmin != true {
+		response.Error(c, http.StatusForbidden, "Tidak memiliki izin", "")
+		return
+	}
 	var req struct {
 		Status string `json:"status" binding:"required"`
 	}
@@ -201,8 +199,7 @@ func (h *OrderHandler) GetAlamatByUser(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil alamat", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(list)
-	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil!", list)
 }
 
 func (h *OrderHandler) CreateAlamat(c *gin.Context) {
@@ -240,8 +237,7 @@ func (h *OrderHandler) CreateAlamat(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal membuat alamat", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(a)
-	response.Success(c, http.StatusCreated, "Alamat berhasil ditambahkan!", encrypted)
+	response.Success(c, http.StatusCreated, "Alamat berhasil ditambahkan!", a)
 }
 
 func (h *OrderHandler) UpdateAlamat(c *gin.Context) {

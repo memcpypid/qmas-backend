@@ -11,6 +11,7 @@ type ServiceURLs struct {
 	Produk       string
 	Statistik    string
 	Stok         string
+	Cart         string
 }
 
 var Services ServiceURLs
@@ -25,6 +26,7 @@ func Load() {
 		Produk:       env("PRODUK_SERVICE_URL", "http://localhost:8006"),
 		Statistik:    env("STATISTIK_SERVICE_URL", "http://localhost:8007"),
 		Stok:         env("STOK_SERVICE_URL", "http://localhost:8008"),
+		Cart:         env("CART_SERVICE_URL", "http://localhost:8009"),
 	}
 }
 

@@ -198,6 +198,9 @@ func (s *purchaseOrderService) TolakPO(id, userID string) (*entity.PurchaseOrder
 	if err != nil {
 		return nil, err
 	}
+	if po.Status != "PENDING" {
+		return nil, errors.New("PO hanya bisa ditolak saat berstatus PENDING")
+	}
 	uid := uuid.MustParse(userID)
 	po.Status = "DITOLAK"
 	po.VerifiedByID = &uid
@@ -211,6 +214,9 @@ func (s *purchaseOrderService) KirimPO(id, userID string) (*entity.PurchaseOrder
 	po, err := s.repo.GetByID(id)
 	if err != nil {
 		return nil, err
+	}
+	if po.Status != "DIPROSES" {
+		return nil, errors.New("PO harus berstatus DIPROSES sebelum dikirim")
 	}
 	uid := uuid.MustParse(userID)
 	po.Status = "DIKIRIM"

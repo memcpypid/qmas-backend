@@ -3,7 +3,6 @@ package handler
 import (
 	"errors"
 	"gudang-service/internal/service"
-	"gudang-service/internal/utils"
 	"gudang-service/pkg/response"
 	"net/http"
 	"strconv"
@@ -31,8 +30,7 @@ func (h *GudangHandler) GetAllGudang(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(list)
-	response.SuccessPagination(c, http.StatusOK, "Berhasil ambil data Gudang!", encrypted, limit, offset, int(total))
+	response.SuccessPagination(c, http.StatusOK, "Berhasil ambil data Gudang!", list, limit, offset, int(total))
 }
 
 func (h *GudangHandler) GetGudangByID(c *gin.Context) {
@@ -41,8 +39,7 @@ func (h *GudangHandler) GetGudangByID(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, "Gudang tidak ditemukan!", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(g)
-	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil!", g)
 }
 
 func (h *GudangHandler) GetGudangByUserID(c *gin.Context) {
@@ -52,8 +49,7 @@ func (h *GudangHandler) GetGudangByUserID(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, "Gudang tidak ditemukan!", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(g)
-	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil!", g)
 }
 
 func (h *GudangHandler) GetGudangMutasi(c *gin.Context) {
@@ -63,8 +59,7 @@ func (h *GudangHandler) GetGudangMutasi(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(list)
-	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil!", list)
 }
 
 func (h *GudangHandler) GetAllGudangPabrik(c *gin.Context) {
@@ -73,8 +68,7 @@ func (h *GudangHandler) GetAllGudangPabrik(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(list)
-	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil!", list)
 }
 
 func (h *GudangHandler) GetAllGudangMarketing(c *gin.Context) {
@@ -83,8 +77,7 @@ func (h *GudangHandler) GetAllGudangMarketing(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(list)
-	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil!", list)
 }
 
 func (h *GudangHandler) GetPabrikReturn(c *gin.Context) {
@@ -94,8 +87,7 @@ func (h *GudangHandler) GetPabrikReturn(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(list)
-	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil!", list)
 }
 
 func (h *GudangHandler) CreateGudang(c *gin.Context) {
@@ -119,8 +111,7 @@ func (h *GudangHandler) CreateGudang(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal menyimpan", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(g)
-	response.Success(c, http.StatusCreated, "Gudang berhasil dibuat!", encrypted)
+	response.Success(c, http.StatusCreated, "Gudang berhasil dibuat!", g)
 }
 
 func (h *GudangHandler) UpdateGudang(c *gin.Context) {
@@ -145,8 +136,7 @@ func (h *GudangHandler) UpdateGudang(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal update", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(g)
-	response.Success(c, http.StatusOK, "Berhasil update!", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil update!", g)
 }
 
 func (h *GudangHandler) DeleteGudang(c *gin.Context) {

@@ -2,7 +2,6 @@ package handler
 
 import (
 	"auth-service/internal/service"
-	"auth-service/internal/utils"
 	"auth-service/pkg/response"
 	"net/http"
 	"os"
@@ -39,8 +38,7 @@ func (h *EcommerceHandler) Login(c *gin.Context) {
 	maxAge := 60 * 60 * 24 // 1 hari
 	c.SetCookie(os.Getenv("COOKIE_NAME_ACCESS"), accessToken, maxAge, "/", "", false, true)
 	c.SetCookie(os.Getenv("COOKIE_NAME_REFRESH"), refreshToken, 60*60*24*30, "/", "", false, true)
-	encrypted, _ := utils.EncryptAESJSON(gin.H{"access_token": accessToken})
-	response.Success(c, http.StatusOK, "Login berhasil!", encrypted)
+	response.Success(c, http.StatusOK, "Login berhasil!", gin.H{"access_token": accessToken})
 }
 
 func (h *EcommerceHandler) Logout(c *gin.Context) {
@@ -68,8 +66,7 @@ func (h *EcommerceHandler) RefreshToken(c *gin.Context) {
 	}
 	c.SetCookie(os.Getenv("COOKIE_NAME_ACCESS"), newAccess, 60*60*24, "/", "", false, true)
 	c.SetCookie(os.Getenv("COOKIE_NAME_REFRESH"), newRefresh, 60*60*24*30, "/", "", false, true)
-	encrypted, _ := utils.EncryptAESJSON(gin.H{"access_token": newAccess})
-	response.Success(c, http.StatusOK, "Token diperbarui!", encrypted)
+	response.Success(c, http.StatusOK, "Token diperbarui!", gin.H{"access_token": newAccess})
 }
 
 func (h *EcommerceHandler) Register(c *gin.Context) {
@@ -106,8 +103,7 @@ func (h *EcommerceHandler) Register(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Registrasi gagal", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(user)
-	response.Success(c, http.StatusCreated, "Registrasi berhasil!", encrypted)
+	response.Success(c, http.StatusCreated, "Registrasi berhasil!", user)
 }
 
 func (h *EcommerceHandler) GetAllUserEcommerce(c *gin.Context) {
@@ -118,8 +114,7 @@ func (h *EcommerceHandler) GetAllUserEcommerce(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(list)
-	response.SuccessPagination(c, http.StatusOK, "Berhasil!", encrypted, limit, offset, int(total))
+	response.SuccessPagination(c, http.StatusOK, "Berhasil!", list, limit, offset, int(total))
 }
 
 func (h *EcommerceHandler) GetUserEcommerceByID(c *gin.Context) {
@@ -128,8 +123,7 @@ func (h *EcommerceHandler) GetUserEcommerceByID(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, "User tidak ditemukan", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(user)
-	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil!", user)
 }
 
 func (h *EcommerceHandler) UpdateUserEcommerce(c *gin.Context) {
@@ -163,8 +157,7 @@ func (h *EcommerceHandler) UpdateUserEcommerce(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal update", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(user)
-	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil!", user)
 }
 
 func (h *EcommerceHandler) DeleteUserEcommerce(c *gin.Context) {
@@ -183,8 +176,7 @@ func (h *EcommerceHandler) GetCurrentUserEcommerce(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, "User tidak ditemukan", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(user)
-	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil!", user)
 }
 
 func (h *EcommerceHandler) VerifikasiAkunEcommerce(c *gin.Context) {
@@ -209,8 +201,7 @@ func (h *EcommerceHandler) GetUserAuthEcommerce(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, err.Error(), err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(user)
-	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil!", user)
 }
 
 func (h *EcommerceHandler) DeleteBatchUserEcommerce(c *gin.Context) {

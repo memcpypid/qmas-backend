@@ -6,7 +6,6 @@ import (
 
 	"stok-service/internal/dto"
 	"stok-service/internal/service"
-	"stok-service/internal/utils"
 	"stok-service/pkg/response"
 
 	"github.com/gin-gonic/gin"
@@ -45,12 +44,7 @@ func (h *StokHandler) CreateStokMasuk(c *gin.Context) {
 		return
 	}
 
-	encrypted, err := utils.EncryptAESJSON(result)
-	if err != nil {
-		response.Error(c, http.StatusInternalServerError, "Gagal enkripsi data", err.Error())
-		return
-	}
-	response.Success(c, http.StatusCreated, "Stok masuk dicatat", encrypted)
+	response.Success(c, http.StatusCreated, "Stok masuk dicatat", result)
 }
 
 func (h *StokHandler) CreateStokKeluar(c *gin.Context) {
@@ -75,12 +69,7 @@ func (h *StokHandler) CreateStokKeluar(c *gin.Context) {
 		return
 	}
 
-	encrypted, err := utils.EncryptAESJSON(result)
-	if err != nil {
-		response.Error(c, http.StatusInternalServerError, "Gagal enkripsi data", err.Error())
-		return
-	}
-	response.Success(c, http.StatusCreated, "Stok keluar dicatat", encrypted)
+	response.Success(c, http.StatusCreated, "Stok keluar dicatat", result)
 }
 
 func (h *StokHandler) GetStokGudang(c *gin.Context) {
@@ -101,12 +90,7 @@ func (h *StokHandler) GetStokGudang(c *gin.Context) {
 		return
 	}
 
-	encrypted, err := utils.EncryptAESJSON(results)
-	if err != nil {
-		response.Error(c, http.StatusInternalServerError, "Gagal enkripsi data", err.Error())
-		return
-	}
-	response.Success(c, http.StatusOK, "Berhasil mengambil data stok", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil mengambil data stok", results)
 }
 
 func (h *StokHandler) GetAllStokProdukGudang(c *gin.Context) {
@@ -120,12 +104,7 @@ func (h *StokHandler) GetAllStokProdukGudang(c *gin.Context) {
 		results = []dto.StokGudangResult{}
 	}
 
-	encrypted, err := utils.EncryptAESJSON(results)
-	if err != nil {
-		response.Error(c, http.StatusInternalServerError, "Gagal enkripsi data", err.Error())
-		return
-	}
-	response.Success(c, http.StatusOK, "Berhasil mengambil data produk dan stok", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil mengambil data produk dan stok", results)
 }
 
 func (h *StokHandler) GetStokProdukGudangTerbaru(c *gin.Context) {
@@ -139,12 +118,7 @@ func (h *StokHandler) GetStokProdukGudangTerbaru(c *gin.Context) {
 		results = []dto.StokGudangResult{}
 	}
 
-	encrypted, err := utils.EncryptAESJSON(results)
-	if err != nil {
-		response.Error(c, http.StatusInternalServerError, "Gagal enkripsi data", err.Error())
-		return
-	}
-	response.Success(c, http.StatusOK, "Berhasil mengambil data stok terakhir hari ini", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil mengambil data stok terakhir hari ini", results)
 }
 
 func (h *StokHandler) GetStokMasuk(c *gin.Context) {
@@ -168,12 +142,7 @@ func (h *StokHandler) GetStokMasuk(c *gin.Context) {
 		results = []dto.StokGudangResult{}
 	}
 
-	encrypted, err := utils.EncryptAESJSON(results)
-	if err != nil {
-		response.Error(c, http.StatusInternalServerError, "Gagal enkripsi data", err.Error())
-		return
-	}
-	response.Success(c, http.StatusOK, "Berhasil mengambil stok masuk", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil mengambil stok masuk", results)
 }
 
 func (h *StokHandler) GetStokKeluar(c *gin.Context) {
@@ -197,10 +166,5 @@ func (h *StokHandler) GetStokKeluar(c *gin.Context) {
 		results = []dto.StokGudangResult{}
 	}
 
-	encrypted, err := utils.EncryptAESJSON(results)
-	if err != nil {
-		response.Error(c, http.StatusInternalServerError, "Gagal enkripsi data", err.Error())
-		return
-	}
-	response.Success(c, http.StatusOK, "Berhasil mengambil stok keluar", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil mengambil stok keluar", results)
 }

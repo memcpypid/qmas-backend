@@ -231,6 +231,19 @@ func (u *stokService) CreateStokKeluar(input dto.CreateStokKeluarInput) (*entity
 	}
 
 	switch input.Tipe {
+	case entity.TipePenjualan, entity.TipeMutasiKeluar, entity.TipeCSR, entity.TipePromo, entity.TipeRusak:
+		if stokMasuk.StokAkhirBaik < input.Jumlah {
+			tx.Rollback()
+			return nil, errors.New("stok baik tidak mencukupi")
+		}
+	case entity.TipeReturRusakPabrik:
+		if stokMasuk.StokAkhirRusak < input.Jumlah {
+			tx.Rollback()
+			return nil, errors.New("stok rusak tidak mencukupi")
+		}
+	}
+
+	switch input.Tipe {
 	case entity.TipePenjualan, entity.TipeMutasiKeluar, entity.TipeCSR, entity.TipePromo:
 		stokMasuk.StokAkhirBaik -= input.Jumlah
 		stokMasuk.TotalStokAkhir -= input.Jumlah
@@ -240,9 +253,6 @@ func (u *stokService) CreateStokKeluar(input dto.CreateStokKeluarInput) (*entity
 	case entity.TipeReturRusakPabrik:
 		stokMasuk.StokAkhirRusak -= input.Jumlah
 		stokMasuk.TotalStokAkhir -= input.Jumlah
-	}
-	if stokMasuk.TotalStokAkhir < 0 {
-		stokMasuk.TotalStokAkhir = 0
 	}
 
 	if err := txRepo.SaveStokMasuk(stokMasuk); err != nil {

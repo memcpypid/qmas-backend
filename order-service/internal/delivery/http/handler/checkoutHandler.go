@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"order-service/internal/config"
-	"order-service/internal/utils"
 	"order-service/pkg/response"
 	"time"
 
@@ -115,8 +114,7 @@ func (h *CheckoutHandler) CreateCheckout(c *gin.Context) {
 		return
 	}
 
-	enc, _ := utils.EncryptAESJSON(gin.H{"items": redisItems})
-	response.Success(c, http.StatusOK, "Checkout berhasil disimpan!", enc)
+	response.Success(c, http.StatusOK, "Checkout berhasil disimpan!", gin.H{"items": redisItems})
 }
 
 func (h *CheckoutHandler) GetCheckout(c *gin.Context) {
@@ -160,8 +158,7 @@ func (h *CheckoutHandler) GetCheckout(c *gin.Context) {
 		result = append(result, g)
 	}
 
-	enc, _ := utils.EncryptAESJSON(gin.H{"checkout": result, "grand_total": grandTotal})
-	response.Success(c, http.StatusOK, "Checkout ditemukan!", enc)
+	response.Success(c, http.StatusOK, "Checkout ditemukan!", gin.H{"checkout": result, "grand_total": grandTotal})
 }
 
 func (h *CheckoutHandler) ClearCheckout(c *gin.Context) {

@@ -38,8 +38,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 	}
 	setAccessTokenCookie(c, accessToken)
 	setRefreshTokenCookie(c, rawRefresh)
-	encrypted, _ := utils.EncryptAESJSON("authenticated")
-	response.Success(c, http.StatusOK, "Login berhasil!", encrypted)
+	response.Success(c, http.StatusOK, "Login berhasil!", "authenticated")
 }
 
 func (h *AuthHandler) Logout(c *gin.Context) {
@@ -98,8 +97,7 @@ func (h *AuthHandler) RegisterAdmin(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, err.Error(), "")
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(user)
-	response.Success(c, http.StatusCreated, "User berhasil dibuat!", encrypted)
+	response.Success(c, http.StatusCreated, "User berhasil dibuat!", user)
 }
 
 func (h *AuthHandler) GetAllUserAdmin(c *gin.Context) {
@@ -111,8 +109,7 @@ func (h *AuthHandler) GetAllUserAdmin(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil data", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(users)
-	response.SuccessPagination(c, http.StatusOK, "Berhasil!", encrypted, limit, offset, int(total))
+	response.SuccessPagination(c, http.StatusOK, "Berhasil!", users, limit, offset, int(total))
 }
 
 func (h *AuthHandler) GetUserAuthAdmin(c *gin.Context) {
@@ -122,8 +119,7 @@ func (h *AuthHandler) GetUserAuthAdmin(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, "User tidak ditemukan", err.Error())
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(user)
-	response.Success(c, http.StatusOK, "Berhasil!", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil!", user)
 }
 
 func (h *AuthHandler) UpdateAdminGudang(c *gin.Context) {
@@ -158,8 +154,7 @@ func (h *AuthHandler) UpdateAdminGudang(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, err.Error(), "")
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(user)
-	response.Success(c, http.StatusOK, "Berhasil update!", encrypted)
+	response.Success(c, http.StatusOK, "Berhasil update!", user)
 }
 
 func (h *AuthHandler) UpdateUserAuth(c *gin.Context) {
@@ -189,8 +184,7 @@ func (h *AuthHandler) UpdateUserAuth(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, err.Error(), "")
 		return
 	}
-	encrypted, _ := utils.EncryptAESJSON(user)
-	response.Success(c, http.StatusOK, "Data berhasil diperbarui!", encrypted)
+	response.Success(c, http.StatusOK, "Data berhasil diperbarui!", user)
 }
 
 func (h *AuthHandler) DeleteUser(c *gin.Context) {

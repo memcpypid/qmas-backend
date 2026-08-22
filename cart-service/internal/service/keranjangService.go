@@ -1,9 +1,17 @@
 package service
 
 import (
-	"order-service/internal/entity"
+	"cart-service/internal/config"
+	"cart-service/internal/entity"
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	produkproto "cart-service/produk-service/proto"
 
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 )
 
 type keranjangService struct {
@@ -19,17 +27,40 @@ func (s *keranjangService) GetKeranjang(userID, gudangID string) (*entity.Keranj
 }
 
 func (s *keranjangService) AddItem(userID, gudangID string, input KeranjangItemInput) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	produkResp, err := config.ProdukGRPCClient.GetProdukByIDList(ctx, &produkproto.ProdukRequestByIDList{
+		ProdukId: []string{input.ProdukID.String()},
+	})
+	if err != nil {
+		return fmt.Errorf("gagal memvalidasi harga produk: %w", err)
+	}
+	p, ok := produkResp.Produk[input.ProdukID.String()]
+	if !ok {
+		return errors.New("produk tidak ditemukan")
+	}
+	harga := p.Harga
+
 	k, err := s.repo.CreateOrGet(userID, gudangID)
 	if err != nil {
 		return err
 	}
-	subtotal := float64(input.Quantity) * input.Harga
+
+	if existing, err := s.repo.FindItem(k.ID, input.ProdukID); err == nil {
+		qty := existing.Quantity + input.Quantity
+		subtotal := float64(qty) * harga
+		return s.repo.UpdateItem(existing.ID.String(), qty, harga, subtotal)
+	} else if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return err
+	}
+
+	subtotal := float64(input.Quantity) * harga
 	item := &entity.KeranjangItem{
 		ID:          uuid.New(),
 		KeranjangID: k.ID,
 		ProdukID:    input.ProdukID,
 		Quantity:    input.Quantity,
-		Harga:       input.Harga,
+		Harga:       harga,
 		Subtotal:    subtotal,
 	}
 	return s.repo.AddItem(k.ID, item)

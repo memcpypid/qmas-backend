@@ -14,7 +14,6 @@ type Config struct {
 	DBSSLMode         string
 	JWTSecret         string
 	JWTRefreshSecret  string
-	AESKey            string
 	CookieNameAccess  string
 	CookieNameRefresh string
 	GRPCPort          string
@@ -33,7 +32,6 @@ func NewConfig() *Config {
 		DBSSLMode:         viper.GetString("DB_SSL_MODE"),
 		JWTSecret:         viper.GetString("JWT_SECRET"),
 		JWTRefreshSecret:  viper.GetString("JWT_REFRESH_SECRET"),
-		AESKey:            viper.GetString("AES_KEY"),
 		CookieNameAccess:  viper.GetString("COOKIE_NAME_ACCESS"),
 		CookieNameRefresh: viper.GetString("COOKIE_NAME_REFRESH"),
 		GRPCPort:          viper.GetString("GRPC_PORT"),

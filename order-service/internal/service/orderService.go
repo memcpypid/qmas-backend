@@ -2,9 +2,11 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"order-service/internal/config"
 	"order-service/internal/entity"
+	produkproto "order-service/produk-service/proto"
 	stokproto "order-service/stok-service/proto"
 	"time"
 
@@ -28,19 +30,35 @@ func (s *orderService) GetByID(id string) (*entity.Order, error) {
 }
 
 func (s *orderService) CreateOrder(input CreateOrderInput) (*entity.Order, error) {
+	produkIDs := make([]string, len(input.Items))
+	for i, it := range input.Items {
+		produkIDs[i] = it.ProdukID.String()
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	produkResp, err := config.ProdukGRPCClient.GetProdukByIDList(ctx, &produkproto.ProdukRequestByIDList{ProdukId: produkIDs})
+	if err != nil {
+		return nil, fmt.Errorf("gagal memvalidasi harga produk: %w", err)
+	}
+
 	var totalHarga float64
 	var items []entity.OrderItem
 	tanggal := time.Now().Format("2006-01-02")
 
 	for _, it := range input.Items {
-		subtotal := float64(it.Jumlah) * it.Harga
+		p, ok := produkResp.Produk[it.ProdukID.String()]
+		if !ok {
+			return nil, fmt.Errorf("produk %s tidak ditemukan", it.ProdukID.String())
+		}
+		harga := p.Harga
+		subtotal := float64(it.Jumlah) * harga
 		totalHarga += subtotal
 		items = append(items, entity.OrderItem{
 			ID:       uuid.New(),
 			ProdukID: it.ProdukID,
 			GudangID: it.GudangID,
 			Jumlah:   it.Jumlah,
-			Harga:    it.Harga,
+			Harga:    harga,
 		})
 	}
 
@@ -58,8 +76,8 @@ func (s *orderService) CreateOrder(input CreateOrderInput) (*entity.Order, error
 	}
 
 	// Deduct stock for each item via StokService gRPC
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
+	stokCtx, stokCancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer stokCancel()
 	for _, it := range input.Items {
 		req := &stokproto.TransaksiStokRequest{
 			GudangId:  it.GudangID.String(),
@@ -69,7 +87,7 @@ func (s *orderService) CreateOrder(input CreateOrderInput) (*entity.Order, error
 			Jumlah:    int32(it.Jumlah),
 			Keterangan: fmt.Sprintf("Order %s", order.NomorFaktur),
 		}
-		if resp, err := config.StokGRPCClient.TransaksiStok(ctx, req); err != nil || !resp.Success {
+		if resp, err := config.StokGRPCClient.TransaksiStok(stokCtx, req); err != nil || !resp.Success {
 			errMsg := "transaksi stok gagal"
 			if err != nil {
 				errMsg = err.Error()
@@ -86,6 +104,17 @@ func (s *orderService) CreateOrder(input CreateOrderInput) (*entity.Order, error
 }
 
 func (s *orderService) UpdateStatus(id, status string) error {
+	return s.repo.UpdateStatus(id, status)
+}
+
+func (s *orderService) UpdateStatusByUser(id, status, userID string) error {
+	owned, err := s.repo.IsOwnedByUser(id, userID)
+	if err != nil {
+		return err
+	}
+	if !owned {
+		return errors.New("order tidak ditemukan atau bukan milik anda")
+	}
 	return s.repo.UpdateStatus(id, status)
 }
 
@@ -156,5 +185,5 @@ func (s *orderService) UpdateHargaItems(orderID string, items []UpdateHargaItemI
 			return err
 		}
 	}
-	return nil
+	return s.repo.RecalculateTotalHarga(orderID)
 }

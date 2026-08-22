@@ -10,7 +10,6 @@ import (
 func SetupRoutes(
 	router *gin.Engine,
 	orderHandler *handler.OrderHandler,
-	keranjangHandler *handler.KeranjangHandler,
 	pembayaranHandler *handler.PembayaranHandler,
 	poHandler *handler.PurchaseOrderHandler,
 	suratJalanHandler *handler.SuratJalanHandler,
@@ -38,14 +37,6 @@ func SetupRoutes(
 	api.POST("/alamat", orderHandler.CreateAlamat)
 	api.PUT("/alamat/:id", orderHandler.UpdateAlamat)
 	api.DELETE("/alamat/:id", orderHandler.DeleteAlamat)
-
-	// Keranjang routes
-	api.GET("/keranjang", keranjangHandler.GetKeranjang)
-	api.GET("/keranjang/count", keranjangHandler.GetKeranjangCount)
-	api.POST("/keranjang/item", keranjangHandler.AddItem)
-	api.PUT("/keranjang/item/:id", keranjangHandler.UpdateItem)
-	api.DELETE("/keranjang/item/:id", keranjangHandler.RemoveItem)
-	api.DELETE("/keranjang/clear", keranjangHandler.ClearKeranjang)
 
 	// Pembayaran routes
 	api.GET("/pembayaran/:order_id", pembayaranHandler.GetPembayaranByOrder)
