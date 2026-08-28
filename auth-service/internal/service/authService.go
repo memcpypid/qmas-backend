@@ -40,6 +40,7 @@ func (s *authService) Login(email, password, userAgent, ip string) (string, stri
 		ExpiresAt:    time.Now().Add(24 * time.Hour),
 		UserAgent:    userAgent,
 		IP:           ip,
+		IsActive:     true,
 	}
 	if err := s.repo.CreateSession(session); err != nil {
 		return "", "", err

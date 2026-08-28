@@ -10,13 +10,14 @@ import (
 	"syscall"
 	"time"
 
-	grpcserver "auth-service/internal/delivery/grpc"
 	"auth-service/internal/config"
+	grpcserver "auth-service/internal/delivery/grpc"
 	"auth-service/internal/delivery/http/handler"
 	"auth-service/internal/delivery/http/route"
 	"auth-service/internal/logger"
 	"auth-service/internal/repository"
 	"auth-service/internal/service"
+	sessionstore "auth-service/internal/session"
 	"auth-service/internal/utils"
 
 	"github.com/gin-gonic/gin"
@@ -41,22 +42,25 @@ func main() {
 	log := logger.NewLogger(cfg.GinMode)
 	defer log.Sync()
 
-	config.DB = config.NewDB(cfg, log)
+	db := config.NewDB(cfg, log)
+	redisClient := config.NewRedis(cfg, log)
+	defer redisClient.Close()
+	sessions := sessionstore.NewStore(redisClient)
 	utils.InitJWT()
 
-	if err := grpcserver.InitGRPCServer(); err != nil {
+	if err := grpcserver.InitGRPCServer(db); err != nil {
 		log.Fatal("gagal init gRPC server: " + err.Error())
 	}
 	defer grpcserver.StopGRPCServer()
 	go grpcserver.StartGRPCServer()
 
-	authRepo := repository.NewAuthRepository(config.DB)
+	authRepo := repository.NewAuthRepository(db, sessions)
 	authSvc := service.NewAuthService(authRepo)
-	authHandler := handler.NewAuthHandler(authSvc, log)
+	authHandler := handler.NewAuthHandler(authSvc, db, log)
 	daerahHandler := handler.NewDaerahHandler(authRepo, log)
 	wilayahHandler := handler.NewWilayahHandler(authRepo, log)
 
-	ecommerceRepo := repository.NewEcommerceRepository(config.DB)
+	ecommerceRepo := repository.NewEcommerceRepository(db, sessions)
 	ecommerceSvc := service.NewEcommerceService(ecommerceRepo)
 	ecommerceHandler := handler.NewEcommerceHandler(ecommerceSvc, log)
 
@@ -66,7 +70,7 @@ func main() {
 
 	router.GET("/health", func(c *gin.Context) {
 		status := "ok"
-		if sqlDB, err := config.DB.DB(); err != nil || sqlDB.Ping() != nil {
+		if sqlDB, err := db.DB(); err != nil || sqlDB.Ping() != nil {
 			status = "down"
 		}
 		c.JSON(http.StatusOK, gin.H{

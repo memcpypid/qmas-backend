@@ -60,22 +60,33 @@ func (h *CheckoutHandler) CreateCheckout(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, "Payload tidak valid!", err.Error())
 		return
 	}
+	if len(items) == 0 {
+		response.Error(c, http.StatusBadRequest, "Checkout harus memiliki item", "")
+		return
+	}
 
 	produkIDs := make([]string, len(items))
 	for i, it := range items {
+		if it.Quantity <= 0 || it.ProdukID == "" || it.GudangID == "" {
+			response.Error(c, http.StatusBadRequest, "Item checkout tidak valid", "produk_id, gudang_id, dan quantity wajib valid")
+			return
+		}
 		produkIDs[i] = it.ProdukID
 	}
 
 	type localProduk struct {
 		Nama, KodeSku, Kemasan, Satuan, Kategori string
-		JumlahIsi                                 int32
-		Harga                                     float64
-		FotoProduk                                []string
+		JumlahIsi                                int32
+		Harga                                    float64
+		FotoProduk                               []string
 	}
 	produkMap := map[string]*localProduk{}
 
 	if config.CommProtocol == "http" {
-		if config.ProdukHTTP != nil {
+		if config.ProdukHTTP == nil {
+			response.Error(c, http.StatusServiceUnavailable, "Produk service tidak tersedia", "HTTP produk client belum terinisialisasi")
+			return
+		} else {
 			if m, err := config.ProdukHTTP.GetProdukByIDList(produkIDs); err == nil {
 				for id, p := range m {
 					produkMap[id] = &localProduk{Nama: p.Nama, KodeSku: p.KodeSku, Kemasan: p.Kemasan, Satuan: p.Satuan, Kategori: p.Kategori, JumlahIsi: p.JumlahIsi, Harga: float64(p.Harga)}
@@ -85,7 +96,10 @@ func (h *CheckoutHandler) CreateCheckout(c *gin.Context) {
 	} else {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
-		if config.ProdukGRPCClient != nil {
+		if config.ProdukGRPCClient == nil {
+			response.Error(c, http.StatusServiceUnavailable, "Produk service tidak tersedia", "gRPC produk client belum terinisialisasi")
+			return
+		} else {
 			if produkResp, err := config.ProdukGRPCClient.GetProdukByIDList(ctx, &produkproto.ProdukRequestByIDList{ProdukId: produkIDs}); err == nil {
 				for id, p := range produkResp.Produk {
 					produkMap[id] = &localProduk{Nama: p.Nama, KodeSku: p.KodeSku, Kemasan: p.Kemasan, Satuan: p.Satuan, Kategori: p.Kategori, JumlahIsi: p.JumlahIsi, Harga: p.Harga, FotoProduk: p.FotoProduk}
@@ -102,7 +116,8 @@ func (h *CheckoutHandler) CreateCheckout(c *gin.Context) {
 	for _, item := range items {
 		p, ok := produkMap[item.ProdukID]
 		if !ok {
-			continue
+			response.Error(c, http.StatusConflict, "Produk tidak lagi tersedia", item.ProdukID)
+			return
 		}
 		subtotal := p.Harga * float64(item.Quantity)
 		ri := CheckoutRedisItem{

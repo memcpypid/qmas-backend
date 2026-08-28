@@ -60,6 +60,9 @@ type AuthClient interface {
 
 // StokService mendefinisikan operasi bisnis stok masuk/keluar.
 type StokService interface {
+	ClaimOperation(operationKey string) (alreadyCompleted bool, err error)
+	CompleteOperation(operationKey string) error
+	ReleaseOperation(operationKey string) error
 	CreateStokMasuk(input dto.CreateStokMasukInput) (*entity.StokMasukHarian, error)
 	CreateStokKeluar(input dto.CreateStokKeluarInput) (*entity.StokKeluarHarian, error)
 	GetStokGudang(input dto.GetStokGudangInput) ([]dto.StokGudangResult, error)

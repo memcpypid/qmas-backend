@@ -33,6 +33,7 @@ func NewDB(cfg *Config, log *zap.Logger) *gorm.DB {
 		&entity.MutasiStok{},
 		&entity.StokKeluarHarian{},
 		&entity.LogStokKeluar{},
+		&entity.StokOperation{},
 	); err != nil {
 		log.Fatal("AutoMigrate error", zap.Error(err))
 	}

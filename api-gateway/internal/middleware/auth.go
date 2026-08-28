@@ -1,11 +1,14 @@
 package middleware
 
 import (
+	"encoding/json"
+	"net/http"
 	"os"
 	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/redis/go-redis/v9"
 )
 
 type tokenClaims struct {
@@ -22,14 +25,46 @@ type tokenClaims struct {
 // for routes that need it. The gateway must never reject here: public routes (login,
 // refresh-token, and other unauthenticated endpoints) would otherwise become permanently
 // unreachable for any client still carrying a stale/expired access-token cookie.
-func JWTAuth() gin.HandlerFunc {
+type redisSession struct {
+	UserID   string `json:"UserID"`
+	IsActive bool   `json:"IsActive"`
+}
+
+func isPublicRequest(method, path string) bool {
+	if method == http.MethodGet && path == "/health" {
+		return true
+	}
+	if method != http.MethodPost {
+		return false
+	}
+	switch path {
+	case "/api/user/_login", "/api/refresh-token", "/api/ecommerce/_login", "/api/ecommerce/refresh-token":
+		return true
+	default:
+		return false
+	}
+}
+
+func JWTAuth(redisClient *redis.Client) gin.HandlerFunc {
 	return func(c *gin.Context) {
+		// Identity headers are owned exclusively by the gateway. Never trust values
+		// supplied by an internet-facing client, including on public routes.
+		c.Request.Header.Del("X-User-ID")
+		c.Request.Header.Del("X-User-Role")
+		c.Request.Header.Del("X-User-IsAdmin")
+		c.Request.Header.Del("X-Session-ID")
+
+		if isPublicRequest(c.Request.Method, c.Request.URL.Path) {
+			c.Next()
+			return
+		}
+
 		cookieName := os.Getenv("COOKIE_NAME_ACCESS")
 		secret := []byte(os.Getenv("JWT_SECRET"))
 
 		tokenStr, err := c.Cookie(cookieName)
 		if err != nil || strings.TrimSpace(tokenStr) == "" {
-			c.Next()
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "authentication required"})
 			return
 		}
 		tokenStr = strings.TrimPrefix(tokenStr, "Bearer ")
@@ -41,13 +76,24 @@ func JWTAuth() gin.HandlerFunc {
 			return secret, nil
 		})
 		if err != nil || !parsed.Valid {
-			c.Next()
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "token tidak valid atau kedaluwarsa"})
 			return
 		}
 
 		claims, ok := parsed.Claims.(*tokenClaims)
 		if !ok {
-			c.Next()
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "claims token tidak valid"})
+			return
+		}
+
+		payload, err := redisClient.Get(c.Request.Context(), "auth:session:"+claims.Session).Bytes()
+		if err != nil {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "session tidak aktif"})
+			return
+		}
+		var session redisSession
+		if json.Unmarshal(payload, &session) != nil || !session.IsActive || session.UserID != claims.UserID {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "session tidak valid"})
 			return
 		}
 
@@ -58,6 +104,7 @@ func JWTAuth() gin.HandlerFunc {
 		c.Request.Header.Set("X-User-ID", claims.UserID)
 		c.Request.Header.Set("X-User-Role", claims.Role)
 		c.Request.Header.Set("X-User-IsAdmin", isAdmin)
+		c.Request.Header.Set("X-Session-ID", claims.Session)
 		c.Next()
 	}
 }

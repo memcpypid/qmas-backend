@@ -52,7 +52,19 @@ func (h *KeranjangHandler) AddItem(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, "Data tidak valid", err.Error())
 		return
 	}
-	produkID, _ := uuid.Parse(req.ProdukID)
+	produkID, err := uuid.Parse(req.ProdukID)
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, "produk_id tidak valid", err.Error())
+		return
+	}
+	if _, err := uuid.Parse(req.GudangID); err != nil {
+		response.Error(c, http.StatusBadRequest, "gudang_id tidak valid", err.Error())
+		return
+	}
+	if req.Quantity <= 0 {
+		response.Error(c, http.StatusBadRequest, "quantity harus lebih dari 0", "")
+		return
+	}
 	if err := h.svc.AddItem(userID.(string), req.GudangID, service.KeranjangItemInput{
 		ProdukID: produkID,
 		Quantity: req.Quantity,
@@ -64,6 +76,7 @@ func (h *KeranjangHandler) AddItem(c *gin.Context) {
 }
 
 func (h *KeranjangHandler) UpdateItem(c *gin.Context) {
+	userID := c.GetString("userID")
 	var req struct {
 		Quantity int `json:"quantity" binding:"required"`
 	}
@@ -71,7 +84,7 @@ func (h *KeranjangHandler) UpdateItem(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, "Data tidak valid", err.Error())
 		return
 	}
-	if err := h.svc.UpdateItem(c.Param("id"), req.Quantity); err != nil {
+	if err := h.svc.UpdateItem(c.Param("id"), userID, req.Quantity); err != nil {
 		response.Error(c, http.StatusInternalServerError, "Gagal update item", err.Error())
 		return
 	}
@@ -79,7 +92,8 @@ func (h *KeranjangHandler) UpdateItem(c *gin.Context) {
 }
 
 func (h *KeranjangHandler) RemoveItem(c *gin.Context) {
-	if err := h.svc.RemoveItem(c.Param("id")); err != nil {
+	userID := c.GetString("userID")
+	if err := h.svc.RemoveItem(c.Param("id"), userID); err != nil {
 		response.Error(c, http.StatusInternalServerError, "Gagal menghapus item", err.Error())
 		return
 	}

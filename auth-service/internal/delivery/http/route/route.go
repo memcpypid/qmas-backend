@@ -17,14 +17,14 @@ func SetupRoutes(
 ) {
 	api := router.Group("/api")
 	api.Use(gzip.Gzip(gzip.BestCompression))
+	api.Use(middleware.GatewayIdentity())
 
 	// Public
 	api.POST("/user/_login", authHandler.Login)
 	api.POST("/refresh-token", authHandler.RefreshToken)
 
-	// Authenticated
+	// Authorization sudah ditegakkan API Gateway.
 	auth := api.Group("")
-	auth.Use(middleware.AuthMiddleware())
 	auth.DELETE("/user/_logout", authHandler.Logout)
 	auth.POST("/user/_register/admin", authHandler.RegisterAdmin)
 	auth.GET("/user/admin", authHandler.GetAllUserAdmin)
@@ -55,7 +55,6 @@ func SetupRoutes(
 
 	// Ecommerce - Authenticated
 	ecomm := api.Group("/ecommerce")
-	ecomm.Use(middleware.AuthMiddleware())
 	ecomm.DELETE("/_logout", ecommerceHandler.Logout)
 	ecomm.GET("/me", ecommerceHandler.GetCurrentUserEcommerce)
 	ecomm.GET("/user-auth", ecommerceHandler.GetUserAuthEcommerce)

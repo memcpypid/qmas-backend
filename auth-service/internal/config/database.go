@@ -10,8 +10,6 @@ import (
 	"gorm.io/gorm"
 )
 
-var DB *gorm.DB
-
 func NewDB(cfg *Config, log *zap.Logger) *gorm.DB {
 	dsn := fmt.Sprintf("host=%s user=%s password=%s dbname=%s port=%s sslmode=%s",
 		cfg.DBHost, cfg.DBUser, cfg.DBPassword, cfg.DBName, cfg.DBPort, cfg.DBSSLMode)
@@ -27,7 +25,7 @@ func NewDB(cfg *Config, log *zap.Logger) *gorm.DB {
 	db.Exec(`CREATE EXTENSION IF NOT EXISTS "uuid-ossp";`)
 	db.AutoMigrate(
 		&entity.UserAdmin{}, &entity.DataUserAdmin{},
-		&entity.Session{}, &entity.Wilayah{}, &entity.Daerah{},
+		&entity.Wilayah{}, &entity.Daerah{},
 		&entity.UserEcommerce{}, &entity.DataUserEcommerce{},
 		&entity.Agen{}, &entity.Distributor{},
 	)

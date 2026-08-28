@@ -33,6 +33,46 @@ func NewStokService(
 	}
 }
 
+func (u *stokService) ClaimOperation(operationKey string) (bool, error) {
+	if operationKey == "" {
+		return false, nil
+	}
+	var existing entity.StokOperation
+	err := u.db.First(&existing, "operation_key = ?", operationKey).Error
+	if err == nil {
+		if existing.Status == "COMPLETED" {
+			return true, nil
+		}
+		return false, errors.New("operasi stok sedang diproses")
+	}
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return false, err
+	}
+	op := entity.StokOperation{OperationKey: operationKey, Status: "PROCESSING"}
+	if err := u.db.Create(&op).Error; err != nil {
+		// A concurrent request may have won the unique-key race.
+		if findErr := u.db.First(&existing, "operation_key = ?", operationKey).Error; findErr == nil {
+			return existing.Status == "COMPLETED", errors.New("operasi stok sedang diproses")
+		}
+		return false, err
+	}
+	return false, nil
+}
+
+func (u *stokService) CompleteOperation(operationKey string) error {
+	if operationKey == "" {
+		return nil
+	}
+	return u.db.Model(&entity.StokOperation{}).Where("operation_key = ?", operationKey).Update("status", "COMPLETED").Error
+}
+
+func (u *stokService) ReleaseOperation(operationKey string) error {
+	if operationKey == "" {
+		return nil
+	}
+	return u.db.Delete(&entity.StokOperation{}, "operation_key = ? AND status = ?", operationKey, "PROCESSING").Error
+}
+
 func (u *stokService) CreateStokMasuk(input dto.CreateStokMasukInput) (*entity.StokMasukHarian, error) {
 	tanggal, err := time.Parse("2006-01-02", input.Tanggal)
 	if err != nil {

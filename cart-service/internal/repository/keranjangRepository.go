@@ -28,9 +28,11 @@ func (r *keranjangRepository) GetAllByUser(userID string) ([]entity.Keranjang, e
 	return list, err
 }
 
-func (r *keranjangRepository) GetItemByID(id string) (*entity.KeranjangItem, error) {
+func (r *keranjangRepository) GetItemByIDForUser(id, userID string) (*entity.KeranjangItem, error) {
 	var item entity.KeranjangItem
-	err := r.db.First(&item, "id = ?", id).Error
+	err := r.db.Joins("JOIN keranjangs k ON k.id = keranjang_items.keranjang_id").
+		Where("keranjang_items.id = ? AND k.user_id = ?", id, userID).
+		First(&item).Error
 	return &item, err
 }
 
@@ -58,14 +60,31 @@ func (r *keranjangRepository) AddItem(keranjangID uuid.UUID, item *entity.Keranj
 	return r.db.Create(item).Error
 }
 
-func (r *keranjangRepository) UpdateItem(id string, quantity int, harga, subtotal float64) error {
-	return r.db.Model(&entity.KeranjangItem{}).Where("id = ?", id).Updates(map[string]interface{}{
-		"quantity": quantity, "harga": harga, "subtotal": subtotal,
-	}).Error
+func (r *keranjangRepository) UpdateItem(id, userID string, quantity int, harga, subtotal float64) error {
+	result := r.db.Model(&entity.KeranjangItem{}).
+		Where("id = ? AND keranjang_id IN (?)", id, r.db.Model(&entity.Keranjang{}).Select("id").Where("user_id = ?", userID)).
+		Updates(map[string]interface{}{
+			"quantity": quantity, "harga": harga, "subtotal": subtotal,
+		})
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected == 0 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
 }
 
-func (r *keranjangRepository) RemoveItem(id string) error {
-	return r.db.Delete(&entity.KeranjangItem{}, "id = ?", id).Error
+func (r *keranjangRepository) RemoveItem(id, userID string) error {
+	result := r.db.Where("id = ? AND keranjang_id IN (?)", id, r.db.Model(&entity.Keranjang{}).Select("id").Where("user_id = ?", userID)).
+		Delete(&entity.KeranjangItem{})
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected == 0 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
 }
 
 func (r *keranjangRepository) ClearKeranjang(keranjangID string) error {

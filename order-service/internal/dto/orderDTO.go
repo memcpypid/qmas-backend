@@ -8,14 +8,16 @@ import (
 )
 
 type OrderItemResponse struct {
-	ID        uuid.UUID `json:"id"`
-	OrderID   uuid.UUID `json:"order_id"`
-	ProdukID  uuid.UUID `json:"produk_id"`
-	GudangID  uuid.UUID `json:"gudang_id"`
-	Jumlah    int       `json:"jumlah"`
-	Harga     float64   `json:"harga"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	ID         uuid.UUID `json:"id"`
+	OrderID    uuid.UUID `json:"order_id"`
+	ProdukID   uuid.UUID `json:"produk_id"`
+	GudangID   uuid.UUID `json:"gudang_id"`
+	Jumlah     int       `json:"jumlah"`
+	Harga      float64   `json:"harga"`
+	NamaProduk string    `json:"nama_produk"`
+	KodeSKU    string    `json:"kode_sku"`
+	CreatedAt  time.Time `json:"created_at"`
+	UpdatedAt  time.Time `json:"updated_at"`
 }
 
 type OrderResponse struct {
@@ -48,14 +50,16 @@ type AlamatUserResponse struct {
 
 func FromOrderItem(it *entity.OrderItem) OrderItemResponse {
 	return OrderItemResponse{
-		ID:        it.ID,
-		OrderID:   it.OrderID,
-		ProdukID:  it.ProdukID,
-		GudangID:  it.GudangID,
-		Jumlah:    it.Jumlah,
-		Harga:     it.Harga,
-		CreatedAt: it.CreatedAt,
-		UpdatedAt: it.UpdatedAt,
+		ID:         it.ID,
+		OrderID:    it.OrderID,
+		ProdukID:   it.ProdukID,
+		GudangID:   it.GudangID,
+		Jumlah:     it.Jumlah,
+		Harga:      it.Harga,
+		NamaProduk: it.NamaProduk,
+		KodeSKU:    it.KodeSKU,
+		CreatedAt:  it.CreatedAt,
+		UpdatedAt:  it.UpdatedAt,
 	}
 }
 

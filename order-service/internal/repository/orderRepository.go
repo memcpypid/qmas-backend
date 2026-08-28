@@ -34,6 +34,13 @@ func (r *orderRepository) GetByID(id string) (*entity.Order, error) {
 	return &o, err
 }
 
+func (r *orderRepository) GetByNomorFaktur(nomorFaktur string) (*entity.Order, error) {
+	var o entity.Order
+	err := r.db.Preload("OrderItems").Preload("Pembayaran.DetailBayar").
+		First(&o, "nomor_faktur = ?", nomorFaktur).Error
+	return &o, err
+}
+
 func (r *orderRepository) Create(order *entity.Order) error {
 	return r.db.Create(order).Error
 }

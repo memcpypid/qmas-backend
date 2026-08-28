@@ -2,10 +2,10 @@
 
 Backend QMAS merupakan sistem **E-Commerce berbasis arsitektur Microservices** yang dirancang untuk mendukung penelitian skripsi berjudul:
 
-> **Analisis dan Implementasi Perbandingan Performa Antar-Service pada Arsitektur Microservices Menggunakan gRPC, RESTful API, dan Message Broker (RabbitMQ)**  
+> **Analisis dan Implementasi Perbandingan Performa Komunikasi Antar-Service Menggunakan gRPC dan HTTP RESTful**
 > *(Studi Kasus: Aplikasi E-Commerce QMAS M)*
 
-Sistem ini dikembangkan menggunakan **Golang**, **Gin Framework**, **gRPC**, **RabbitMQ**, serta **PostgreSQL dan MongoDB**, dan dideploy menggunakan **Kubernetes**.
+Sistem ini dikembangkan menggunakan **Golang**, **Gin Framework**, **gRPC**, **HTTP RESTful**, serta **PostgreSQL dan MongoDB**.
 
 ---
 
@@ -14,7 +14,6 @@ Sistem ini dikembangkan menggunakan **Golang**, **Gin Framework**, **gRPC**, **R
 - Membandingkan performa komunikasi antar-service menggunakan:
   - **RESTful API (synchronous)**
   - **gRPC (high-performance RPC)**
-  - **Event-Driven Architecture (RabbitMQ – asynchronous)**
 - Mengukur metrik performa seperti **response time, throughput, dan error rate** menggunakan **k6**
 
 ---
@@ -25,7 +24,6 @@ Setiap layanan (service) berdiri sendiri (*loosely coupled*), memiliki tanggung 
 Komunikasi antar-service dilakukan melalui:
 - **REST API (HTTP/JSON)** → komunikasi sinkron
 - **gRPC (HTTP/2 + Protobuf)** → komunikasi sinkron berperforma tinggi
-- **RabbitMQ** → komunikasi asinkron berbasis event
 
 ---
 
@@ -77,7 +75,7 @@ Mengelola harga produk secara terpisah dari data produk, meliputi:
 Mengelola ketersediaan stok produk, termasuk:
 - Penambahan dan pengurangan stok
 - Sinkronisasi dengan gudang
-- Event stok berubah menggunakan RabbitMQ
+- Mendukung jalur komunikasi HTTP RESTful dan gRPC
 
 ---
 
@@ -109,7 +107,7 @@ Mengelola pesanan pengguna, termasuk:
 Mencatat seluruh pergerakan stok, meliputi:
 - Mutasi masuk & keluar
 - Audit log stok
-- Event-driven update menggunakan RabbitMQ
+- Update stok melalui HTTP RESTful atau gRPC
 
 ---
 
@@ -126,7 +124,7 @@ Service ini dioptimalkan untuk query baca (*read-heavy*).
 Mengelola proses checkout pengguna:
 - Validasi keranjang
 - Konfirmasi pembayaran
-- Trigger event order & notifikasi
+- Integrasi order dan notifikasi
 
 ---
 
@@ -135,7 +133,7 @@ Mengirim notifikasi ke aplikasi web:
 - Status order
 - Promo
 - Informasi sistem  
-Menggunakan **event dari RabbitMQ**.
+Terintegrasi dengan layanan bisnis melalui API internal.
 
 ---
 
@@ -151,7 +149,6 @@ Mengirim push notification ke aplikasi mobile:
 - **Bahasa**: Golang
 - **Framework**: Gin (REST API)
 - **RPC**: gRPC
-- **Message Broker**: RabbitMQ
 - **Database**: PostgreSQL, MongoDB
 - **Containerization**: Docker
 - **Orchestration**: Kubernetes
@@ -161,7 +158,7 @@ Mengirim push notification ke aplikasi mobile:
 
 ## 📊 Pengujian Performa
 Pengujian performa dilakukan untuk membandingkan:
-- REST vs gRPC vs RabbitMQ
+- HTTP RESTful vs gRPC
 - Latency
 - Throughput
 - Error Rate
@@ -172,4 +169,3 @@ Hasil pengujian digunakan sebagai bahan analisis pada penelitian skripsi.
 
 ## 📌 Catatan
 Repository ini dibuat untuk **kepentingan akademik dan penelitian**, serta dapat dikembangkan lebih lanjut sebagai sistem e-commerce skala besar.
-

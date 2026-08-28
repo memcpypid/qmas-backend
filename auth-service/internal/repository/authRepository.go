@@ -3,16 +3,19 @@ package repository
 import (
 	"auth-service/internal/entity"
 	"auth-service/internal/service"
+	sessionstore "auth-service/internal/session"
+	"context"
 
 	"gorm.io/gorm"
 )
 
 type authRepository struct {
-	db *gorm.DB
+	db       *gorm.DB
+	sessions *sessionstore.Store
 }
 
-func NewAuthRepository(db *gorm.DB) service.AuthRepository {
-	return &authRepository{db: db}
+func NewAuthRepository(db *gorm.DB, sessions *sessionstore.Store) service.AuthRepository {
+	return &authRepository{db: db, sessions: sessions}
 }
 
 func (r *authRepository) FindUserByEmail(email string) (*entity.UserAdmin, error) {
@@ -62,27 +65,23 @@ func (r *authRepository) UpdateDataUser(data *entity.DataUserAdmin) error {
 }
 
 func (r *authRepository) CreateSession(session *entity.Session) error {
-	return r.db.Create(session).Error
+	return r.sessions.Create(context.Background(), session)
 }
 
 func (r *authRepository) FindSessionByToken(hashedToken string) (*entity.Session, error) {
-	var s entity.Session
-	err := r.db.Where("refresh_token = ?", hashedToken).First(&s).Error
-	return &s, err
+	return r.sessions.FindByToken(context.Background(), hashedToken)
 }
 
 func (r *authRepository) FindSessionByID(id, userID string) (*entity.Session, error) {
-	var s entity.Session
-	err := r.db.First(&s, "id = ? AND user_id = ?", id, userID).Error
-	return &s, err
+	return r.sessions.FindByID(context.Background(), id, userID)
 }
 
 func (r *authRepository) DeleteSessionByUserID(userID string) error {
-	return r.db.Where("user_id = ?", userID).Delete(&entity.Session{}).Error
+	return r.sessions.DeleteByUserID(context.Background(), userID)
 }
 
 func (r *authRepository) DeleteSession(id string) error {
-	return r.db.Delete(&entity.Session{}, "id = ?", id).Error
+	return r.sessions.Delete(context.Background(), id)
 }
 
 func (r *authRepository) GetAllDaerah() ([]entity.Daerah, error) {

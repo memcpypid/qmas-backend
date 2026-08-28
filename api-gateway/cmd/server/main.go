@@ -29,13 +29,18 @@ func main() {
 	}
 
 	config.Load()
+	redisClient, err := config.NewRedis()
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer redisClient.Close()
 
 	gin.SetMode(os.Getenv("GIN_MODE"))
 	router := gin.New()
 	router.Use(gin.Recovery())
 	router.Use(middleware.CORS())
 	router.Use(middleware.Logger())
-	router.Use(middleware.JWTAuth())
+	router.Use(middleware.JWTAuth(redisClient))
 
 	// Health check
 	router.GET("/health", func(c *gin.Context) {

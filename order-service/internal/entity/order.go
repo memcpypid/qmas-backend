@@ -10,7 +10,7 @@ import (
 type Order struct {
 	ID          uuid.UUID   `gorm:"type:uuid;default:uuid_generate_v4();primaryKey"`
 	DataUserID  uuid.UUID   `gorm:"type:uuid;not null"`
-	NomorFaktur string      `gorm:"not null"`
+	NomorFaktur string      `gorm:"not null;uniqueIndex"`
 	AlamatID    uuid.UUID   `gorm:"type:uuid;not null"`
 	TotalHarga  float64     `gorm:"not null"`
 	Status      string      `gorm:"type:varchar(50);not null;default:'PENDING'"`
@@ -23,12 +23,14 @@ type Order struct {
 }
 
 type OrderItem struct {
-	ID       uuid.UUID `gorm:"type:uuid;default:uuid_generate_v4();primaryKey"`
-	OrderID  uuid.UUID `gorm:"type:uuid;not null"`
-	ProdukID uuid.UUID `gorm:"type:uuid;not null"`
-	GudangID uuid.UUID `gorm:"type:uuid;not null"`
-	Jumlah   int       `gorm:"not null"`
-	Harga    float64   `gorm:"not null"`
+	ID         uuid.UUID `gorm:"type:uuid;default:uuid_generate_v4();primaryKey"`
+	OrderID    uuid.UUID `gorm:"type:uuid;not null"`
+	ProdukID   uuid.UUID `gorm:"type:uuid;not null"`
+	GudangID   uuid.UUID `gorm:"type:uuid;not null"`
+	Jumlah     int       `gorm:"not null"`
+	Harga      float64   `gorm:"not null"`
+	NamaProduk string    `gorm:"type:varchar(255);not null;default:''"`
+	KodeSKU    string    `gorm:"type:varchar(100);not null;default:''"`
 
 	CreatedAt time.Time
 	UpdatedAt time.Time

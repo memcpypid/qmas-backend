@@ -30,20 +30,30 @@ func (s *orderService) GetByID(id string) (*entity.Order, error) {
 }
 
 func (s *orderService) CreateOrder(input CreateOrderInput) (*entity.Order, error) {
+	if existing, err := s.repo.GetByNomorFaktur(input.NomorFaktur); err == nil {
+		if existing.Status == "FAILED" || existing.Status == "COMPENSATION_REQUIRED" {
+			return nil, fmt.Errorf("percobaan order sebelumnya berstatus %s; gunakan idempotency key baru", existing.Status)
+		}
+		return existing, nil
+	}
 	produkIDs := make([]string, len(input.Items))
 	for i, it := range input.Items {
 		produkIDs[i] = it.ProdukID.String()
 	}
 	tanggal := time.Now().Format("2006-01-02")
 
-	type localProduk struct{ Harga float64 }
+	type localProduk struct {
+		Harga   float64
+		Nama    string
+		KodeSKU string
+	}
 	produkMap := map[string]*localProduk{}
 
 	if config.CommProtocol == "http" {
 		if config.ProdukHTTP != nil {
 			if m, err := config.ProdukHTTP.GetProdukByIDList(produkIDs); err == nil {
 				for id, p := range m {
-					produkMap[id] = &localProduk{Harga: float64(p.Harga)}
+					produkMap[id] = &localProduk{Harga: float64(p.Harga), Nama: p.Nama, KodeSKU: p.KodeSku}
 				}
 			}
 		}
@@ -53,7 +63,7 @@ func (s *orderService) CreateOrder(input CreateOrderInput) (*entity.Order, error
 		if config.ProdukGRPCClient != nil {
 			if produkResp, err := config.ProdukGRPCClient.GetProdukByIDList(ctx, &produkproto.ProdukRequestByIDList{ProdukId: produkIDs}); err == nil {
 				for id, p := range produkResp.Produk {
-					produkMap[id] = &localProduk{Harga: p.Harga}
+					produkMap[id] = &localProduk{Harga: p.Harga, Nama: p.Nama, KodeSKU: p.KodeSku}
 				}
 			}
 		}
@@ -72,11 +82,13 @@ func (s *orderService) CreateOrder(input CreateOrderInput) (*entity.Order, error
 		subtotal := float64(it.Jumlah) * p.Harga
 		totalHarga += subtotal
 		items = append(items, entity.OrderItem{
-			ID:       uuid.New(),
-			ProdukID: it.ProdukID,
-			GudangID: it.GudangID,
-			Jumlah:   it.Jumlah,
-			Harga:    p.Harga,
+			ID:         uuid.New(),
+			ProdukID:   it.ProdukID,
+			GudangID:   it.GudangID,
+			Jumlah:     it.Jumlah,
+			Harga:      p.Harga,
+			NamaProduk: p.Nama,
+			KodeSKU:    p.KodeSKU,
 		})
 	}
 
@@ -93,42 +105,63 @@ func (s *orderService) CreateOrder(input CreateOrderInput) (*entity.Order, error
 		return nil, err
 	}
 
-	// Deduct stock via StokService (gRPC atau HTTP sesuai COMM_PROTOCOL)
-	for _, it := range input.Items {
-		ket := fmt.Sprintf("Order %s", order.NomorFaktur)
-		var stokErr error
-		if config.CommProtocol == "http" {
-			if config.StokHTTP != nil {
-				resp, err := config.StokHTTP.TransaksiStok(it.GudangID.String(), it.ProdukID.String(), tanggal, "PENJUALAN", it.Jumlah, ket)
-				if err != nil {
-					stokErr = err
-				} else if !resp.Success {
-					stokErr = fmt.Errorf("%s", resp.Message)
-				}
-			}
-		} else {
-			stokCtx, stokCancel := context.WithTimeout(context.Background(), 10*time.Second)
-			if config.StokGRPCClient != nil {
-				req := &stokproto.TransaksiStokRequest{
-					GudangId: it.GudangID.String(), ProdukId: it.ProdukID.String(),
-					Tanggal: tanggal, Jenis: stokproto.JenisTransaksi_PENJUALAN,
-					Jumlah: int32(it.Jumlah), Keterangan: ket,
-				}
-				if resp, err := config.StokGRPCClient.TransaksiStok(stokCtx, req); err != nil {
-					stokErr = err
-				} else if !resp.Success {
-					stokErr = fmt.Errorf("%s", resp.Message)
-				}
-			}
-			stokCancel()
-		}
+	// Synchronous saga: compensate every successful deduction if a later item fails.
+	completed := make([]OrderItemInput, 0, len(input.Items))
+	for index, it := range input.Items {
+		operationKey := fmt.Sprintf("%s:item:%d", order.NomorFaktur, index)
+		stokErr := s.transaksiStok(it, tanggal, "PENJUALAN", stokproto.JenisTransaksi_PENJUALAN, operationKey)
 		if stokErr != nil {
-			s.repo.UpdateStatus(order.ID.String(), "FAILED")
+			compensationFailed := false
+			for i := len(completed) - 1; i >= 0; i-- {
+				rollbackKey := fmt.Sprintf("%s:rollback:%d", order.NomorFaktur, i)
+				if err := s.transaksiStok(completed[i], tanggal, "RETUR_KONSUMEN", stokproto.JenisTransaksi_RETUR_KONSUMEN, rollbackKey); err != nil {
+					compensationFailed = true
+				}
+			}
+			status := "FAILED"
+			if compensationFailed {
+				status = "COMPENSATION_REQUIRED"
+			}
+			s.repo.UpdateStatus(order.ID.String(), status)
 			return nil, fmt.Errorf("gagal memotong stok: %s", stokErr.Error())
 		}
+		completed = append(completed, it)
 	}
 
 	return order, nil
+}
+
+func (s *orderService) transaksiStok(it OrderItemInput, tanggal, httpJenis string, grpcJenis stokproto.JenisTransaksi, operationKey string) error {
+	keterangan := "operation_key=" + operationKey
+	if config.CommProtocol == "http" {
+		if config.StokHTTP == nil {
+			return errors.New("HTTP stok client belum terinisialisasi")
+		}
+		resp, err := config.StokHTTP.TransaksiStok(it.GudangID.String(), it.ProdukID.String(), tanggal, httpJenis, it.Jumlah, keterangan)
+		if err != nil {
+			return err
+		}
+		if !resp.Success {
+			return errors.New(resp.Message)
+		}
+		return nil
+	}
+	if config.StokGRPCClient == nil {
+		return errors.New("gRPC stok client belum terinisialisasi")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	resp, err := config.StokGRPCClient.TransaksiStok(ctx, &stokproto.TransaksiStokRequest{
+		GudangId: it.GudangID.String(), ProdukId: it.ProdukID.String(), Tanggal: tanggal,
+		Jenis: grpcJenis, Jumlah: int32(it.Jumlah), Keterangan: keterangan,
+	})
+	if err != nil {
+		return err
+	}
+	if !resp.Success {
+		return errors.New(resp.Message)
+	}
+	return nil
 }
 
 func (s *orderService) UpdateStatus(id, status string) error {

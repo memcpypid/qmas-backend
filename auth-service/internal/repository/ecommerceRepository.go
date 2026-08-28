@@ -3,16 +3,19 @@ package repository
 import (
 	"auth-service/internal/entity"
 	"auth-service/internal/service"
+	sessionstore "auth-service/internal/session"
+	"context"
 
 	"gorm.io/gorm"
 )
 
 type ecommerceRepository struct {
-	db *gorm.DB
+	db       *gorm.DB
+	sessions *sessionstore.Store
 }
 
-func NewEcommerceRepository(db *gorm.DB) service.EcommerceRepository {
-	return &ecommerceRepository{db: db}
+func NewEcommerceRepository(db *gorm.DB, sessions *sessionstore.Store) service.EcommerceRepository {
+	return &ecommerceRepository{db: db, sessions: sessions}
 }
 
 func (r *ecommerceRepository) FindByEmail(email string) (*entity.UserEcommerce, error) {
@@ -93,21 +96,17 @@ func (r *ecommerceRepository) CreateDistributor(d *entity.Distributor) error {
 }
 
 func (r *ecommerceRepository) CreateSession(s *entity.Session) error {
-	return r.db.Create(s).Error
+	return r.sessions.Create(context.Background(), s)
 }
 
 func (r *ecommerceRepository) FindSessionByToken(hashed string) (*entity.Session, error) {
-	var s entity.Session
-	err := r.db.First(&s, "refresh_token = ? AND is_active = true", hashed).Error
-	return &s, err
+	return r.sessions.FindByToken(context.Background(), hashed)
 }
 
 func (r *ecommerceRepository) FindSessionByID(id, userID string) (*entity.Session, error) {
-	var s entity.Session
-	err := r.db.First(&s, "id = ? AND user_id = ?", id, userID).Error
-	return &s, err
+	return r.sessions.FindByID(context.Background(), id, userID)
 }
 
 func (r *ecommerceRepository) DeleteSessionByUserID(userID string) error {
-	return r.db.Model(&entity.Session{}).Where("user_id = ?", userID).Update("is_active", false).Error
+	return r.sessions.DeleteByUserID(context.Background(), userID)
 }

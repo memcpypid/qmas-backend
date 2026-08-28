@@ -98,7 +98,7 @@ func (s *keranjangService) AddItem(userID, gudangID string, input KeranjangItemI
 	if existing, err := s.repo.FindItem(k.ID, input.ProdukID); err == nil {
 		qty := existing.Quantity + input.Quantity
 		subtotal := float64(qty) * harga
-		return s.repo.UpdateItem(existing.ID.String(), qty, harga, subtotal)
+		return s.repo.UpdateItem(existing.ID.String(), userID, qty, harga, subtotal)
 	} else if !errors.Is(err, gorm.ErrRecordNotFound) {
 		return err
 	}
@@ -115,17 +115,20 @@ func (s *keranjangService) AddItem(userID, gudangID string, input KeranjangItemI
 	return s.repo.AddItem(k.ID, item)
 }
 
-func (s *keranjangService) UpdateItem(id string, quantity int) error {
-	item, err := s.repo.GetItemByID(id)
+func (s *keranjangService) UpdateItem(id, userID string, quantity int) error {
+	if quantity <= 0 {
+		return errors.New("quantity harus lebih dari 0")
+	}
+	item, err := s.repo.GetItemByIDForUser(id, userID)
 	if err != nil {
 		return err
 	}
 	subtotal := float64(quantity) * item.Harga
-	return s.repo.UpdateItem(id, quantity, item.Harga, subtotal)
+	return s.repo.UpdateItem(id, userID, quantity, item.Harga, subtotal)
 }
 
-func (s *keranjangService) RemoveItem(id string) error {
-	return s.repo.RemoveItem(id)
+func (s *keranjangService) RemoveItem(id, userID string) error {
+	return s.repo.RemoveItem(id, userID)
 }
 
 func (s *keranjangService) ClearKeranjang(userID, gudangID string) error {

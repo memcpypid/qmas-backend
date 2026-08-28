@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"crypto/sha256"
 	"fmt"
 	"net/http"
 	httpclient "order-service/internal/client/http"
@@ -69,7 +70,10 @@ func (h *OrderHandler) enrichOrders(list []entity.Order) []gin.H {
 		dataUserIDs = append(dataUserIDs, id)
 	}
 
-	type produkData struct{ Nama, KodeSku, Kemasan, Satuan, Kategori string; JumlahIsi int32 }
+	type produkData struct {
+		Nama, KodeSku, Kemasan, Satuan, Kategori string
+		JumlahIsi                                int32
+	}
 	type gudangData struct{ Nama string }
 
 	normProduk := map[string]*produkData{}
@@ -129,7 +133,9 @@ func (h *OrderHandler) enrichOrders(list []entity.Order) []gin.H {
 		for _, it := range o.OrderItems {
 			p := normProduk[it.ProdukID.String()]
 			g := normGudang[it.GudangID.String()]
-			produkInfo := gin.H{}
+			// Historical orders remain readable after a product is archived or the
+			// product service is temporarily unavailable.
+			produkInfo := gin.H{"nama": it.NamaProduk, "kode_sku": it.KodeSKU}
 			if p != nil {
 				produkInfo = gin.H{
 					"nama": p.Nama, "kode_sku": p.KodeSku, "kemasan": p.Kemasan,
@@ -163,7 +169,7 @@ func (h *OrderHandler) enrichOrders(list []entity.Order) []gin.H {
 		out = append(out, gin.H{
 			"id": o.ID, "nomor_faktur": o.NomorFaktur, "status": o.Status,
 			"total_harga": o.TotalHarga, "created_at": o.CreatedAt, "updated_at": o.UpdatedAt,
-			"customer": customer, "alamat": alamat, "items": items,
+			"customer": customer, "alamat": alamat, "items": items, "order_items": items,
 			"pembayaran": dto.FromPembayaran(&o.Pembayaran),
 		})
 	}
@@ -196,14 +202,39 @@ func (h *OrderHandler) CreateOrder(c *gin.Context) {
 		return
 	}
 
-	dataUserID, _ := uuid.Parse(req.DataUserID)
-	alamatID, _ := uuid.Parse(req.AlamatID)
-	nomorFaktur := fmt.Sprintf("INV-%s-%d", userID, time.Now().UnixNano())
+	dataUserID, err := uuid.Parse(req.DataUserID)
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, "data_user_id tidak valid", err.Error())
+		return
+	}
+	alamatID, err := uuid.Parse(req.AlamatID)
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, "alamat_id tidak valid", err.Error())
+		return
+	}
+	idempotencyKey := c.GetHeader("Idempotency-Key")
+	if idempotencyKey == "" {
+		idempotencyKey = uuid.NewString()
+	}
+	digest := sha256.Sum256([]byte(userID.(string) + ":" + idempotencyKey))
+	nomorFaktur := fmt.Sprintf("INV-%x", digest[:16])
 
 	var items []service.OrderItemInput
 	for _, it := range req.Items {
-		produkID, _ := uuid.Parse(it.ProdukID)
-		gudangID, _ := uuid.Parse(it.GudangID)
+		produkID, err := uuid.Parse(it.ProdukID)
+		if err != nil {
+			response.Error(c, http.StatusBadRequest, "produk_id tidak valid", err.Error())
+			return
+		}
+		gudangID, err := uuid.Parse(it.GudangID)
+		if err != nil {
+			response.Error(c, http.StatusBadRequest, "gudang_id tidak valid", err.Error())
+			return
+		}
+		if it.Jumlah <= 0 {
+			response.Error(c, http.StatusBadRequest, "jumlah item harus lebih dari 0", "")
+			return
+		}
 		items = append(items, service.OrderItemInput{
 			ProdukID: produkID,
 			GudangID: gudangID,

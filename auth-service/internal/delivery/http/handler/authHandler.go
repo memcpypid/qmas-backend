@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"auth-service/internal/config"
 	"auth-service/internal/dto"
 	"auth-service/internal/entity"
 	"auth-service/internal/service"
@@ -14,15 +13,17 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
+	"gorm.io/gorm"
 )
 
 type AuthHandler struct {
 	svc    service.AuthService
+	db     *gorm.DB
 	logger *zap.Logger
 }
 
-func NewAuthHandler(svc service.AuthService, logger *zap.Logger) *AuthHandler {
-	return &AuthHandler{svc: svc, logger: logger}
+func NewAuthHandler(svc service.AuthService, db *gorm.DB, logger *zap.Logger) *AuthHandler {
+	return &AuthHandler{svc: svc, db: db, logger: logger}
 }
 
 func (h *AuthHandler) Login(c *gin.Context) {
@@ -235,7 +236,7 @@ func (h *AuthHandler) InternalGetAdminUserList(c *gin.Context) {
 		return
 	}
 	var users []entity.UserAdmin
-	if err := config.DB.Preload("DataUser").Preload("DataUser.Daerah").Preload("DataUser.Wilayah").
+	if err := h.db.Preload("DataUser").Preload("DataUser.Daerah").Preload("DataUser.Wilayah").
 		Where("id IN ?", req.UserIDs).Find(&users).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return

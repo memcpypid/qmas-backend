@@ -2,6 +2,7 @@ package handler
 
 import (
 	"net/http"
+	"strings"
 	"time"
 
 	"stok-service/internal/config"
@@ -131,9 +132,34 @@ func (h *StokHandler) InternalTransaksiStok(c *gin.Context) {
 		return
 	}
 
-	gudangID, _ := uuid.Parse(req.GudangID)
-	produkID, _ := uuid.Parse(req.ProdukID)
+	gudangID, err := uuid.Parse(req.GudangID)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "gudang_id tidak valid"})
+		return
+	}
+	produkID, err := uuid.Parse(req.ProdukID)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "produk_id tidak valid"})
+		return
+	}
+	if req.Jumlah <= 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "jumlah harus lebih dari 0"})
+		return
+	}
 	ket := req.Keterangan
+	operationKey := strings.TrimPrefix(req.Keterangan, "operation_key=")
+	if operationKey == req.Keterangan {
+		operationKey = ""
+	}
+	alreadyCompleted, err := h.svc.ClaimOperation(operationKey)
+	if err != nil {
+		c.JSON(http.StatusConflict, gin.H{"success": false, "message": err.Error()})
+		return
+	}
+	if alreadyCompleted {
+		c.JSON(http.StatusOK, gin.H{"success": true, "message": "Transaksi stok sudah pernah diproses"})
+		return
+	}
 
 	var errTx error
 	switch req.Jenis {
@@ -192,12 +218,18 @@ func (h *StokHandler) InternalTransaksiStok(c *gin.Context) {
 			Keterangan: &ket, UserID: uuid.Nil.String(),
 		})
 	default:
+		h.svc.ReleaseOperation(operationKey)
 		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": "jenis transaksi tidak dikenali"})
 		return
 	}
 
 	if errTx != nil {
+		h.svc.ReleaseOperation(operationKey)
 		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": errTx.Error()})
+		return
+	}
+	if err := h.svc.CompleteOperation(operationKey); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": "gagal menyelesaikan idempotency ledger"})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"success": true, "message": "Transaksi stok berhasil"})

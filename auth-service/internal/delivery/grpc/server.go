@@ -8,7 +8,6 @@ import (
 	"os"
 
 	"auth-service/auth-service/proto"
-	"auth-service/internal/config"
 	"auth-service/internal/entity"
 	"auth-service/internal/utils"
 
@@ -16,10 +15,12 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/reflection"
 	"google.golang.org/grpc/status"
+	"gorm.io/gorm"
 )
 
 type AuthServer struct {
 	proto.UnimplementedAuthServiceServer
+	db *gorm.DB
 }
 
 func (s *AuthServer) ValidateAccessToken(ctx context.Context, req *proto.ValidateRequest) (*proto.ValidateResponse, error) {
@@ -38,7 +39,7 @@ func (s *AuthServer) ValidateAccessToken(ctx context.Context, req *proto.Validat
 
 func (s *AuthServer) UserData(ctx context.Context, req *proto.UserDataRequest) (*proto.UserDataResponse, error) {
 	var user entity.UserAdmin
-	err := config.DB.Preload("DataUser").
+	err := s.db.Preload("DataUser").
 		Preload("DataUser.Wilayah").
 		Preload("DataUser.Daerah").
 		First(&user, "id = ?", req.GetUserID()).Error
@@ -53,8 +54,8 @@ func (s *AuthServer) UserData(ctx context.Context, req *proto.UserDataRequest) (
 		Alamat:       user.DataUser.Alamat,
 		NamaDaerah:   user.DataUser.Daerah.NamaDaerah,
 		NamaWilayah:  user.DataUser.Wilayah.NamaWilayah,
-		Valid:         true,
-		Message:       "Berhasil!",
+		Valid:        true,
+		Message:      "Berhasil!",
 	}, nil
 }
 
@@ -63,7 +64,7 @@ func (s *AuthServer) UserDataList(ctx context.Context, req *proto.UserDataReques
 		return &proto.UserDataResponseList{Users: map[string]*proto.UserDataResponse{}}, nil
 	}
 	var users []entity.UserAdmin
-	if err := config.DB.Preload("DataUser").Preload("DataUser.Daerah").Preload("DataUser.Wilayah").
+	if err := s.db.Preload("DataUser").Preload("DataUser.Daerah").Preload("DataUser.Wilayah").
 		Where("id IN ?", req.UserID).Find(&users).Error; err != nil {
 		return nil, status.Errorf(codes.Internal, "Gagal: %v", err)
 	}
@@ -85,14 +86,14 @@ func (s *AuthServer) UserDataList(ctx context.Context, req *proto.UserDataReques
 var listener net.Listener
 var grpcServer *grpc.Server
 
-func InitGRPCServer() error {
+func InitGRPCServer(db *gorm.DB) error {
 	var err error
 	listener, err = net.Listen("tcp", os.Getenv("GRPC_AUTH"))
 	if err != nil {
 		return fmt.Errorf("gagal listen: %v", err)
 	}
 	grpcServer = grpc.NewServer()
-	proto.RegisterAuthServiceServer(grpcServer, &AuthServer{})
+	proto.RegisterAuthServiceServer(grpcServer, &AuthServer{db: db})
 	reflection.Register(grpcServer)
 	return nil
 }

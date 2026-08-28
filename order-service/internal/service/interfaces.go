@@ -12,6 +12,7 @@ import (
 type OrderRepository interface {
 	GetAll(userID string, limit, offset int) ([]entity.Order, int64, error)
 	GetByID(id string) (*entity.Order, error)
+	GetByNomorFaktur(nomorFaktur string) (*entity.Order, error)
 	GetByEcommerceUserID(userID string, limit, offset int) ([]entity.Order, int64, error)
 	GetByAdminUserID(userID string, limit, offset int) ([]entity.Order, int64, error)
 	CountByEcommerceUserID(userID string) (int64, error)
@@ -75,7 +76,6 @@ type CreateAlamatInput struct {
 	Longitude  *float64
 	FotoAlamat *string
 }
-
 
 // --- MetodePembayaran ---
 

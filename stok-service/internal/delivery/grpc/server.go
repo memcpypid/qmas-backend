@@ -6,6 +6,7 @@ import (
 	"log"
 	"net"
 	"os"
+	"strings"
 	"time"
 
 	"stok-service/internal/config"
@@ -228,6 +229,23 @@ func (s *StokServer) GetStokPenjualan(ctx context.Context, req *proto.StokPenjua
 
 // === TransaksiStok ===
 func (s *StokServer) TransaksiStok(ctx context.Context, req *proto.TransaksiStokRequest) (*proto.TransaksiStokResponse, error) {
+	operationKey := strings.TrimPrefix(req.Keterangan, "operation_key=")
+	if operationKey == req.Keterangan {
+		operationKey = ""
+	}
+	alreadyCompleted, err := s.svc.ClaimOperation(operationKey)
+	if err != nil {
+		return &proto.TransaksiStokResponse{Success: false, Message: err.Error()}, nil
+	}
+	if alreadyCompleted {
+		return &proto.TransaksiStokResponse{Success: true, Message: "Transaksi stok sudah pernah diproses"}, nil
+	}
+	failed := true
+	defer func() {
+		if failed {
+			_ = s.svc.ReleaseOperation(operationKey)
+		}
+	}()
 	gudangID, err := uuid.Parse(req.GudangId)
 	if err != nil {
 		return &proto.TransaksiStokResponse{Success: false, Message: "gudang_id tidak valid"}, nil
@@ -316,6 +334,12 @@ func (s *StokServer) TransaksiStok(ctx context.Context, req *proto.TransaksiStok
 		return &proto.TransaksiStokResponse{Success: false, Message: "jenis transaksi tidak dikenali"}, nil
 	}
 
+	// The stock mutation has committed. From this point the ledger must remain
+	// PROCESSING on failure so a retry cannot apply the mutation twice.
+	failed = false
+	if err := s.svc.CompleteOperation(operationKey); err != nil {
+		return &proto.TransaksiStokResponse{Success: false, Message: "gagal menyelesaikan idempotency ledger"}, nil
+	}
 	return &proto.TransaksiStokResponse{Success: true, Message: "Transaksi stok berhasil"}, nil
 }
 
