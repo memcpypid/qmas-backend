@@ -160,7 +160,7 @@ func (h *GudangHandler) InternalGetGudangByID(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{"data": gin.H{
 		"id": g.ID.String(), "nama": g.Nama, "alamat": g.Alamat,
-		"daerah_id": g.DaerahID.String(), "wilayah_id": g.WilayahID.String(), "aktif": g.Aktif,
+		"daerah_id": g.DaerahID.String(), "wilayah_id": g.WilayahID.String(), "tipe": g.Tipe, "aktif": g.Aktif,
 	}})
 }
 
@@ -175,7 +175,7 @@ func (h *GudangHandler) InternalGetAllGudang(c *gin.Context) {
 	for _, g := range list {
 		gudangs = append(gudangs, gin.H{
 			"id": g.ID.String(), "nama": g.Nama, "alamat": g.Alamat,
-			"daerah_id": g.DaerahID.String(), "wilayah_id": g.WilayahID.String(), "aktif": g.Aktif,
+			"daerah_id": g.DaerahID.String(), "wilayah_id": g.WilayahID.String(), "tipe": g.Tipe, "aktif": g.Aktif,
 		})
 	}
 	c.JSON(http.StatusOK, gin.H{"data": gin.H{"gudangs": gudangs}})
@@ -194,6 +194,19 @@ func (h *GudangHandler) InternalGetGudangByUserID(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{"data": gin.H{
 		"id": g.ID.String(), "nama": g.Nama, "alamat": g.Alamat,
-		"daerah_id": g.DaerahID.String(), "wilayah_id": g.WilayahID.String(), "aktif": g.Aktif,
+		"daerah_id": g.DaerahID.String(), "wilayah_id": g.WilayahID.String(), "tipe": g.Tipe, "aktif": g.Aktif,
 	}})
+}
+
+func (h *GudangHandler) InternalGetAllGudangByUserID(c *gin.Context) {
+	list, err := h.svc.GetAllByUserID(c.Param("userId"))
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, "Gagal mengambil gudang", err.Error())
+		return
+	}
+	out := make([]gin.H, 0, len(list))
+	for _, g := range list {
+		out = append(out, gin.H{"id": g.ID.String(), "nama": g.Nama, "tipe": g.Tipe, "aktif": g.Aktif})
+	}
+	c.JSON(http.StatusOK, gin.H{"data": out})
 }

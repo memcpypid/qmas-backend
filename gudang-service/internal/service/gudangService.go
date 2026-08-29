@@ -26,6 +26,9 @@ func (s *gudangService) GetByID(id string) (*entity.Gudang, error) {
 func (s *gudangService) GetByUserID(userID string) (*entity.Gudang, error) {
 	return s.repo.GetByUserID(userID)
 }
+func (s *gudangService) GetAllByUserID(userID string) ([]entity.Gudang, error) {
+	return s.repo.GetAllByUserID(userID)
+}
 
 func (s *gudangService) GetMutasiList(userID string) ([]entity.Gudang, error) {
 	return s.repo.GetMutasiList(userID)

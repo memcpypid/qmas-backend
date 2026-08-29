@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type stokService struct {
@@ -17,6 +18,135 @@ type stokService struct {
 	db           *gorm.DB
 	produkClient ProdukClient
 	gudangClient GudangClient
+}
+
+func (u *stokService) TransferMutasi(operationKey, gudangAsalID, gudangTujuanID string, items []TransferItem) error {
+	if operationKey == "" {
+		return errors.New("operation_key wajib diisi")
+	}
+	asal, err := uuid.Parse(gudangAsalID)
+	if err != nil {
+		return errors.New("gudang asal tidak valid")
+	}
+	tujuan, err := uuid.Parse(gudangTujuanID)
+	if err != nil {
+		return errors.New("gudang tujuan tidak valid")
+	}
+	today := time.Now()
+	return u.db.Transaction(func(tx *gorm.DB) error {
+		var op entity.StokOperation
+		err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&op, "operation_key = ?", operationKey).Error
+		if err == nil {
+			if op.Status == "COMPLETED" {
+				return nil
+			}
+			return errors.New("operasi stok sedang diproses")
+		}
+		if !errors.Is(err, gorm.ErrRecordNotFound) {
+			return err
+		}
+		op = entity.StokOperation{OperationKey: operationKey, Status: "PROCESSING"}
+		if err = tx.Create(&op).Error; err != nil {
+			return err
+		}
+		for _, item := range items {
+			if item.Jumlah <= 0 {
+				return errors.New("jumlah harus lebih dari 0")
+			}
+			produk, e := uuid.Parse(item.ProdukID)
+			if e != nil {
+				return errors.New("produk tidak valid")
+			}
+			var stokAsal entity.StokMasukHarian
+			if e = tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("gudang_id = ? AND produk_id = ? AND DATE(tanggal) = ?", asal, produk, today.Format("2006-01-02")).First(&stokAsal).Error; e != nil {
+				return errors.New("stok gudang pemasok hari ini tidak ditemukan")
+			}
+			if stokAsal.StokAkhirBaik < item.Jumlah {
+				return fmt.Errorf("stok produk %s tidak mencukupi", item.ProdukID)
+			}
+			stokAsal.StokAkhirBaik -= item.Jumlah
+			stokAsal.TotalStokAkhir -= item.Jumlah
+			if e = tx.Save(&stokAsal).Error; e != nil {
+				return e
+			}
+			var keluar entity.StokKeluarHarian
+			e = tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("gudang_id = ? AND produk_id = ? AND DATE(tanggal) = ?", asal, produk, today.Format("2006-01-02")).First(&keluar).Error
+			if errors.Is(e, gorm.ErrRecordNotFound) {
+				keluar = entity.StokKeluarHarian{ID: uuid.New(), GudangID: asal, ProdukID: produk, Tanggal: today}
+				if e = tx.Create(&keluar).Error; e != nil {
+					return e
+				}
+			} else if e != nil {
+				return e
+			}
+			keluar.JmlMutasiKeluar += item.Jumlah
+			if e = tx.Save(&keluar).Error; e != nil {
+				return e
+			}
+			if e = tx.Create(&entity.LogStokKeluar{ID: uuid.New(), StokKeluarHarianID: keluar.ID, Jam: today, TipeKeluar: entity.TipeMutasiKeluar, Jumlah: item.Jumlah, Keterangan: "Purchase Order " + operationKey}).Error; e != nil {
+				return e
+			}
+			var stokTujuan entity.StokMasukHarian
+			e = tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("gudang_id = ? AND produk_id = ? AND DATE(tanggal) = ?", tujuan, produk, today.Format("2006-01-02")).First(&stokTujuan).Error
+			if errors.Is(e, gorm.ErrRecordNotFound) {
+				stokTujuan = entity.StokMasukHarian{ID: uuid.New(), GudangID: tujuan, ProdukID: produk, Tanggal: today}
+				if e = tx.Create(&stokTujuan).Error; e != nil {
+					return e
+				}
+			} else if e != nil {
+				return e
+			}
+			stokTujuan.JmlDariMutasi += item.Jumlah
+			stokTujuan.StokAkhirBaik += item.Jumlah
+			stokTujuan.TotalStokAkhir += item.Jumlah
+			if e = tx.Save(&stokTujuan).Error; e != nil {
+				return e
+			}
+			if e = tx.Create(&entity.LogStokMasuk{ID: uuid.New(), StokMasukHarianID: stokTujuan.ID, Jam: today, TipeMasuk: entity.TipeMutasiMasuk, Jumlah: item.Jumlah, Keterangan: "Purchase Order " + operationKey}).Error; e != nil {
+				return e
+			}
+		}
+		return tx.Model(&op).Update("status", "COMPLETED").Error
+	})
+}
+
+func (u *stokService) BatalkanMutasi(gudangID, produkID string, jumlah int, keterangan string) error {
+	gudang, err := uuid.Parse(gudangID)
+	if err != nil {
+		return errors.New("gudang tidak valid")
+	}
+	produk, err := uuid.Parse(produkID)
+	if err != nil {
+		return errors.New("produk tidak valid")
+	}
+	if jumlah <= 0 {
+		return errors.New("jumlah harus lebih dari 0")
+	}
+	today := time.Now()
+	return u.db.Transaction(func(tx *gorm.DB) error {
+		var masuk entity.StokMasukHarian
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("gudang_id = ? AND produk_id = ? AND DATE(tanggal) = ?", gudang, produk, today.Format("2006-01-02")).First(&masuk).Error; err != nil {
+			return errors.New("stok masuk harian tidak ditemukan")
+		}
+		var keluar entity.StokKeluarHarian
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("gudang_id = ? AND produk_id = ? AND DATE(tanggal) = ?", gudang, produk, today.Format("2006-01-02")).First(&keluar).Error; err != nil {
+			return errors.New("stok keluar harian tidak ditemukan")
+		}
+		if keluar.JmlMutasiKeluar < jumlah {
+			return errors.New("jumlah mutasi keluar tidak mencukupi untuk dibatalkan")
+		}
+		keluar.JmlMutasiKeluar -= jumlah
+		masuk.JmlDariMutasi += jumlah
+		masuk.StokAkhirBaik += jumlah
+		masuk.TotalStokAkhir += jumlah
+		if err := tx.Save(&keluar).Error; err != nil {
+			return err
+		}
+		if err := tx.Save(&masuk).Error; err != nil {
+			return err
+		}
+		return tx.Create(&entity.LogStokMasuk{ID: uuid.New(), StokMasukHarianID: masuk.ID, Jam: today, TipeMasuk: entity.TipeMutasiMasuk, Jumlah: jumlah, Keterangan: keterangan}).Error
+	})
 }
 
 func NewStokService(

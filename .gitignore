@@ -23,6 +23,7 @@ tmp/
 # ========== Logs ==========
 *.log
 logs/
+.dev/
 
 # ========== Dependency Lock Files (opsional) ==========
 package-lock.json
@@ -50,4 +51,3 @@ aset/*
 *.mp3
 *.mov
 *.iso
-

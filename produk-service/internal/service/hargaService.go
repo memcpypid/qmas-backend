@@ -120,3 +120,6 @@ func (s *hargaService) UpdateHargaKategori(id string, input CreateHargaKategoriI
 func (s *hargaService) DeleteHargaKategori(id string) error {
 	return s.hargaRepo.Delete(id)
 }
+func (s *hargaService) GetPricesByCategory(name string, produkIDs []string) (map[string]float64, error) {
+	return s.hargaRepo.GetByCategoryNameAndProducts(name, produkIDs)
+}

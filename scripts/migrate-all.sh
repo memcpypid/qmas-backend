@@ -3,7 +3,7 @@
 set -eu
 
 environment="${1:-production}"
-services="auth-service gudang-service produk-service stok-service cart-service order-service notification-service berita-service statistik-service"
+services="auth-service gudang-service produk-service stok-service cart-service order-service purchase-order-service mutasi-stok-service notification-service berita-service statistik-service"
 
 case "$environment" in
   development|production|test)

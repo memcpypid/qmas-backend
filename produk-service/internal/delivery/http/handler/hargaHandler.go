@@ -18,6 +18,22 @@ type HargaHandler struct {
 func NewHargaHandler(svc service.HargaService, logger *zap.Logger) *HargaHandler {
 	return &HargaHandler{svc: svc, logger: logger}
 }
+func (h *HargaHandler) InternalGetPricesByCategory(c *gin.Context) {
+	var req struct {
+		Category string   `json:"category" binding:"required"`
+		IDs      []string `json:"ids" binding:"required,min=1"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	prices, err := h.svc.GetPricesByCategory(req.Category, req.IDs)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"data": prices})
+}
 
 // ===== KategoriHarga =====
 

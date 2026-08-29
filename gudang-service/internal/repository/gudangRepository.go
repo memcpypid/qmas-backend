@@ -45,6 +45,13 @@ func (r *gudangRepository) GetByUserID(userID string) (*entity.Gudang, error) {
 	return &g, err
 }
 
+func (r *gudangRepository) GetAllByUserID(userID string) ([]entity.Gudang, error) {
+	var list []entity.Gudang
+	err := r.db.Joins("JOIN gudang_users ON gudangs.id = gudang_users.gudang_id").
+		Where("gudang_users.user_id = ?", userID).Preload("UserIDs").Find(&list).Error
+	return list, err
+}
+
 func (r *gudangRepository) GetMutasiList(userID string) ([]entity.Gudang, error) {
 	var list []entity.Gudang
 	err := r.db.

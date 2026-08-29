@@ -34,7 +34,7 @@ func (s *StokServer) GetStokMasukHarian(ctx context.Context, req *proto.StokQuer
 	var stok entity.StokMasukHarian
 	if err := config.DB.
 		Preload("LogsMasuk").
-		Where("gudang_id = ? AND produk_id = ? AND tanggal = ?", gudangID, produkID, tanggal).
+		Where("gudang_id = ? AND produk_id = ? AND DATE(tanggal) = ?", gudangID, produkID, tanggal.Format("2006-01-02")).
 		First(&stok).Error; err != nil {
 		return nil, err
 	}

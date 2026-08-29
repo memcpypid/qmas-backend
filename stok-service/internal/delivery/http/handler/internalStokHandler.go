@@ -8,6 +8,7 @@ import (
 	"stok-service/internal/config"
 	"stok-service/internal/dto"
 	"stok-service/internal/entity"
+	"stok-service/internal/service"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -211,6 +212,8 @@ func (h *StokHandler) InternalTransaksiStok(c *gin.Context) {
 			Tipe: entity.TipeMutasiMasuk, Jumlah: req.Jumlah,
 			Keterangan: &ket, UserID: uuid.Nil.String(),
 		})
+	case "MUTASI_BATAL":
+		errTx = h.svc.BatalkanMutasi(req.GudangID, req.ProdukID, req.Jumlah, ket)
 	case "PEMBELIAN_DARI_PABRIK":
 		_, errTx = h.svc.CreateStokMasuk(dto.CreateStokMasukInput{
 			GudangID: req.GudangID, ProdukID: req.ProdukID, Tanggal: req.Tanggal,
@@ -233,4 +236,22 @@ func (h *StokHandler) InternalTransaksiStok(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"success": true, "message": "Transaksi stok berhasil"})
+}
+
+func (h *StokHandler) InternalTransferMutasi(c *gin.Context) {
+	var req struct {
+		OperationKey   string                 `json:"operation_key" binding:"required"`
+		GudangAsalID   string                 `json:"gudang_asal_id" binding:"required,uuid"`
+		GudangTujuanID string                 `json:"gudang_tujuan_id" binding:"required,uuid"`
+		Items          []service.TransferItem `json:"items" binding:"required,min=1,dive"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": err.Error()})
+		return
+	}
+	if err := h.svc.TransferMutasi(req.OperationKey, req.GudangAsalID, req.GudangTujuanID, req.Items); err != nil {
+		c.JSON(http.StatusConflict, gin.H{"success": false, "message": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "message": "Transfer stok berhasil"})
 }

@@ -5,15 +5,15 @@ services:
     container_name: skripsi-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${DB_USER:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_USER: ${DB_USER:-root}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-r00t54321@}
       POSTGRES_DB: ${DB_NAME:-skripsi}
     ports:
       - "55432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-root}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -231,6 +231,56 @@ services:
       retries: 5
       start_period: 10s
 
+  purchase-order-service:
+    build:
+      context: ./purchase-order-service
+      dockerfile: Dockerfile
+    container_name: purchase-order-service
+    restart: unless-stopped
+    env_file: ./purchase-order-service/.env.production
+    expose:
+      - "8010"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      gudang-service:
+        condition: service_healthy
+      produk-service:
+        condition: service_healthy
+      stok-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8010/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  mutasi-stok-service:
+    build:
+      context: ./mutasi-stok-service
+      dockerfile: Dockerfile
+    container_name: mutasi-stok-service
+    restart: unless-stopped
+    env_file: ./mutasi-stok-service/.env.production
+    expose:
+      - "8011"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      gudang-service:
+        condition: service_healthy
+      produk-service:
+        condition: service_healthy
+      stok-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8011/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
   # ────────────────── API Gateway ──────────────────────
   api-gateway:
     build:
@@ -261,6 +311,10 @@ services:
       stok-service:
         condition: service_healthy
       cart-service:
+        condition: service_healthy
+      purchase-order-service:
+        condition: service_healthy
+      mutasi-stok-service:
         condition: service_healthy
 
 volumes:

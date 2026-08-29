@@ -70,6 +70,13 @@ type StokService interface {
 	GetStokProdukGudangTerbaru(userID string) ([]dto.StokGudangResult, error)
 	GetStokMasuk(userID string, tanggal time.Time) ([]dto.StokGudangResult, error)
 	GetStokKeluar(userID string, tanggal time.Time) ([]dto.StokGudangResult, error)
+	TransferMutasi(operationKey, gudangAsalID, gudangTujuanID string, items []TransferItem) error
+	BatalkanMutasi(gudangID, produkID string, jumlah int, keterangan string) error
+}
+
+type TransferItem struct {
+	ProdukID string `json:"produk_id"`
+	Jumlah   int    `json:"jumlah"`
 }
 
 // MutasiService mendefinisikan operasi bisnis mutasi stok.

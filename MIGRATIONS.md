@@ -4,6 +4,29 @@ Setiap service yang memiliki koneksi database menyediakan command terpisah di
 `cmd/migrate`. Migrasi menggunakan model GORM yang dimiliki service tersebut.
 Untuk `berita-service`, command membuat index MongoDB yang dibutuhkan aplikasi.
 
+## Development native tanpa Docker
+
+Pastikan container PostgreSQL `55432`, Redis `56379`, dan MongoDB `27017`
+sudah berjalan,
+kemudian jalankan:
+
+```sh
+./scripts/dev-native-up.sh
+```
+
+Semua API frontend diarahkan ke `http://localhost:8000`. Operasional lokal:
+
+```sh
+./scripts/dev-native-logs.sh
+./scripts/dev-native-logs.sh auth-service
+./scripts/dev-native-down.sh
+```
+
+Koneksi lokal dapat dioverride dengan environment `DEV_DB_HOST`,
+`DEV_DB_PORT`, `DEV_DB_USER`, `DEV_DB_PASSWORD`, `DEV_DB_NAME`,
+`DEV_REDIS_ADDR`, dan `DEV_MONGO_URI`. Gunakan `SKIP_MIGRATIONS=1` untuk
+melewati migrasi saat startup berikutnya.
+
 ## Menjalankan seluruh migrasi dengan Docker
 
 Dari direktori `Microservice`:

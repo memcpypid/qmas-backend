@@ -56,4 +56,5 @@ func SetupRoutes(router *gin.Engine, produkHandler *handler.ProdukHandler, harga
 	internal := router.Group("/internal")
 	internal.GET("/produk/by-id/:id", produkHandler.InternalGetProdukByID)
 	internal.POST("/produk/by-ids", produkHandler.InternalGetProdukByIDList)
+	internal.POST("/harga-kategori/by-category", hargaHandler.InternalGetPricesByCategory)
 }

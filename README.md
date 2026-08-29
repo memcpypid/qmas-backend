@@ -87,6 +87,15 @@ Mengelola proses **Purchase Order (PO)** dari supplier, meliputi:
 
 ---
 
+### 🔄 MutasiStok-Service
+Menangani workflow mutasi stok antar gudang wilayah, meliputi:
+- Pembuatan dan reservasi stok mutasi
+- Proses, pengiriman, penerimaan, dan penolakan mutasi
+- Validasi kepemilikan gudang dan ketersediaan stok
+- Integrasi idempotent dengan Stok-Service
+
+---
+
 ### 🛒 Keranjang-Service
 Mengelola keranjang belanja pengguna:
 - Menambah & menghapus produk
@@ -100,14 +109,6 @@ Mengelola pesanan pengguna, termasuk:
 - Pembuatan order
 - Status order (pending, paid, shipped)
 - Integrasi dengan checkout dan notifikasi
-
----
-
-### 🔄 MutasiStok-Service
-Mencatat seluruh pergerakan stok, meliputi:
-- Mutasi masuk & keluar
-- Audit log stok
-- Update stok melalui HTTP RESTful atau gRPC
 
 ---
 

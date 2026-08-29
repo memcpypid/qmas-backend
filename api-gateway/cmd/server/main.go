@@ -11,12 +11,17 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
 )
+
+func isMutasiStokPath(path string) bool {
+	return path == "/api/stok/mutasi-stok" || strings.HasPrefix(path, "/api/stok/mutasi-stok/")
+}
 
 func main() {
 	loc, _ := time.LoadLocation("Asia/Jakarta")
@@ -48,15 +53,17 @@ func main() {
 			"status":    "ok",
 			"timestamp": time.Now().Format(time.RFC3339),
 			"services": gin.H{
-				"auth":         config.Services.Auth,
-				"berita":       config.Services.Berita,
-				"gudang":       config.Services.Gudang,
-				"notification": config.Services.Notification,
-				"order":        config.Services.Order,
-				"produk":       config.Services.Produk,
-				"statistik":    config.Services.Statistik,
-				"stok":         config.Services.Stok,
-				"cart":         config.Services.Cart,
+				"auth":           config.Services.Auth,
+				"berita":         config.Services.Berita,
+				"gudang":         config.Services.Gudang,
+				"notification":   config.Services.Notification,
+				"order":          config.Services.Order,
+				"produk":         config.Services.Produk,
+				"statistik":      config.Services.Statistik,
+				"stok":           config.Services.Stok,
+				"cart":           config.Services.Cart,
+				"purchase_order": config.Services.PurchaseOrder,
+				"mutasi_stok":    config.Services.MutasiStok,
 			},
 		})
 	})
@@ -101,8 +108,6 @@ func main() {
 	router.Any("/api/order", orderProxy)
 	router.Any("/api/pembayaran/*path", orderProxy)
 	router.Any("/api/pembayaran", orderProxy)
-	router.Any("/api/purchase-order/*path", orderProxy)
-	router.Any("/api/purchase-order", orderProxy)
 	router.Any("/api/surat-jalan/*path", orderProxy)
 	router.Any("/api/surat-jalan", orderProxy)
 	router.Any("/api/checkout/*path", orderProxy)
@@ -127,7 +132,19 @@ func main() {
 
 	// ── Stok Service ──────────────────────────────────────────────
 	stokProxy := proxy.To(config.Services.Stok)
-	router.Any("/api/stok/*path", stokProxy)
+	mutasiStokProxy := proxy.To(config.Services.MutasiStok)
+	router.Any("/api/stok/*path", func(c *gin.Context) {
+		if isMutasiStokPath(c.Request.URL.Path) {
+			mutasiStokProxy(c)
+			return
+		}
+		stokProxy(c)
+	})
+
+	// ── Purchase Order Service ────────────────────────────────────
+	purchaseOrderProxy := proxy.To(config.Services.PurchaseOrder)
+	router.Any("/api/purchase-order/*path", purchaseOrderProxy)
+	router.Any("/api/purchase-order", purchaseOrderProxy)
 
 	port := os.Getenv("PORT")
 	if port == "" {

@@ -112,6 +112,7 @@ type HargaRepository interface {
 	Create(h *entity.HargaKategori) error
 	Update(h *entity.HargaKategori) error
 	Delete(id string) error
+	GetByCategoryNameAndProducts(name string, produkIDs []string) (map[string]float64, error)
 }
 
 type HargaService interface {
@@ -127,6 +128,7 @@ type HargaService interface {
 	CreateHargaKategori(input CreateHargaKategoriInput) (*entity.HargaKategori, error)
 	UpdateHargaKategori(id string, input CreateHargaKategoriInput) (*entity.HargaKategori, error)
 	DeleteHargaKategori(id string) error
+	GetPricesByCategory(name string, produkIDs []string) (map[string]float64, error)
 }
 
 type CreateKategoriHargaInput struct {

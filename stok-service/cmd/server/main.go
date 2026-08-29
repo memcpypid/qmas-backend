@@ -73,12 +73,10 @@ func main() {
 
 	stokRepo := repository.NewStokRepository(config.DB)
 	stokSvc := service.NewStokService(stokRepo, config.DB, produkClient, gudangClient)
-	mutasiSvc := service.NewMutasiService(stokRepo, config.DB, gudangClient, produkClient)
 
 	go grpcserver.StartGRPCServerStok(stokSvc)
 
 	stokHandler := handler.NewStokHandler(stokSvc, log)
-	mutasiHandler := handler.NewMutasiHandler(mutasiSvc, log)
 
 	gin.SetMode(cfg.GinMode)
 	router := gin.New()
@@ -102,7 +100,7 @@ func main() {
 		})
 	})
 
-	route.SetupRoutes(router, stokHandler, mutasiHandler)
+	route.SetupRoutes(router, stokHandler)
 
 	srv := &http.Server{
 		Addr:    "0.0.0.0:" + cfg.Port,
