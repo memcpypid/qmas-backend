@@ -110,3 +110,59 @@ func (r *Repository) Transition(id uuid.UUID, from, to entity.Status, actor uuid
 		return tx.Create(&entity.StatusHistory{ID: uuid.New(), PurchaseOrderID: id, FromStatus: from, ToStatus: to, ActorID: actor, Catatan: note}).Error
 	})
 }
+
+// --- SuratJalan ---
+
+func (r *Repository) SuratJalanGetAll(limit, offset int) ([]entity.SuratJalan, int64, error) {
+	var list []entity.SuratJalan
+	var total int64
+	r.db.Model(&entity.SuratJalan{}).Count(&total)
+	err := r.db.Preload("Items").Order("created_at DESC").Limit(limit).Offset(offset).Find(&list).Error
+	return list, total, err
+}
+
+func (r *Repository) SuratJalanByID(id string) (*entity.SuratJalan, error) {
+	var sj entity.SuratJalan
+	err := r.db.Preload("Items").First(&sj, "id = ?", id).Error
+	return &sj, err
+}
+
+func (r *Repository) SuratJalanByPOID(poID string) ([]entity.SuratJalan, error) {
+	var list []entity.SuratJalan
+	err := r.db.Preload("Items").Where("po_id = ?", poID).Find(&list).Error
+	return list, err
+}
+
+func (r *Repository) SuratJalanByUser(userID string) ([]entity.SuratJalan, error) {
+	var list []entity.SuratJalan
+	err := r.db.Preload("Items").Where("dibuat_oleh_id = ?", userID).Order("created_at DESC").Find(&list).Error
+	return list, err
+}
+
+func (r *Repository) SuratJalanCreate(sj *entity.SuratJalan) error {
+	return r.db.Create(sj).Error
+}
+
+func (r *Repository) SuratJalanUpdate(id string, sj *entity.SuratJalan, items []entity.SuratJalanItem) error {
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Model(&entity.SuratJalan{}).Where("id = ?", id).Updates(map[string]any{
+			"nomor_surat": sj.NomorSurat, "tanggal": sj.Tanggal,
+			"customer": sj.Customer, "alamat": sj.Alamat, "telepon": sj.Telepon,
+			"keuangan": sj.Keuangan, "logistik": sj.Logistik,
+			"driver": sj.Driver, "customer_penerima": sj.CustomerPenerima,
+		}).Error; err != nil {
+			return err
+		}
+		if err := tx.Where("surat_jalan_id = ?", id).Delete(&entity.SuratJalanItem{}).Error; err != nil {
+			return err
+		}
+		if len(items) > 0 {
+			return tx.Create(&items).Error
+		}
+		return nil
+	})
+}
+
+func (r *Repository) SuratJalanDelete(id string) error {
+	return r.db.Delete(&entity.SuratJalan{}, "id = ?", id).Error
+}

@@ -14,5 +14,8 @@ func NewDB(cfg Config) (*gorm.DB, error) {
 }
 
 func Migrate(db *gorm.DB) error {
-	return db.AutoMigrate(&entity.PurchaseOrder{}, &entity.PurchaseOrderItem{}, &entity.StatusHistory{})
+	return db.AutoMigrate(
+		&entity.PurchaseOrder{}, &entity.PurchaseOrderItem{}, &entity.StatusHistory{},
+		&entity.SuratJalan{}, &entity.SuratJalanItem{},
+	)
 }

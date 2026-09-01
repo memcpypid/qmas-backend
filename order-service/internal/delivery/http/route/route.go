@@ -11,8 +11,6 @@ func SetupRoutes(
 	router *gin.Engine,
 	orderHandler *handler.OrderHandler,
 	pembayaranHandler *handler.PembayaranHandler,
-	poHandler *handler.PurchaseOrderHandler,
-	suratJalanHandler *handler.SuratJalanHandler,
 	checkoutHandler *handler.CheckoutHandler,
 ) {
 	router.Static("/uploads", "./uploads")
@@ -62,29 +60,4 @@ func SetupRoutes(
 	api.POST("/checkout", checkoutHandler.CreateCheckout)
 	api.GET("/checkout", checkoutHandler.GetCheckout)
 	api.DELETE("/checkout", checkoutHandler.ClearCheckout)
-
-	// Purchase Order routes — static paths BEFORE /:id
-	api.GET("/purchase-order", poHandler.GetAllPO)
-	api.GET("/purchase-order/list", poHandler.ListPOByUser)
-	api.GET("/purchase-order/:id", poHandler.GetPOByID)
-	api.POST("/purchase-order", poHandler.CreatePO)
-	api.PUT("/purchase-order/:id", poHandler.UpdatePO)
-	api.PUT("/purchase-order/:id/items", poHandler.UpdateItemsPO)
-	api.PUT("/purchase-order/:id/harga-items", poHandler.UpdateHargaItemPO)
-	api.PATCH("/purchase-order/:id/status", poHandler.UpdateStatusPO)
-	api.PATCH("/purchase-order/:id/faktur", poHandler.UpdateFakturPO)
-	api.PATCH("/purchase-order/:id/proses", poHandler.ProsesPO)
-	api.PATCH("/purchase-order/:id/tolak", poHandler.TolakPO)
-	api.PATCH("/purchase-order/:id/kirim", poHandler.KirimPO)
-	api.PATCH("/purchase-order/:id/terima", poHandler.TerimaPO)
-	api.DELETE("/purchase-order/:id", poHandler.DeletePO)
-
-	// Surat Jalan routes — static paths BEFORE /:id
-	api.GET("/surat-jalan", suratJalanHandler.GetAllSuratJalan)
-	api.GET("/surat-jalan/list", suratJalanHandler.GetListSuratJalan)
-	api.GET("/surat-jalan/po/:po_id", suratJalanHandler.GetSuratJalanByPO)
-	api.GET("/surat-jalan/:id", suratJalanHandler.GetSuratJalanByID)
-	api.POST("/surat-jalan", suratJalanHandler.CreateSuratJalan)
-	api.PUT("/surat-jalan/:id", suratJalanHandler.UpdateSuratJalan)
-	api.DELETE("/surat-jalan/:id", suratJalanHandler.DeleteSuratJalan)
 }

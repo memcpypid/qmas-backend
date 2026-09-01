@@ -146,3 +146,79 @@ func (h *Handler) run(c *gin.Context, fn func(context.Context, string, string) (
 	}
 	ok(c, http.StatusOK, po)
 }
+
+// --- SuratJalan Handlers ---
+
+func (h *Handler) SuratJalanList(c *gin.Context) {
+	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "20"))
+	offset, _ := strconv.Atoi(c.DefaultQuery("offset", "0"))
+	list, total, err := h.svc.SuratJalanGetAll(limit, offset)
+	if err != nil {
+		fail(c, http.StatusInternalServerError, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "data": list, "meta": gin.H{"total": total, "limit": limit, "offset": offset}})
+}
+
+func (h *Handler) SuratJalanByUser(c *gin.Context) {
+	list, err := h.svc.SuratJalanByUser(userID(c))
+	if err != nil {
+		fail(c, http.StatusInternalServerError, err)
+		return
+	}
+	ok(c, http.StatusOK, list)
+}
+
+func (h *Handler) SuratJalanByPO(c *gin.Context) {
+	list, err := h.svc.SuratJalanByPOID(c.Param("po_id"))
+	if err != nil {
+		fail(c, http.StatusInternalServerError, err)
+		return
+	}
+	ok(c, http.StatusOK, list)
+}
+
+func (h *Handler) SuratJalanGet(c *gin.Context) {
+	sj, err := h.svc.SuratJalanByID(c.Param("id"))
+	if err != nil {
+		fail(c, http.StatusNotFound, err)
+		return
+	}
+	ok(c, http.StatusOK, sj)
+}
+
+func (h *Handler) SuratJalanCreate(c *gin.Context) {
+	var req service.SuratJalanInput
+	if err := c.ShouldBindJSON(&req); err != nil {
+		fail(c, http.StatusBadRequest, err)
+		return
+	}
+	sj, err := h.svc.SuratJalanCreate(userID(c), req)
+	if err != nil {
+		fail(c, http.StatusBadRequest, err)
+		return
+	}
+	ok(c, http.StatusCreated, sj)
+}
+
+func (h *Handler) SuratJalanUpdate(c *gin.Context) {
+	var req service.SuratJalanInput
+	if err := c.ShouldBindJSON(&req); err != nil {
+		fail(c, http.StatusBadRequest, err)
+		return
+	}
+	sj, err := h.svc.SuratJalanUpdate(c.Param("id"), userID(c), req)
+	if err != nil {
+		fail(c, http.StatusBadRequest, err)
+		return
+	}
+	ok(c, http.StatusOK, sj)
+}
+
+func (h *Handler) SuratJalanDelete(c *gin.Context) {
+	if err := h.svc.SuratJalanDelete(c.Param("id")); err != nil {
+		fail(c, http.StatusInternalServerError, err)
+		return
+	}
+	ok(c, http.StatusOK, nil)
+}

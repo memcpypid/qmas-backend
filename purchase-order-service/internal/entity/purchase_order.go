@@ -77,8 +77,37 @@ type StatusHistory struct {
 	CreatedAt       time.Time `json:"created_at"`
 }
 
-// TableName menjaga kepemilikan tabel purchase-order-service terpisah dari
-// tabel PO legacy yang masih dimigrasikan oleh order-service.
 func (PurchaseOrder) TableName() string     { return "po_purchase_orders" }
 func (PurchaseOrderItem) TableName() string { return "po_purchase_order_items" }
 func (StatusHistory) TableName() string     { return "po_status_histories" }
+
+type SuratJalan struct {
+	ID               uuid.UUID        `gorm:"type:uuid;primaryKey" json:"id"`
+	NomorSurat       string           `gorm:"uniqueIndex;not null" json:"nomor_surat"`
+	Tanggal          time.Time        `gorm:"not null" json:"tanggal"`
+	POID             uuid.UUID        `gorm:"type:uuid;not null;index" json:"po_id"`
+	Customer         string           `json:"customer"`
+	Alamat           string           `json:"alamat"`
+	Telepon          string           `json:"telepon"`
+	DibuatOlehID     uuid.UUID        `gorm:"type:uuid;not null" json:"dibuat_oleh_id"`
+	Keuangan         *string          `json:"keuangan,omitempty"`
+	Logistik         *string          `json:"logistik,omitempty"`
+	Driver           *string          `json:"driver,omitempty"`
+	CustomerPenerima *string          `json:"customer_penerima,omitempty"`
+	Items            []SuratJalanItem `gorm:"foreignKey:SuratJalanID;constraint:OnDelete:CASCADE" json:"items"`
+	CreatedAt        time.Time        `json:"created_at"`
+	UpdatedAt        time.Time        `json:"updated_at"`
+	DeletedAt        gorm.DeletedAt   `gorm:"index" json:"-"`
+}
+
+type SuratJalanItem struct {
+	ID           uuid.UUID `gorm:"type:uuid;primaryKey" json:"id"`
+	SuratJalanID uuid.UUID `gorm:"type:uuid;not null;index" json:"surat_jalan_id"`
+	ProdukID     uuid.UUID `gorm:"type:uuid;not null" json:"produk_id"`
+	Jumlah       int       `gorm:"not null" json:"jumlah"`
+	Satuan       string    `json:"satuan"`
+	Keterangan   string    `json:"keterangan"`
+}
+
+func (SuratJalan) TableName() string     { return "po_surat_jalans" }
+func (SuratJalanItem) TableName() string { return "po_surat_jalan_items" }

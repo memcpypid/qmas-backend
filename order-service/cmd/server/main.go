@@ -60,14 +60,10 @@ func main() {
 	orderRepo := repository.NewOrderRepository(config.DB)
 	metodeRepo := repository.NewMetodeRepository(config.DB)
 	pembayaranRepo := repository.NewPembayaranRepository(config.DB)
-	poRepo := repository.NewPurchaseOrderRepository(config.DB)
-	suratJalanRepo := repository.NewSuratJalanRepository(config.DB)
 
 	orderSvc := service.NewOrderService(orderRepo)
 	metodeSvc := service.NewMetodeService(metodeRepo)
 	pembayaranSvc := service.NewPembayaranService(pembayaranRepo)
-	poSvc := service.NewPurchaseOrderService(poRepo, config.DB)
-	suratJalanSvc := service.NewSuratJalanService(suratJalanRepo, config.DB)
 
 	mediaStore, err := storage.New(cfg.MinioEndpoint, cfg.MinioAccessKey, cfg.MinioSecretKey, cfg.MinioBucket, cfg.MinioSecure)
 	if err != nil {
@@ -75,8 +71,6 @@ func main() {
 	}
 	orderHandler := handler.NewOrderHandler(orderSvc, log, mediaStore)
 	pembayaranHandler := handler.NewPembayaranHandler(pembayaranSvc, metodeSvc, log)
-	poHandler := handler.NewPurchaseOrderHandler(poSvc, log)
-	suratJalanHandler := handler.NewSuratJalanHandler(suratJalanSvc, log)
 	checkoutHandler := handler.NewCheckoutHandler(log)
 
 	gin.SetMode(cfg.GinMode)
@@ -89,19 +83,28 @@ func main() {
 			dbStatus = "down"
 		}
 		redisStatus := "ok"
+		storageStatus := "ok"
 		if err := config.RedisClient.Ping(config.RedisCtx).Err(); err != nil {
 			redisStatus = "down"
 		}
+		if !mediaStore.Healthy(c.Request.Context()) {
+			storageStatus = "down"
+		}
+		status := "ok"
+		if dbStatus == "down" || redisStatus == "down" || storageStatus == "down" {
+			status = "down"
+		}
 		c.JSON(http.StatusOK, gin.H{
 			"service":   "order-service",
-			"status":    "ok",
+			"status":    status,
 			"db":        dbStatus,
 			"redis":     redisStatus,
+			"storage":   storageStatus,
 			"timestamp": time.Now().Format(time.RFC3339),
 		})
 	})
 
-	route.SetupRoutes(router, orderHandler, pembayaranHandler, poHandler, suratJalanHandler, checkoutHandler)
+	route.SetupRoutes(router, orderHandler, pembayaranHandler, checkoutHandler)
 
 	srv := &http.Server{
 		Addr:    "0.0.0.0:" + cfg.Port,

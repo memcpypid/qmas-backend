@@ -24,4 +24,20 @@ func Routes(router *gin.Engine, h *Handler) {
 	api.PATCH("/:id/siapkan", h.Siapkan)
 	api.PATCH("/:id/kirim", h.Kirim)
 	api.PATCH("/:id/terima", h.Terima)
+
+	sj := router.Group("/api/surat-jalan")
+	sj.Use(func(c *gin.Context) {
+		if c.GetHeader("X-User-ID") == "" {
+			c.AbortWithStatusJSON(401, gin.H{"error": "identity gateway tidak tersedia"})
+			return
+		}
+		c.Next()
+	})
+	sj.GET("", h.SuratJalanList)
+	sj.GET("/list", h.SuratJalanByUser)
+	sj.GET("/po/:po_id", h.SuratJalanByPO)
+	sj.GET("/:id", h.SuratJalanGet)
+	sj.POST("", h.SuratJalanCreate)
+	sj.PUT("/:id", h.SuratJalanUpdate)
+	sj.DELETE("/:id", h.SuratJalanDelete)
 }

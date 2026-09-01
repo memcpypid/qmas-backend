@@ -416,3 +416,109 @@ func (s *Service) UpdateHarga(ctx context.Context, id, user string, items []enti
 	}
 	return s.ByID(ctx, id, user)
 }
+
+// --- SuratJalan ---
+
+type SuratJalanItemInput struct {
+	ProdukID   string `json:"produk_id" binding:"required,uuid"`
+	Jumlah     int    `json:"jumlah" binding:"required,gt=0"`
+	Satuan     string `json:"satuan"`
+	Keterangan string `json:"keterangan"`
+}
+
+type SuratJalanInput struct {
+	NomorSurat       string               `json:"nomor_surat" binding:"required"`
+	Tanggal          string               `json:"tanggal" binding:"required"`
+	POID             string               `json:"po_id" binding:"required,uuid"`
+	Customer         string               `json:"customer" binding:"required"`
+	Alamat           string               `json:"alamat"`
+	Telepon          string               `json:"telepon"`
+	Keuangan         *string              `json:"keuangan"`
+	Logistik         *string              `json:"logistik"`
+	Driver           *string              `json:"driver"`
+	CustomerPenerima *string              `json:"customer_penerima"`
+	Items            []SuratJalanItemInput `json:"items" binding:"required,min=1,dive"`
+}
+
+func (s *Service) SuratJalanGetAll(limit, offset int) ([]entity.SuratJalan, int64, error) {
+	return s.repo.SuratJalanGetAll(limit, offset)
+}
+
+func (s *Service) SuratJalanByID(id string) (*entity.SuratJalan, error) {
+	return s.repo.SuratJalanByID(id)
+}
+
+func (s *Service) SuratJalanByPOID(poID string) ([]entity.SuratJalan, error) {
+	return s.repo.SuratJalanByPOID(poID)
+}
+
+func (s *Service) SuratJalanByUser(userID string) ([]entity.SuratJalan, error) {
+	return s.repo.SuratJalanByUser(userID)
+}
+
+func (s *Service) SuratJalanCreate(userID string, in SuratJalanInput) (*entity.SuratJalan, error) {
+	po, err := s.repo.ByID(in.POID)
+	if err != nil {
+		return nil, errors.New("purchase order tidak ditemukan")
+	}
+	if po.Status != entity.StatusDikirim && po.Status != entity.StatusDiterima && po.Status != entity.StatusSelesai {
+		return nil, errors.New("surat jalan hanya bisa dibuat untuk PO berstatus DIKIRIM, DITERIMA, atau SELESAI")
+	}
+	tanggal, err := time.Parse("2006-01-02", in.Tanggal)
+	if err != nil {
+		tanggal = time.Now()
+	}
+	poID, _ := uuid.Parse(in.POID)
+	dibuatOlehID, _ := uuid.Parse(userID)
+	sj := &entity.SuratJalan{
+		ID: uuid.New(), NomorSurat: in.NomorSurat, Tanggal: tanggal,
+		POID: poID, Customer: in.Customer, Alamat: in.Alamat, Telepon: in.Telepon,
+		DibuatOlehID: dibuatOlehID, Keuangan: in.Keuangan, Logistik: in.Logistik,
+		Driver: in.Driver, CustomerPenerima: in.CustomerPenerima,
+	}
+	for _, it := range in.Items {
+		produkID, _ := uuid.Parse(it.ProdukID)
+		sj.Items = append(sj.Items, entity.SuratJalanItem{
+			ID: uuid.New(), SuratJalanID: sj.ID,
+			ProdukID: produkID, Jumlah: it.Jumlah, Satuan: it.Satuan, Keterangan: it.Keterangan,
+		})
+	}
+	return sj, s.repo.SuratJalanCreate(sj)
+}
+
+func (s *Service) SuratJalanUpdate(id, userID string, in SuratJalanInput) (*entity.SuratJalan, error) {
+	existing, err := s.repo.SuratJalanByID(id)
+	if err != nil {
+		return nil, errors.New("surat jalan tidak ditemukan")
+	}
+	tanggal, err := time.Parse("2006-01-02", in.Tanggal)
+	if err != nil {
+		tanggal = existing.Tanggal
+	}
+	existing.NomorSurat = in.NomorSurat
+	existing.Tanggal = tanggal
+	existing.Customer = in.Customer
+	existing.Alamat = in.Alamat
+	existing.Telepon = in.Telepon
+	existing.Keuangan = in.Keuangan
+	existing.Logistik = in.Logistik
+	existing.Driver = in.Driver
+	existing.CustomerPenerima = in.CustomerPenerima
+
+	var newItems []entity.SuratJalanItem
+	for _, it := range in.Items {
+		produkID, _ := uuid.Parse(it.ProdukID)
+		newItems = append(newItems, entity.SuratJalanItem{
+			ID: uuid.New(), SuratJalanID: existing.ID,
+			ProdukID: produkID, Jumlah: it.Jumlah, Satuan: it.Satuan, Keterangan: it.Keterangan,
+		})
+	}
+	if err := s.repo.SuratJalanUpdate(id, existing, newItems); err != nil {
+		return nil, err
+	}
+	return s.repo.SuratJalanByID(id)
+}
+
+func (s *Service) SuratJalanDelete(id string) error {
+	return s.repo.SuratJalanDelete(id)
+}
