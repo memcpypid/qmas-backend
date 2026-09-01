@@ -66,16 +66,24 @@ func main() {
 	router.Use(gin.Recovery())
 
 	router.GET("/health", func(c *gin.Context) {
+		dbStatus := "ok"
 		status := "ok"
+		storageStatus := "ok"
 		pingCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		defer cancel()
 		if err := config.Mongo.Ping(pingCtx, nil); err != nil {
+			dbStatus = "down"
+			status = "down"
+		}
+		if !mediaStore.Healthy(pingCtx) {
+			storageStatus = "down"
 			status = "down"
 		}
 		c.JSON(http.StatusOK, gin.H{
 			"service":   "berita-service",
-			"status":    "ok",
-			"db":        status,
+			"status":    status,
+			"db":        dbStatus,
+			"storage":   storageStatus,
 			"timestamp": time.Now().Format(time.RFC3339),
 		})
 	})

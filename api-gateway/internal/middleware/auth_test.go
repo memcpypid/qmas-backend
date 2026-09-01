@@ -35,3 +35,26 @@ func TestJWTAuthRemovesSpoofedIdentityHeaders(t *testing.T) {
 		t.Fatalf("unexpected status: %d", res.Code)
 	}
 }
+
+func TestPublicGETRoutesDoNotRequireSession(t *testing.T) {
+	paths := []string{
+		"/storage/produk/example.jpg",
+		"/uploads/produk/legacy.jpg",
+		"/api/produk/foto",
+		"/api/berita-content",
+		"/api/berita-content/contoh-artikel",
+		"/api/push/vapid-key",
+	}
+	for _, path := range paths {
+		t.Run(path, func(t *testing.T) {
+			router := gin.New()
+			router.Use(JWTAuth(nil))
+			router.GET(path, func(c *gin.Context) { c.Status(http.StatusNoContent) })
+			res := httptest.NewRecorder()
+			router.ServeHTTP(res, httptest.NewRequest(http.MethodGet, path, nil))
+			if res.Code != http.StatusNoContent {
+				t.Fatalf("public route returned %d", res.Code)
+			}
+		})
+	}
+}

@@ -76,14 +76,22 @@ func main() {
 	router.Use(gin.Recovery())
 
 	router.GET("/health", func(c *gin.Context) {
+		dbStatus := "ok"
 		status := "ok"
+		storageStatus := "ok"
 		if sqlDB, err := config.DB.DB(); err != nil || sqlDB.Ping() != nil {
+			dbStatus = "down"
+			status = "down"
+		}
+		if !mediaStore.Healthy(c.Request.Context()) {
+			storageStatus = "down"
 			status = "down"
 		}
 		c.JSON(http.StatusOK, gin.H{
 			"service":   "produk-service",
-			"status":    "ok",
-			"db":        status,
+			"status":    status,
+			"db":        dbStatus,
+			"storage":   storageStatus,
 			"timestamp": time.Now().Format(time.RFC3339),
 		})
 	})

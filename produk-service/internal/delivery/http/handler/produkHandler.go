@@ -30,6 +30,12 @@ func NewProdukHandler(svc service.ProdukService, logger *zap.Logger, media *stor
 	return &ProdukHandler{svc: svc, logger: logger, storage: media}
 }
 
+func (h *ProdukHandler) rollbackUploads(c *gin.Context, urls []string) {
+	for _, url := range urls {
+		_ = h.storage.DeleteURL(c.Request.Context(), url)
+	}
+}
+
 func (h *ProdukHandler) GetAllProduk(c *gin.Context) {
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "10"))
 	offset, _ := strconv.Atoi(c.DefaultQuery("offset", "0"))
@@ -61,14 +67,21 @@ func (h *ProdukHandler) CreateProduk(c *gin.Context) {
 	harga, _ := strconv.ParseFloat(c.PostForm("harga"), 64)
 
 	var fotoInputs []service.FotoInput
+	var uploaded []string
 	form, _ := c.MultipartForm()
 	if form != nil {
+		if len(form.File["foto_produk[]"]) > 5 {
+			response.Error(c, http.StatusBadRequest, "Maksimal 5 foto produk", "")
+			return
+		}
 		for i, file := range form.File["foto_produk[]"] {
 			url, err := h.storage.Upload(c.Request.Context(), "produk", file)
 			if err != nil {
+				h.rollbackUploads(c, uploaded)
 				response.Error(c, http.StatusInternalServerError, "Gagal mengunggah foto", err.Error())
 				return
 			}
+			uploaded = append(uploaded, url)
 			fotoInputs = append(fotoInputs, service.FotoInput{URL: url, IsUtama: i == 0})
 		}
 	}
@@ -79,6 +92,7 @@ func (h *ProdukHandler) CreateProduk(c *gin.Context) {
 		FotoURLs: fotoInputs,
 	})
 	if err != nil {
+		h.rollbackUploads(c, uploaded)
 		response.Error(c, http.StatusInternalServerError, "Gagal menyimpan produk", err.Error())
 		return
 	}
@@ -97,14 +111,21 @@ func (h *ProdukHandler) UpdateProduk(c *gin.Context) {
 	harga, _ := strconv.ParseFloat(c.PostForm("harga"), 64)
 
 	var fotoInputs []service.FotoInput
+	var uploaded []string
 	form, _ := c.MultipartForm()
 	if form != nil {
+		if len(form.File["foto_produk[]"]) > 5 {
+			response.Error(c, http.StatusBadRequest, "Maksimal 5 foto produk", "")
+			return
+		}
 		for _, file := range form.File["foto_produk[]"] {
 			url, err := h.storage.Upload(c.Request.Context(), "produk", file)
 			if err != nil {
+				h.rollbackUploads(c, uploaded)
 				response.Error(c, http.StatusInternalServerError, "Gagal mengunggah foto", err.Error())
 				return
 			}
+			uploaded = append(uploaded, url)
 			fotoInputs = append(fotoInputs, service.FotoInput{URL: url})
 		}
 	}
@@ -115,6 +136,7 @@ func (h *ProdukHandler) UpdateProduk(c *gin.Context) {
 		FotoURLs: fotoInputs,
 	})
 	if err != nil {
+		h.rollbackUploads(c, uploaded)
 		response.Error(c, http.StatusInternalServerError, "Gagal update", err.Error())
 		return
 	}

@@ -56,8 +56,8 @@ services:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-qmasadmin}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-qmasadmin123}
     ports:
-      - "59000:9000"
-      - "59001:9001"
+      - "127.0.0.1:59000:9000"
+      - "127.0.0.1:59001:9001"
     volumes:
       - minio_data:/data
     healthcheck:

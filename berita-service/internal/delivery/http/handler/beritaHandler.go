@@ -29,6 +29,12 @@ func NewBeritaHandler(svc service.BeritaService, logger *zap.Logger, media *stor
 	return &BeritaHandler{svc: svc, logger: logger, storage: media}
 }
 
+func (h *BeritaHandler) rollbackUploads(c *gin.Context, urls []string) {
+	for _, url := range urls {
+		_ = h.storage.DeleteURL(c.Request.Context(), url)
+	}
+}
+
 func (h *BeritaHandler) GetAllBerita(c *gin.Context) {
 	list, err := h.svc.GetAll(service.BeritaFilter{})
 	if err != nil {
@@ -148,9 +154,14 @@ func (h *BeritaHandler) CreateBerita(c *gin.Context) {
 	var mediaURLs []string
 	form, _ := c.MultipartForm()
 	if form != nil {
+		if len(form.File["files[]"]) > 10 {
+			response.Error(c, http.StatusBadRequest, "Maksimal 10 media berita", "")
+			return
+		}
 		for _, file := range form.File["files[]"] {
 			url, err := h.storage.Upload(c.Request.Context(), "berita", file)
 			if err != nil {
+				h.rollbackUploads(c, mediaURLs)
 				response.Error(c, http.StatusInternalServerError, "Gagal mengunggah media", err.Error())
 				return
 			}
@@ -175,6 +186,7 @@ func (h *BeritaHandler) CreateBerita(c *gin.Context) {
 		MediaURLs:     mediaURLs,
 	})
 	if err != nil {
+		h.rollbackUploads(c, mediaURLs)
 		response.Error(c, http.StatusInternalServerError, "Gagal menyimpan berita", err.Error())
 		return
 	}
@@ -192,9 +204,14 @@ func (h *BeritaHandler) UpdateBerita(c *gin.Context) {
 	var mediaURLs []string
 	form, _ := c.MultipartForm()
 	if form != nil {
+		if len(form.File["files[]"]) > 10 {
+			response.Error(c, http.StatusBadRequest, "Maksimal 10 media berita", "")
+			return
+		}
 		for _, file := range form.File["files[]"] {
 			url, err := h.storage.Upload(c.Request.Context(), "berita", file)
 			if err != nil {
+				h.rollbackUploads(c, mediaURLs)
 				response.Error(c, http.StatusInternalServerError, "Gagal mengunggah media", err.Error())
 				return
 			}
@@ -217,6 +234,7 @@ func (h *BeritaHandler) UpdateBerita(c *gin.Context) {
 		DaerahID:      c.PostForm("daerah_id"),
 		MediaURLs:     mediaURLs,
 	}); err != nil {
+		h.rollbackUploads(c, mediaURLs)
 		response.Error(c, http.StatusInternalServerError, "Gagal mengupdate berita!", err.Error())
 		return
 	}

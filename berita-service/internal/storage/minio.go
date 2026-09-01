@@ -7,6 +7,8 @@ import (
 	"github.com/minio/minio-go/v7"
 	"github.com/minio/minio-go/v7/pkg/credentials"
 	"mime/multipart"
+	"net/http"
+	"os"
 	"path/filepath"
 	"strings"
 )
@@ -14,6 +16,11 @@ import (
 type Client struct {
 	client *minio.Client
 	bucket string
+}
+
+func (s *Client) Healthy(ctx context.Context) bool {
+	ok, err := s.client.BucketExists(ctx, s.bucket)
+	return err == nil && ok
 }
 
 func New(endpoint, accessKey, secretKey, bucket string, secure bool) (*Client, error) {
@@ -41,12 +48,26 @@ func New(endpoint, accessKey, secretKey, bucket string, secure bool) (*Client, e
 	return s, nil
 }
 func (s *Client) Upload(ctx context.Context, dir string, file *multipart.FileHeader) (string, error) {
+	if file.Size > 5<<20 {
+		return "", fmt.Errorf("ukuran file maksimal 5 MB")
+	}
 	r, err := file.Open()
 	if err != nil {
 		return "", err
 	}
 	defer r.Close()
 	ext := strings.ToLower(filepath.Ext(file.Filename))
+	allowedExt := map[string]bool{".jpg": true, ".jpeg": true, ".png": true, ".webp": true}
+	if !allowedExt[ext] {
+		return "", fmt.Errorf("format file harus jpg, jpeg, png, atau webp")
+	}
+	header := make([]byte, 512)
+	n, _ := r.Read(header)
+	_, _ = r.Seek(0, 0)
+	allowedMIME := map[string]bool{"image/jpeg": true, "image/png": true, "image/webp": true}
+	if !allowedMIME[http.DetectContentType(header[:n])] {
+		return "", fmt.Errorf("isi file bukan gambar yang didukung")
+	}
 	object := dir + "/" + uuid.NewString() + ext
 	_, err = s.client.PutObject(ctx, s.bucket, object, r, file.Size, minio.PutObjectOptions{ContentType: file.Header.Get("Content-Type")})
 	if err != nil {
@@ -60,4 +81,24 @@ func (s *Client) DeleteURL(ctx context.Context, url string) error {
 		return nil
 	}
 	return s.client.RemoveObject(ctx, s.bucket, object, minio.RemoveObjectOptions{})
+}
+
+func (s *Client) UploadPath(ctx context.Context, dir, path string) (string, error) {
+	if _, err := os.Stat(path); err != nil {
+		return "", err
+	}
+	ext := strings.ToLower(filepath.Ext(path))
+	object := dir + "/" + uuid.NewString() + ext
+	contentType := "image/jpeg"
+	if ext == ".png" {
+		contentType = "image/png"
+	}
+	if ext == ".webp" {
+		contentType = "image/webp"
+	}
+	_, err := s.client.FPutObject(ctx, s.bucket, object, path, minio.PutObjectOptions{ContentType: contentType})
+	if err != nil {
+		return "", err
+	}
+	return "/storage/" + object, nil
 }

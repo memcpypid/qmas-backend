@@ -31,8 +31,15 @@ type redisSession struct {
 }
 
 func isPublicRequest(method, path string) bool {
-	if method == http.MethodGet && path == "/health" {
-		return true
+	if method == http.MethodGet {
+		if path == "/health" || path == "/api/produk/foto" || path == "/api/berita-content" || path == "/api/push/vapid-key" {
+			return true
+		}
+		for _, prefix := range []string{"/storage/", "/uploads/", "/api/berita-content/"} {
+			if strings.HasPrefix(path, prefix) {
+				return true
+			}
+		}
 	}
 	if method != http.MethodPost {
 		return false
