@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"stok-service/internal/entity"
@@ -11,6 +12,8 @@ import (
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
+
+func containsString(s, substr string) bool { return strings.Contains(s, substr) }
 
 var DB *gorm.DB
 
@@ -34,7 +37,11 @@ func NewDB(cfg *Config, log *zap.Logger) *gorm.DB {
 		&entity.LogStokKeluar{},
 		&entity.StokOperation{},
 	); err != nil {
-		log.Fatal("AutoMigrate error", zap.Error(err))
+		// Ignore "already exists" — tabel sudah ada dari migrasi sebelumnya
+		if !containsString(err.Error(), "already exists") {
+			log.Fatal("AutoMigrate error", zap.Error(err))
+		}
+		log.Warn("Tabel sudah ada, melanjutkan tanpa migrasi", zap.Error(err))
 	}
 	log.Info("Database terhubung dan migrasi selesai")
 	return db

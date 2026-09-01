@@ -45,10 +45,10 @@ func (s *Service) CreateBatch(ctx context.Context, user string, inputs []CreateI
 
 type Service struct {
 	repo    *repository.Repository
-	clients *client.Clients
+	clients client.Provider
 }
 
-func New(r *repository.Repository, c *client.Clients) *Service { return &Service{repo: r, clients: c} }
+func New(r *repository.Repository, c client.Provider) *Service { return &Service{repo: r, clients: c} }
 func contains(gs []entity.GudangInfo, id string) bool {
 	for _, g := range gs {
 		if g.ID == id {
