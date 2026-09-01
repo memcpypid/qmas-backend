@@ -1,0 +1,60 @@
+syntax = "proto3";
+
+package proto;
+
+option go_package = "auth-service/auth-service/proto";
+
+// ── Request Messages ──────────────────────────────────────────
+
+message ValidateRequest {
+  string token = 1;
+}
+
+message UserDataRequest {
+  string UserID = 1;
+}
+
+message UserDataRequestList {
+  repeated string UserID = 1;
+}
+
+// ── Response Messages ─────────────────────────────────────────
+
+message ValidateResponse {
+  string user_id  = 1;
+  string role     = 2;
+  bool   IsAdmin  = 3;
+  bool   valid    = 4;
+  string message  = 5;
+  string error    = 7;
+}
+
+message UserDataResponse {
+  string NamaDepan    = 1;
+  string NamaBelakang = 2;
+  string NoWA         = 3;
+  string Email        = 4;
+  string Alamat       = 5;
+  string NamaWilayah  = 6;
+  string NamaDaerah   = 7;
+  bool   valid        = 8;
+  string message      = 9;
+  string error        = 10;
+}
+
+message UserDataResponseList {
+  map<string, UserDataResponse> users = 1;  // key = user_id
+}
+
+// ── Service ───────────────────────────────────────────────────
+
+service AuthService {
+  // Validasi access token JWT; dipakai oleh semua service sebagai middleware
+  rpc ValidateAccessToken(ValidateRequest) returns (ValidateResponse);
+
+  // Ambil data profil satu user berdasarkan UserID
+  rpc UserData(UserDataRequest) returns (UserDataResponse);
+
+  // Ambil data profil banyak user sekaligus (batch)
+  rpc UserDataList(UserDataRequestList) returns (UserDataResponseList);
+}

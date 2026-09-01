@@ -1,11 +1,15 @@
 package service
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"order-service/internal/config"
 	"order-service/internal/entity"
+	notifproto "order-service/notification-service/proto"
 	produkproto "order-service/produk-service/proto"
 	stokproto "order-service/stok-service/proto"
 	"time"
@@ -128,7 +132,48 @@ func (s *orderService) CreateOrder(input CreateOrderInput) (*entity.Order, error
 		completed = append(completed, it)
 	}
 
+	go s.sendOrderNotification(order)
+
 	return order, nil
+}
+
+func (s *orderService) sendOrderNotification(order *entity.Order) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	title := "Order Berhasil Dibuat"
+	body := fmt.Sprintf("Pesanan #%s senilai Rp%.0f sedang diproses.", order.NomorFaktur, order.TotalHarga)
+
+	if config.CommProtocol == "http" && config.NotifHTTPURL != "" {
+		payload, _ := json.Marshal(map[string]interface{}{
+			"user_id":           order.DataUserID.String(),
+			"user_type":         "ecommerce",
+			"title":             title,
+			"body":              body,
+			"notification_type": "order_created",
+		})
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost,
+			config.NotifHTTPURL+"/internal/notification/send",
+			bytes.NewReader(payload))
+		if err == nil {
+			req.Header.Set("Content-Type", "application/json")
+			resp, err := (&http.Client{Timeout: 5 * time.Second}).Do(req)
+			if err == nil {
+				resp.Body.Close()
+			}
+		}
+		return
+	}
+
+	if config.NotifGRPCClient != nil {
+		_, _ = config.NotifGRPCClient.SendToUser(ctx, &notifproto.SendNotificationRequest{
+			UserId:           order.DataUserID.String(),
+			UserType:         "ecommerce",
+			Title:            title,
+			Body:             body,
+			NotificationType: "order_created",
+		})
+	}
 }
 
 func (s *orderService) transaksiStok(it OrderItemInput, tanggal, httpJenis string, grpcJenis stokproto.JenisTransaksi, operationKey string) error {

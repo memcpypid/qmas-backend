@@ -23,4 +23,8 @@ func SetupRoutes(router *gin.Engine, h *handler.NotificationHandler) {
 	auth.DELETE("/push/unsubscribe", h.Unsubscribe)
 	auth.DELETE("/push/unsubscribe-all", h.UnsubscribeAll)
 	auth.POST("/push/test", h.TestNotification)
+
+	// Internal routes (no auth middleware - dipanggil oleh service lain)
+	internal := router.Group("/internal")
+	internal.POST("/notification/send", h.InternalSendNotification)
 }

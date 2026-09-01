@@ -19,10 +19,12 @@ type Config struct {
 	GRPCProduk       string
 	GRPCGudang       string
 	GRPCStok         string
+	GRPCNotification string
 	HTTPAuthURL      string
 	HTTPProdukURL    string
 	HTTPGudangURL    string
 	HTTPStokURL      string
+	HTTPNotifURL     string
 	COMMProtocol     string
 	MinioEndpoint    string
 	MinioAccessKey   string
@@ -49,10 +51,12 @@ func NewConfig() *Config {
 		GRPCProduk:       viper.GetString("GRPC_PRODUK"),
 		GRPCGudang:       viper.GetString("GRPC_GUDANG"),
 		GRPCStok:         viper.GetString("GRPC_STOK"),
+		GRPCNotification: viper.GetString("GRPC_NOTIFICATION"),
 		HTTPAuthURL:      viper.GetString("HTTP_AUTH_URL"),
 		HTTPProdukURL:    viper.GetString("HTTP_PRODUK_URL"),
 		HTTPGudangURL:    viper.GetString("HTTP_GUDANG_URL"),
 		HTTPStokURL:      viper.GetString("HTTP_STOK_URL"),
+		HTTPNotifURL:     viper.GetString("HTTP_NOTIF_URL"),
 		COMMProtocol:     viper.GetString("COMM_PROTOCOL"),
 		MinioEndpoint:    viper.GetString("MINIO_ENDPOINT"),
 		MinioAccessKey:   viper.GetString("MINIO_ACCESS_KEY"),

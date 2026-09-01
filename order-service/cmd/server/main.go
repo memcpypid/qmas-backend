@@ -45,6 +45,8 @@ func main() {
 	config.CommProtocol = cfg.COMMProtocol
 	config.InitAuthEcommerceHTTPClient(cfg.HTTPAuthURL)
 
+	config.NotifHTTPURL = cfg.HTTPNotifURL
+
 	switch cfg.COMMProtocol {
 	case "http":
 		log.Info("[COMM] Menggunakan HTTP REST client")
@@ -54,6 +56,7 @@ func main() {
 		config.InitGudangGRPCClient()
 		config.InitProdukGRPCClient()
 		config.InitStokGRPCClient()
+		config.InitNotifGRPCClient()
 		defer config.CloseAllGRPCClients()
 	}
 

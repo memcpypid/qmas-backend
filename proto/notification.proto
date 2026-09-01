@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package proto;
+
+option go_package = "notification-service/notification-service/proto";
+
+// ── Request Messages ──────────────────────────────────────────
+
+message SendNotificationRequest {
+  string user_id           = 1;
+  string user_type         = 2;  // "admin" or "ecommerce"
+  string title             = 3;
+  string body              = 4;
+  string notification_type = 5;
+}
+
+// ── Response Messages ─────────────────────────────────────────
+
+message SendNotificationResponse {
+  bool   success = 1;
+  string message = 2;
+}
+
+// ── Service ───────────────────────────────────────────────────
+
+service NotificationService {
+  // Kirim push notification ke satu user (dipanggil oleh service lain)
+  rpc SendToUser(SendNotificationRequest) returns (SendNotificationResponse);
+}

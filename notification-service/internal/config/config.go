@@ -16,6 +16,7 @@ type Config struct {
 	VAPIDPublicKey   string
 	VAPIDPrivateKey  string
 	VAPIDSubscriber  string
+	GRPCPort         string
 }
 
 func NewConfig() *Config {
@@ -33,5 +34,6 @@ func NewConfig() *Config {
 		VAPIDPublicKey:   viper.GetString("VAPID_PUBLIC_KEY"),
 		VAPIDPrivateKey:  viper.GetString("VAPID_PRIVATE_KEY"),
 		VAPIDSubscriber:  viper.GetString("VAPID_SUBSCRIBER"),
+		GRPCPort:         viper.GetString("GRPC_NOTIFICATION"),
 	}
 }

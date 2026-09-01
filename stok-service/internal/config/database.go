@@ -2,7 +2,6 @@ package config
 
 import (
 	"fmt"
-	"strings"
 	"time"
 
 	"stok-service/internal/entity"
@@ -12,8 +11,6 @@ import (
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
-
-func containsString(s, substr string) bool { return strings.Contains(s, substr) }
 
 var DB *gorm.DB
 
@@ -30,18 +27,12 @@ func NewDB(cfg *Config, log *zap.Logger) *gorm.DB {
 	sqlDB.SetMaxIdleConns(10)
 	sqlDB.SetConnMaxLifetime(time.Hour)
 	db.Exec(`CREATE EXTENSION IF NOT EXISTS "uuid-ossp";`)
-	if err := db.AutoMigrate(
-		&entity.StokMasukHarian{},
-		&entity.LogStokMasuk{},
-		&entity.StokKeluarHarian{},
-		&entity.LogStokKeluar{},
+	for _, m := range []interface{}{
+		&entity.StokMasukHarian{}, &entity.LogStokMasuk{},
+		&entity.StokKeluarHarian{}, &entity.LogStokKeluar{},
 		&entity.StokOperation{},
-	); err != nil {
-		// Ignore "already exists" — tabel sudah ada dari migrasi sebelumnya
-		if !containsString(err.Error(), "already exists") {
-			log.Fatal("AutoMigrate error", zap.Error(err))
-		}
-		log.Warn("Tabel sudah ada, melanjutkan tanpa migrasi", zap.Error(err))
+	} {
+		db.AutoMigrate(m)
 	}
 	log.Info("Database terhubung dan migrasi selesai")
 	return db

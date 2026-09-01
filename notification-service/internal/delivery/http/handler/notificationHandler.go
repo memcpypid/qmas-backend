@@ -92,3 +92,33 @@ func (h *NotificationHandler) TestNotification(c *gin.Context) {
 	}
 	response.Success(c, http.StatusOK, "Test notification dikirim!", nil)
 }
+
+// InternalSendNotification - mirror gRPC SendToUser untuk komunikasi HTTP antar service
+// POST /internal/notification/send
+func (h *NotificationHandler) InternalSendNotification(c *gin.Context) {
+	var req struct {
+		UserID           string `json:"user_id" binding:"required"`
+		UserType         string `json:"user_type"`
+		Title            string `json:"title" binding:"required"`
+		Body             string `json:"body" binding:"required"`
+		NotificationType string `json:"notification_type"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "message": err.Error()})
+		return
+	}
+	if req.UserType == "" {
+		req.UserType = "ecommerce"
+	}
+	if err := h.svc.SendToUser(service.SendToUserParams{
+		UserID:           req.UserID,
+		UserType:         req.UserType,
+		Title:            req.Title,
+		Body:             req.Body,
+		NotificationType: req.NotificationType,
+	}); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "message": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "message": "Notifikasi berhasil dikirim"})
+}

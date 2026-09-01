@@ -26,10 +26,12 @@ func NewDB(cfg *Config, log *zap.Logger) *gorm.DB {
 	sqlDB.SetMaxIdleConns(10)
 	sqlDB.SetConnMaxLifetime(time.Hour)
 	db.Exec(`CREATE EXTENSION IF NOT EXISTS "uuid-ossp";`)
-	db.AutoMigrate(
-		&entity.Produk{}, &entity.ProdukFoto{},
+	for _, m := range []interface{}{
 		&entity.KategoriHarga{}, &entity.HargaKategori{},
-	)
+		&entity.Produk{}, &entity.ProdukFoto{},
+	} {
+		db.AutoMigrate(m)
+	}
 	log.Info("Database terhubung dan migrasi selesai", zap.String("dbname", cfg.DBName))
 	return db
 }

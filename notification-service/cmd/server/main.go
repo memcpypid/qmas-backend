@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"notification-service/internal/config"
+	grpcserver "notification-service/internal/delivery/grpc"
 	"notification-service/internal/delivery/http/handler"
 	"notification-service/internal/delivery/http/route"
 	"notification-service/internal/logger"
@@ -45,6 +46,15 @@ func main() {
 	pushRepo := repository.NewPushRepository(config.DB)
 	notifSvc := service.NewNotificationService(pushRepo)
 	notifHandler := handler.NewNotificationHandler(notifSvc, log)
+
+	if cfg.GRPCPort != "" {
+		if err := grpcserver.InitGRPCServer(notifSvc); err != nil {
+			log.Warn("gagal init gRPC server: " + err.Error())
+		} else {
+			defer grpcserver.StopGRPCServer()
+			go grpcserver.StartGRPCServer()
+		}
+	}
 
 	gin.SetMode(cfg.GinMode)
 	router := gin.New()

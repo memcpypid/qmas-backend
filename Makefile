@@ -10,6 +10,9 @@
 #    make run-all        → jalankan SEMUA services sekaligus (background)
 #    make stop-all       → kill semua service yang jalan di background
 #    make migrate-all    → jalankan migration semua service (env development)
+#    make refresh-all    → drop + remigrate semua service (DEV ONLY!)
+#    make seed-all       → jalankan seed semua service (env development)
+#    make proto-gen      → generate *.pb.go dari proto/ dan distribusikan
 # ────────────────────────────────────────────────────────────
 
 SERVICES = api-gateway auth-service berita-service cart-service gudang-service \
@@ -20,9 +23,13 @@ MIGRATABLE = auth-service berita-service cart-service gudang-service \
              mutasi-stok-service notification-service order-service produk-service \
              purchase-order-service statistik-service stok-service
 
+SEEDABLE = auth-service berita-service cart-service gudang-service \
+           mutasi-stok-service notification-service order-service produk-service \
+           purchase-order-service statistik-service stok-service
+
 .PHONY: infra stop-infra dev-gateway dev-auth dev-berita dev-cart dev-gudang \
         dev-notification dev-order dev-produk dev-statistik dev-stok dev-po \
-        dev-mutasi run-all stop-all logs-all migrate-all
+        dev-mutasi run-all stop-all logs-all migrate-all refresh-all seed-all proto-gen
 
 # ── Infrastructure ────────────────────────────────────────────
 infra:
@@ -117,6 +124,52 @@ migrate-all:
 		echo ""; \
 		echo "✓ Semua migration selesai"; \
 	fi
+
+# ── Refresh (drop + remigrate, dev only) ─────────────────────
+refresh-all:
+	@echo "Menjalankan refresh semua service (hanya di environment development)..."
+	@failed=""; \
+	for svc in $(MIGRATABLE); do \
+		printf "  %-30s" "$$svc ..."; \
+		if (cd $$svc && go run ./cmd/refresh -env development > /dev/null 2>&1); then \
+			echo "✓"; \
+		else \
+			echo "✗ GAGAL"; \
+			failed="$$failed $$svc"; \
+		fi; \
+	done; \
+	if [ -n "$$failed" ]; then \
+		echo "Service yang gagal:$$failed"; exit 1; \
+	else \
+		echo "✓ Semua refresh selesai"; \
+	fi
+
+# ── Seed ─────────────────────────────────────────────────────
+seed-all:
+	@echo "Menjalankan seed semua service..."
+	@failed=""; \
+	for svc in $(SEEDABLE); do \
+		printf "  %-30s" "$$svc ..."; \
+		if (cd $$svc && go run ./cmd/seed -env development > /dev/null 2>&1); then \
+			echo "✓"; \
+		else \
+			echo "✗ GAGAL"; \
+			failed="$$failed $$svc"; \
+		fi; \
+	done; \
+	if [ -n "$$failed" ]; then \
+		echo "Service yang gagal:$$failed"; exit 1; \
+	else \
+		echo "✓ Semua seed selesai"; \
+	fi
+
+# ── Proto ─────────────────────────────────────────────────────
+# Kebutuhan: brew install protobuf
+#            go install google.golang.org/protobuf/cmd/protoc-gen-go@latest
+#            go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
+proto-gen:
+	@echo "Generate proto files..."
+	@bash proto/generate.sh
 
 # ── Build & Docker ────────────────────────────────────────────
 build-all:

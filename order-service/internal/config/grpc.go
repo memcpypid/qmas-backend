@@ -5,6 +5,7 @@ import (
 	authproto "order-service/auth-service/proto"
 	gudangproto "order-service/gudang-service/proto"
 	httpclient "order-service/internal/client/http"
+	notifproto "order-service/notification-service/proto"
 	produkproto "order-service/produk-service/proto"
 	stokproto "order-service/stok-service/proto"
 	"os"
@@ -18,21 +19,25 @@ var (
 	GudangGRPCClient  gudangproto.GudangServiceClient
 	ProdukGRPCClient  produkproto.ProdukServiceClient
 	StokGRPCClient    stokproto.StokServiceClient
+	NotifGRPCClient   notifproto.NotificationServiceClient
 	AuthEcommerceHTTP *httpclient.AuthEcommerceClient
 	ProdukHTTP        *httpclient.ProdukHTTPClient
 	GudangHTTP        *httpclient.GudangHTTPClient
 	StokHTTP          *httpclient.StokHTTPClient
+	NotifHTTPURL      string
 	CommProtocol      string
 
 	authConn   *grpc.ClientConn
 	gudangConn *grpc.ClientConn
 	produkConn *grpc.ClientConn
 	stokConn   *grpc.ClientConn
+	notifConn  *grpc.ClientConn
 
 	authOnce   sync.Once
 	gudangOnce sync.Once
 	produkOnce sync.Once
 	stokOnce   sync.Once
+	notifOnce  sync.Once
 )
 
 func InitAuthGRPCClient() {
@@ -87,6 +92,19 @@ func InitAuthEcommerceHTTPClient(baseURL string) {
 	AuthEcommerceHTTP = httpclient.NewAuthEcommerceClient(baseURL)
 }
 
+func InitNotifGRPCClient() {
+	notifOnce.Do(func() {
+		var err error
+		notifConn, err = grpc.Dial(os.Getenv("GRPC_NOTIFICATION"), grpc.WithInsecure())
+		if err != nil {
+			log.Printf("Gagal konek NotificationService gRPC: %v (notifikasi via HTTP akan digunakan)", err)
+			return
+		}
+		NotifGRPCClient = notifproto.NewNotificationServiceClient(notifConn)
+		log.Println("Connected to NotificationService gRPC")
+	})
+}
+
 func InitHTTPClients(produkURL, gudangURL, stokURL string) {
 	ProdukHTTP = httpclient.NewProdukHTTPClient(produkURL)
 	GudangHTTP = httpclient.NewGudangHTTPClient(gudangURL)
@@ -94,7 +112,7 @@ func InitHTTPClients(produkURL, gudangURL, stokURL string) {
 }
 
 func CloseAllGRPCClients() {
-	for _, conn := range []*grpc.ClientConn{authConn, gudangConn, produkConn, stokConn} {
+	for _, conn := range []*grpc.ClientConn{authConn, gudangConn, produkConn, stokConn, notifConn} {
 		if conn != nil {
 			conn.Close()
 		}

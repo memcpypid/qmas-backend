@@ -1,0 +1,45 @@
+syntax = "proto3";
+
+package proto;
+
+option go_package = "gudang-service/gudang-service/proto";
+
+// ── Request Messages ──────────────────────────────────────────
+
+message GudangRequestByID {
+  string gudang_id = 1;
+}
+
+message GudangRequestByUserID {
+  string user_id = 1;
+}
+
+message Empty {}
+
+// ── Response Messages ─────────────────────────────────────────
+
+message GudangResponse {
+  string id         = 1;
+  string nama       = 2;
+  string alamat     = 3;
+  string daerah_id  = 4;
+  string wilayah_id = 5;
+  bool   aktif      = 6;
+}
+
+message GudangListResponse {
+  repeated GudangResponse gudangs = 1;
+}
+
+// ── Service ───────────────────────────────────────────────────
+
+service GudangService {
+  // Ambil satu gudang berdasarkan UUID gudang
+  rpc GetGudangByID(GudangRequestByID) returns (GudangResponse);
+
+  // Ambil gudang yang dimiliki / diasosiasikan dengan satu user
+  rpc GetGudangByUserID(GudangRequestByUserID) returns (GudangResponse);
+
+  // Ambil semua gudang yang aktif
+  rpc GetAllGudang(Empty) returns (GudangListResponse);
+}
