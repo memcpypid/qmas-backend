@@ -16,6 +16,7 @@ import (
 	"order-service/internal/logger"
 	"order-service/internal/repository"
 	"order-service/internal/service"
+	"order-service/internal/storage"
 
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
@@ -68,7 +69,11 @@ func main() {
 	poSvc := service.NewPurchaseOrderService(poRepo, config.DB)
 	suratJalanSvc := service.NewSuratJalanService(suratJalanRepo, config.DB)
 
-	orderHandler := handler.NewOrderHandler(orderSvc, log)
+	mediaStore, err := storage.New(cfg.MinioEndpoint, cfg.MinioAccessKey, cfg.MinioSecretKey, cfg.MinioBucket, cfg.MinioSecure)
+	if err != nil {
+		log.Fatal("Gagal terhubung ke MinIO: " + err.Error())
+	}
+	orderHandler := handler.NewOrderHandler(orderSvc, log, mediaStore)
 	pembayaranHandler := handler.NewPembayaranHandler(pembayaranSvc, metodeSvc, log)
 	poHandler := handler.NewPurchaseOrderHandler(poSvc, log)
 	suratJalanHandler := handler.NewSuratJalanHandler(suratJalanSvc, log)

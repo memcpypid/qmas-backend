@@ -10,13 +10,14 @@ import (
 	"syscall"
 	"time"
 
-	grpcserver "produk-service/internal/delivery/grpc"
 	"produk-service/internal/config"
+	grpcserver "produk-service/internal/delivery/grpc"
 	"produk-service/internal/delivery/http/handler"
 	"produk-service/internal/delivery/http/route"
 	"produk-service/internal/logger"
 	"produk-service/internal/repository"
 	"produk-service/internal/service"
+	"produk-service/internal/storage"
 
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
@@ -59,7 +60,11 @@ func main() {
 
 	produkRepo := repository.NewProdukRepository(config.DB)
 	produkSvc := service.NewProdukService(produkRepo)
-	produkHandler := handler.NewProdukHandler(produkSvc, log)
+	mediaStore, err := storage.New(cfg.MinioEndpoint, cfg.MinioAccessKey, cfg.MinioSecretKey, cfg.MinioBucket, cfg.MinioSecure)
+	if err != nil {
+		log.Fatal("Gagal terhubung ke MinIO: " + err.Error())
+	}
+	produkHandler := handler.NewProdukHandler(produkSvc, log, mediaStore)
 
 	kategoriHargaRepo := repository.NewKategoriHargaRepository(config.DB)
 	hargaRepo := repository.NewHargaRepository(config.DB)

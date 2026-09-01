@@ -136,6 +136,12 @@ func (r *authRepository) CreateWilayah(w *entity.Wilayah) error {
 	return r.db.Create(w).Error
 }
 
+func (r *authRepository) ImportWilayah(list []entity.Wilayah) error {
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		return tx.Create(&list).Error
+	})
+}
+
 func (r *authRepository) UpdateWilayah(w *entity.Wilayah) error {
 	return r.db.Save(w).Error
 }

@@ -14,6 +14,8 @@ type ServiceURLs struct {
 	Cart          string
 	PurchaseOrder string
 	MutasiStok    string
+	Minio         string
+	MinioBucket   string
 }
 
 var Services ServiceURLs
@@ -31,6 +33,8 @@ func Load() {
 		Cart:          env("CART_SERVICE_URL", "http://localhost:8009"),
 		PurchaseOrder: env("PURCHASE_ORDER_SERVICE_URL", "http://localhost:8010"),
 		MutasiStok:    env("MUTASI_STOK_SERVICE_URL", "http://localhost:8011"),
+		Minio:         env("MINIO_URL", "http://localhost:59000"),
+		MinioBucket:   env("MINIO_BUCKET", "qmas-media"),
 	}
 }
 

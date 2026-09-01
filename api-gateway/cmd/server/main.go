@@ -70,6 +70,66 @@ func main() {
 
 	// ── Auth Service ─────────────────────────────────────────────
 	authProxy := proxy.To(config.Services.Auth)
+	// Compatibility routes untuk klien monolith. Path diubah ke kontrak service baru.
+	cartProxy := proxy.To(config.Services.Cart)
+	orderProxy := proxy.To(config.Services.Order)
+	rewrite := func(path string, next gin.HandlerFunc) gin.HandlerFunc {
+		return func(c *gin.Context) {
+			c.Request.URL.Path = path
+			next(c)
+		}
+	}
+	router.GET("/api/ecommerce/cart", rewrite("/api/keranjang", cartProxy))
+	router.GET("/api/ecommerce/cart/countItem", rewrite("/api/keranjang/count", cartProxy))
+	router.POST("/api/ecommerce/cart", rewrite("/api/keranjang/item", cartProxy))
+	router.PUT("/api/ecommerce/cart/item/:itemID", func(c *gin.Context) {
+		c.Request.URL.Path = "/api/keranjang/item/" + c.Param("itemID")
+		cartProxy(c)
+	})
+	router.DELETE("/api/ecommerce/cart/item/:itemID", func(c *gin.Context) {
+		c.Request.URL.Path = "/api/keranjang/item/" + c.Param("itemID")
+		cartProxy(c)
+	})
+	router.GET("/api/ecommerce/checkout", rewrite("/api/checkout", orderProxy))
+	router.POST("/api/ecommerce/checkout", rewrite("/api/checkout", orderProxy))
+	router.POST("/api/ecommerce/auth/alamat", rewrite("/api/alamat", orderProxy))
+	router.POST("/api/ecommerce/auth/alamat-image", rewrite("/api/alamat-image", orderProxy))
+	router.PUT("/api/ecommerce/auth/alamat/:id", func(c *gin.Context) {
+		c.Request.URL.Path = "/api/alamat/" + c.Param("id")
+		orderProxy(c)
+	})
+	router.PUT("/api/ecommerce/auth/alamat-image/:id", func(c *gin.Context) {
+		c.Request.URL.Path = "/api/alamat-image/" + c.Param("id")
+		orderProxy(c)
+	})
+	router.DELETE("/api/ecommerce/auth/alamat/:id", func(c *gin.Context) {
+		c.Request.URL.Path = "/api/alamat/" + c.Param("id")
+		orderProxy(c)
+	})
+	router.Any("/api/ecommerce/metode-pembayaran", rewrite("/api/metode-pembayaran", orderProxy))
+	router.Any("/api/ecommerce/metode-pembayaran/:id", func(c *gin.Context) {
+		c.Request.URL.Path = "/api/metode-pembayaran/" + c.Param("id")
+		orderProxy(c)
+	})
+	router.POST("/api/ecommerce/_orders", rewrite("/api/order", orderProxy))
+	router.GET("/api/ecommerce/_orders/auth", rewrite("/api/order/user", orderProxy))
+	router.GET("/api/ecommerce/_orders/count/auth", rewrite("/api/order/user/count", orderProxy))
+	router.GET("/api/gudang/ecommerce/_orders/auth", rewrite("/api/order/admin", orderProxy))
+	router.GET("/api/order-ecommerce/admin-pusat", rewrite("/api/order", orderProxy))
+	router.GET("/api/ecommerce/_orders/:id", func(c *gin.Context) {
+		c.Request.URL.Path = "/api/order/" + c.Param("id")
+		orderProxy(c)
+	})
+	router.PUT("/api/ecommerce/_orders/status/:id", func(c *gin.Context) {
+		c.Request.Method = http.MethodPatch
+		c.Request.URL.Path = "/api/order/" + c.Param("id") + "/status"
+		orderProxy(c)
+	})
+	router.PUT("/api/ecommerce/_admin/_orders/status/:id", func(c *gin.Context) {
+		c.Request.Method = http.MethodPatch
+		c.Request.URL.Path = "/api/order/" + c.Param("id") + "/admin-status"
+		orderProxy(c)
+	})
 	router.Any("/api/user/*path", authProxy)
 	router.Any("/api/refresh-token", authProxy)
 	router.Any("/api/daerah/*path", authProxy)
@@ -87,7 +147,6 @@ func main() {
 	router.Any("/api/berita-media/*path", beritaProxy)
 
 	// ── Cart Service ─────────────────────────────────────────────
-	cartProxy := proxy.To(config.Services.Cart)
 	router.Any("/api/keranjang/*path", cartProxy)
 	router.Any("/api/keranjang", cartProxy)
 
@@ -103,7 +162,6 @@ func main() {
 	router.Any("/api/push/*path", notifProxy)
 
 	// ── Order Service ─────────────────────────────────────────────
-	orderProxy := proxy.To(config.Services.Order)
 	router.Any("/api/order/*path", orderProxy)
 	router.Any("/api/order", orderProxy)
 	router.Any("/api/pembayaran/*path", orderProxy)
@@ -119,12 +177,28 @@ func main() {
 
 	// ── Produk Service ────────────────────────────────────────────
 	produkProxy := proxy.To(config.Services.Produk)
+	router.Any("/uploads/produk/*path", produkProxy)
+	router.Any("/api/harga-produk", rewrite("/api/harga-kategori", produkProxy))
+	router.Any("/api/harga-produk/*path", func(c *gin.Context) {
+		path := strings.Replace(c.Param("path"), "/produk/", "/", 1)
+		c.Request.URL.Path = "/api/harga-kategori" + path
+		produkProxy(c)
+	})
 	router.Any("/api/produk/*path", produkProxy)
 	router.Any("/api/produk", produkProxy)
 	router.Any("/api/kategori-harga/*path", produkProxy)
 	router.Any("/api/kategori-harga", produkProxy)
 	router.Any("/api/harga-kategori/*path", produkProxy)
 	router.Any("/api/harga-kategori", produkProxy)
+
+	// File upload tetap dapat diakses melalui host API Gateway.
+	router.Any("/uploads/berita/*path", beritaProxy)
+	router.Any("/uploads/alamat/*path", orderProxy)
+	minioProxy := proxy.To(config.Services.Minio)
+	router.GET("/storage/*path", func(c *gin.Context) {
+		c.Request.URL.Path = "/" + config.Services.MinioBucket + "/" + strings.TrimPrefix(c.Param("path"), "/")
+		minioProxy(c)
+	})
 
 	// ── Statistik Service ─────────────────────────────────────────
 	statistikProxy := proxy.To(config.Services.Statistik)

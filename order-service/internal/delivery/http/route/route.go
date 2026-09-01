@@ -35,7 +35,9 @@ func SetupRoutes(
 	// Alamat routes
 	api.GET("/alamat/:user_id", orderHandler.GetAlamatByUser)
 	api.POST("/alamat", orderHandler.CreateAlamat)
+	api.POST("/alamat-image", orderHandler.CreateAlamatImage)
 	api.PUT("/alamat/:id", orderHandler.UpdateAlamat)
+	api.PUT("/alamat-image/:id", orderHandler.UpdateAlamatImage)
 	api.DELETE("/alamat/:id", orderHandler.DeleteAlamat)
 
 	// Pembayaran routes

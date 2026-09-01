@@ -139,6 +139,31 @@ func (h *WilayahHandler) CreateWilayah(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"data": dto.FromWilayah(&w)})
 }
 
+func (h *WilayahHandler) ImportWilayah(c *gin.Context) {
+	var input []struct {
+		KodeWilayah string `json:"kode_wilayah" binding:"required"`
+		NamaWilayah string `json:"nama_wilayah" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&input); err != nil {
+		response.Error(c, http.StatusBadRequest, "Data tidak valid", err.Error())
+		return
+	}
+	if len(input) == 0 {
+		response.Error(c, http.StatusBadRequest, "Data tidak valid", "daftar wilayah tidak boleh kosong")
+		return
+	}
+	list := make([]entity.Wilayah, 0, len(input))
+	for _, item := range input {
+		list = append(list, entity.Wilayah{KodeWilayah: item.KodeWilayah, NamaWilayah: item.NamaWilayah})
+	}
+	if err := h.repo.ImportWilayah(list); err != nil {
+		h.logger.Error("gagal mengimpor wilayah", zap.Error(err))
+		response.Error(c, http.StatusInternalServerError, "Gagal mengimpor wilayah", err.Error())
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "Wilayah berhasil diimpor", "count": len(list)})
+}
+
 func (h *WilayahHandler) UpdateWilayah(c *gin.Context) {
 	w, err := h.repo.GetWilayahByID(c.Param("id"))
 	if err != nil {

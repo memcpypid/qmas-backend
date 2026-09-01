@@ -31,6 +31,7 @@ type AuthRepository interface {
 	GetAllWilayah() ([]entity.Wilayah, error)
 	GetWilayahByID(id string) (*entity.Wilayah, error)
 	CreateWilayah(w *entity.Wilayah) error
+	ImportWilayah(list []entity.Wilayah) error
 	UpdateWilayah(w *entity.Wilayah) error
 	DeleteWilayah(id string) error
 }

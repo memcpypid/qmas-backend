@@ -56,6 +56,12 @@ func (r *produkRepository) DeleteFoto(id string) error {
 	return r.db.Delete(&entity.ProdukFoto{}, "id = ?", id).Error
 }
 
+func (r *produkRepository) GetFoto(id string) (*entity.ProdukFoto, error) {
+	var foto entity.ProdukFoto
+	err := r.db.First(&foto, "id = ?", id).Error
+	return &foto, err
+}
+
 func (r *produkRepository) GetAllFoto() ([]entity.ProdukFoto, error) {
 	var list []entity.ProdukFoto
 	err := r.db.Order("created_at DESC").Find(&list).Error

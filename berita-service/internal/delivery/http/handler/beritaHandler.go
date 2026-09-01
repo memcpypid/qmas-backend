@@ -5,6 +5,7 @@ import (
 	"berita-service/internal/config"
 	"berita-service/internal/dto"
 	"berita-service/internal/service"
+	"berita-service/internal/storage"
 	"berita-service/pkg/response"
 	"bytes"
 	"context"
@@ -12,7 +13,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"path/filepath"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -20,12 +20,13 @@ import (
 )
 
 type BeritaHandler struct {
-	svc    service.BeritaService
-	logger *zap.Logger
+	svc     service.BeritaService
+	logger  *zap.Logger
+	storage *storage.Client
 }
 
-func NewBeritaHandler(svc service.BeritaService, logger *zap.Logger) *BeritaHandler {
-	return &BeritaHandler{svc: svc, logger: logger}
+func NewBeritaHandler(svc service.BeritaService, logger *zap.Logger, media *storage.Client) *BeritaHandler {
+	return &BeritaHandler{svc: svc, logger: logger, storage: media}
 }
 
 func (h *BeritaHandler) GetAllBerita(c *gin.Context) {
@@ -148,10 +149,12 @@ func (h *BeritaHandler) CreateBerita(c *gin.Context) {
 	form, _ := c.MultipartForm()
 	if form != nil {
 		for _, file := range form.File["files[]"] {
-			filename := fmt.Sprintf("%d_%s", time.Now().UnixNano(), file.Filename)
-			savePath := filepath.Join("uploads/berita", filename)
-			c.SaveUploadedFile(file, savePath)
-			mediaURLs = append(mediaURLs, "/uploads/berita/"+filename)
+			url, err := h.storage.Upload(c.Request.Context(), "berita", file)
+			if err != nil {
+				response.Error(c, http.StatusInternalServerError, "Gagal mengunggah media", err.Error())
+				return
+			}
+			mediaURLs = append(mediaURLs, url)
 		}
 	}
 
@@ -190,10 +193,12 @@ func (h *BeritaHandler) UpdateBerita(c *gin.Context) {
 	form, _ := c.MultipartForm()
 	if form != nil {
 		for _, file := range form.File["files[]"] {
-			filename := fmt.Sprintf("%d_%s", time.Now().UnixNano(), file.Filename)
-			savePath := filepath.Join("uploads/berita", filename)
-			c.SaveUploadedFile(file, savePath)
-			mediaURLs = append(mediaURLs, "/uploads/berita/"+filename)
+			url, err := h.storage.Upload(c.Request.Context(), "berita", file)
+			if err != nil {
+				response.Error(c, http.StatusInternalServerError, "Gagal mengunggah media", err.Error())
+				return
+			}
+			mediaURLs = append(mediaURLs, url)
 		}
 	}
 
@@ -219,15 +224,35 @@ func (h *BeritaHandler) UpdateBerita(c *gin.Context) {
 }
 
 func (h *BeritaHandler) DeleteBerita(c *gin.Context) {
+	berita, err := h.svc.GetByID(c.Param("id"))
+	if err != nil {
+		response.Error(c, http.StatusNotFound, "Berita tidak ditemukan", err.Error())
+		return
+	}
 	if err := h.svc.Delete(c.Param("id")); err != nil {
 		response.Error(c, http.StatusInternalServerError, "Gagal menghapus data", err.Error())
 		return
+	}
+	for _, media := range berita.Media {
+		_ = h.storage.DeleteURL(c.Request.Context(), media.ImageURL)
 	}
 	response.Success(c, http.StatusOK, "Data Artikel Berhasil Dihapus!", nil)
 }
 
 func (h *BeritaHandler) DeleteMediaBerita(c *gin.Context) {
-	err := h.svc.DeleteMedia(c.Param("berita_id"), c.Param("media_id"))
+	berita, err := h.svc.GetByID(c.Param("berita_id"))
+	if err != nil {
+		response.Error(c, http.StatusNotFound, "Berita tidak ditemukan", err.Error())
+		return
+	}
+	var mediaURL string
+	for _, media := range berita.Media {
+		if media.ID.Hex() == c.Param("media_id") {
+			mediaURL = media.ImageURL
+			break
+		}
+	}
+	err = h.svc.DeleteMedia(c.Param("berita_id"), c.Param("media_id"))
 	if err != nil {
 		if err.Error() == "media tidak ditemukan" {
 			response.Error(c, http.StatusNotFound, "Media tidak ditemukan atau sudah dihapus", "")
@@ -236,6 +261,8 @@ func (h *BeritaHandler) DeleteMediaBerita(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "Gagal menghapus media", err.Error())
 		return
 	}
+	if mediaURL != "" {
+		_ = h.storage.DeleteURL(c.Request.Context(), mediaURL)
+	}
 	response.Success(c, http.StatusOK, "Media berhasil dihapus", nil)
 }
-

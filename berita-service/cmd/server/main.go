@@ -16,6 +16,7 @@ import (
 	"berita-service/internal/logger"
 	"berita-service/internal/repository"
 	"berita-service/internal/service"
+	"berita-service/internal/storage"
 
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
@@ -54,7 +55,11 @@ func main() {
 
 	beritaRepo := repository.NewBeritaRepository()
 	beritaSvc := service.NewBeritaService(beritaRepo)
-	beritaHandler := handler.NewBeritaHandler(beritaSvc, log)
+	mediaStore, err := storage.New(cfg.MinioEndpoint, cfg.MinioAccessKey, cfg.MinioSecretKey, cfg.MinioBucket, cfg.MinioSecure)
+	if err != nil {
+		log.Fatal("Gagal terhubung ke MinIO: " + err.Error())
+	}
+	beritaHandler := handler.NewBeritaHandler(beritaSvc, log, mediaStore)
 
 	gin.SetMode(cfg.GinMode)
 	router := gin.New()

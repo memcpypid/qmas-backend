@@ -44,6 +44,7 @@ func SetupRoutes(
 
 	// Wilayah
 	auth.GET("/wilayah", wilayahHandler.GetAllWilayah)
+	auth.POST("/wilayah/import", wilayahHandler.ImportWilayah)
 	auth.GET("/wilayah/:id", wilayahHandler.GetWilayahByID)
 	auth.POST("/wilayah", wilayahHandler.CreateWilayah)
 	auth.PUT("/wilayah/:id", wilayahHandler.UpdateWilayah)

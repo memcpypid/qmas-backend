@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"path/filepath"
 	gudangproto "produk-service/gudang-service/proto"
 	"produk-service/internal/config"
 	"produk-service/internal/dto"
 	"produk-service/internal/service"
+	"produk-service/internal/storage"
 	"produk-service/pkg/response"
 	stokproto "produk-service/stok-service/proto"
 	"strconv"
@@ -21,12 +21,13 @@ import (
 )
 
 type ProdukHandler struct {
-	svc    service.ProdukService
-	logger *zap.Logger
+	svc     service.ProdukService
+	logger  *zap.Logger
+	storage *storage.Client
 }
 
-func NewProdukHandler(svc service.ProdukService, logger *zap.Logger) *ProdukHandler {
-	return &ProdukHandler{svc: svc, logger: logger}
+func NewProdukHandler(svc service.ProdukService, logger *zap.Logger, media *storage.Client) *ProdukHandler {
+	return &ProdukHandler{svc: svc, logger: logger, storage: media}
 }
 
 func (h *ProdukHandler) GetAllProduk(c *gin.Context) {
@@ -63,10 +64,12 @@ func (h *ProdukHandler) CreateProduk(c *gin.Context) {
 	form, _ := c.MultipartForm()
 	if form != nil {
 		for i, file := range form.File["foto_produk[]"] {
-			filename := fmt.Sprintf("%d_%s", time.Now().UnixNano(), file.Filename)
-			savePath := filepath.Join("uploads/produk", filename)
-			c.SaveUploadedFile(file, savePath)
-			fotoInputs = append(fotoInputs, service.FotoInput{URL: "/uploads/produk/" + filename, IsUtama: i == 0})
+			url, err := h.storage.Upload(c.Request.Context(), "produk", file)
+			if err != nil {
+				response.Error(c, http.StatusInternalServerError, "Gagal mengunggah foto", err.Error())
+				return
+			}
+			fotoInputs = append(fotoInputs, service.FotoInput{URL: url, IsUtama: i == 0})
 		}
 	}
 
@@ -97,10 +100,12 @@ func (h *ProdukHandler) UpdateProduk(c *gin.Context) {
 	form, _ := c.MultipartForm()
 	if form != nil {
 		for _, file := range form.File["foto_produk[]"] {
-			filename := fmt.Sprintf("%d_%s", time.Now().UnixNano(), file.Filename)
-			savePath := filepath.Join("uploads/produk", filename)
-			c.SaveUploadedFile(file, savePath)
-			fotoInputs = append(fotoInputs, service.FotoInput{URL: "/uploads/produk/" + filename})
+			url, err := h.storage.Upload(c.Request.Context(), "produk", file)
+			if err != nil {
+				response.Error(c, http.StatusInternalServerError, "Gagal mengunggah foto", err.Error())
+				return
+			}
+			fotoInputs = append(fotoInputs, service.FotoInput{URL: url})
 		}
 	}
 
@@ -117,18 +122,32 @@ func (h *ProdukHandler) UpdateProduk(c *gin.Context) {
 }
 
 func (h *ProdukHandler) DeleteProduk(c *gin.Context) {
+	produk, err := h.svc.GetByID(c.Param("id"))
+	if err != nil {
+		response.Error(c, http.StatusNotFound, "Produk tidak ditemukan", err.Error())
+		return
+	}
 	if err := h.svc.Delete(c.Param("id")); err != nil {
 		response.Error(c, http.StatusInternalServerError, "Gagal menghapus", err.Error())
 		return
+	}
+	for _, foto := range produk.FotoProduk {
+		_ = h.storage.DeleteURL(c.Request.Context(), foto.URL)
 	}
 	response.Success(c, http.StatusOK, "Berhasil menghapus!", nil)
 }
 
 func (h *ProdukHandler) DeleteFotoProduk(c *gin.Context) {
+	foto, err := h.svc.GetFoto(c.Param("id"))
+	if err != nil {
+		response.Error(c, http.StatusNotFound, "Foto tidak ditemukan", err.Error())
+		return
+	}
 	if err := h.svc.DeleteFoto(c.Param("id")); err != nil {
 		response.Error(c, http.StatusInternalServerError, "Gagal menghapus foto", err.Error())
 		return
 	}
+	_ = h.storage.DeleteURL(c.Request.Context(), foto.URL)
 	response.Success(c, http.StatusOK, "Berhasil menghapus foto!", nil)
 }
 

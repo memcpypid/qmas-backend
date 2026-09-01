@@ -9,6 +9,7 @@ type ProdukRepository interface {
 	Update(produk *entity.Produk) error
 	Delete(id string) error
 	DeleteFoto(id string) error
+	GetFoto(id string) (*entity.ProdukFoto, error)
 	GetByIDList(ids []string) ([]entity.Produk, error)
 	GetAllFoto() ([]entity.ProdukFoto, error)
 	GetDistinctKemasan() ([]string, error)
@@ -29,6 +30,7 @@ type ProdukService interface {
 	Update(id string, input UpdateProdukInput) (*entity.Produk, error)
 	Delete(id string) error
 	DeleteFoto(id string) error
+	GetFoto(id string) (*entity.ProdukFoto, error)
 	GetByIDList(ids []string) ([]entity.Produk, error)
 	GetAllFoto() ([]entity.ProdukFoto, error)
 	GetDistinctKemasan() ([]string, error)

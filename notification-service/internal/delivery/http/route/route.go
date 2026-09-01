@@ -17,6 +17,9 @@ func SetupRoutes(router *gin.Engine, h *handler.NotificationHandler) {
 	auth := api.Group("")
 	auth.Use(middleware.AuthMiddleware)
 	auth.POST("/push/subscribe", h.Subscribe)
+	// POST dipertahankan untuk kompatibilitas dengan klien monolith.
+	auth.POST("/push/unsubscribe", h.Unsubscribe)
+	auth.POST("/push/unsubscribe-all", h.UnsubscribeAll)
 	auth.DELETE("/push/unsubscribe", h.Unsubscribe)
 	auth.DELETE("/push/unsubscribe-all", h.UnsubscribeAll)
 	auth.POST("/push/test", h.TestNotification)

@@ -11,6 +11,11 @@ type Config struct {
 	CookieNameAccess string
 	HTTPAuthURL      string
 	COMMProtocol     string
+	MinioEndpoint    string
+	MinioAccessKey   string
+	MinioSecretKey   string
+	MinioBucket      string
+	MinioSecure      bool
 }
 
 func NewConfig() *Config {
@@ -23,5 +28,10 @@ func NewConfig() *Config {
 		CookieNameAccess: viper.GetString("COOKIE_NAME_ACCESS"),
 		HTTPAuthURL:      viper.GetString("HTTP_AUTH_URL"),
 		COMMProtocol:     viper.GetString("COMM_PROTOCOL"),
+		MinioEndpoint:    viper.GetString("MINIO_ENDPOINT"),
+		MinioAccessKey:   viper.GetString("MINIO_ACCESS_KEY"),
+		MinioSecretKey:   viper.GetString("MINIO_SECRET_KEY"),
+		MinioBucket:      viper.GetString("MINIO_BUCKET"),
+		MinioSecure:      viper.GetBool("MINIO_SECURE"),
 	}
 }

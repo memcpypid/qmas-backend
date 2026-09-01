@@ -10,8 +10,11 @@ import (
 	"order-service/internal/dto"
 	"order-service/internal/entity"
 	"order-service/internal/service"
+	"order-service/internal/storage"
 	"order-service/pkg/response"
+	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
 	gudangproto "order-service/gudang-service/proto"
@@ -23,12 +26,13 @@ import (
 )
 
 type OrderHandler struct {
-	svc    service.OrderService
-	logger *zap.Logger
+	svc     service.OrderService
+	logger  *zap.Logger
+	storage *storage.Client
 }
 
-func NewOrderHandler(svc service.OrderService, logger *zap.Logger) *OrderHandler {
-	return &OrderHandler{svc: svc, logger: logger}
+func NewOrderHandler(svc service.OrderService, logger *zap.Logger, media *storage.Client) *OrderHandler {
+	return &OrderHandler{svc: svc, logger: logger, storage: media}
 }
 
 func (h *OrderHandler) GetAllOrder(c *gin.Context) {
@@ -404,6 +408,130 @@ func (h *OrderHandler) CreateAlamat(c *gin.Context) {
 		return
 	}
 	response.Success(c, http.StatusCreated, "Alamat berhasil ditambahkan!", dto.FromAlamatUser(a))
+}
+
+func (h *OrderHandler) saveFotoAlamat(c *gin.Context) (*string, error) {
+	file, err := c.FormFile("foto_alamat")
+	if err != nil {
+		return nil, err
+	}
+	ext := strings.ToLower(filepath.Ext(file.Filename))
+	if ext != ".jpg" && ext != ".jpeg" && ext != ".png" && ext != ".webp" {
+		return nil, fmt.Errorf("format foto harus jpg, jpeg, png, atau webp")
+	}
+	if file.Size > 5<<20 {
+		return nil, fmt.Errorf("ukuran foto maksimal 5 MB")
+	}
+	url, err := h.storage.Upload(c.Request.Context(), "alamat", file)
+	if err != nil {
+		return nil, err
+	}
+	return &url, nil
+}
+
+func parseOptionalFloat(value string) (*float64, error) {
+	if value == "" {
+		return nil, nil
+	}
+	v, err := strconv.ParseFloat(value, 64)
+	if err != nil {
+		return nil, err
+	}
+	return &v, nil
+}
+
+func (h *OrderHandler) removeUpload(c *gin.Context, url *string) {
+	if url != nil {
+		_ = h.storage.DeleteURL(c.Request.Context(), *url)
+	}
+}
+
+func (h *OrderHandler) CreateAlamatImage(c *gin.Context) {
+	userDataID, err := uuid.Parse(c.PostForm("user_data_id"))
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, "Data tidak valid", "user_data_id tidak valid")
+		return
+	}
+	daerahID, err := uuid.Parse(c.PostForm("daerah_id"))
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, "Data tidak valid", "daerah_id tidak valid")
+		return
+	}
+	wilayahID, err := uuid.Parse(c.PostForm("wilayah_id"))
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, "Data tidak valid", "wilayah_id tidak valid")
+		return
+	}
+	latitude, err := parseOptionalFloat(c.PostForm("latitude"))
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, "Data tidak valid", "latitude tidak valid")
+		return
+	}
+	longitude, err := parseOptionalFloat(c.PostForm("longitude"))
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, "Data tidak valid", "longitude tidak valid")
+		return
+	}
+	foto, err := h.saveFotoAlamat(c)
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, "Gagal menyimpan foto alamat", err.Error())
+		return
+	}
+	a, err := h.svc.CreateAlamat(service.CreateAlamatInput{
+		UserDataID: userDataID, Label: c.PostForm("label"), Detail: c.PostForm("detail"),
+		IsDefault: c.PostForm("is_default") == "true", DaerahID: daerahID, WilayahID: wilayahID,
+		Latitude: latitude, Longitude: longitude, FotoAlamat: foto,
+	})
+	if err != nil {
+		h.removeUpload(c, foto)
+		response.Error(c, http.StatusInternalServerError, "Gagal membuat alamat", err.Error())
+		return
+	}
+	response.Success(c, http.StatusCreated, "Alamat berhasil ditambahkan!", dto.FromAlamatUser(a))
+}
+
+func (h *OrderHandler) UpdateAlamatImage(c *gin.Context) {
+	current, err := h.svc.GetAlamat(c.Param("id"))
+	if err != nil {
+		response.Error(c, http.StatusNotFound, "Alamat tidak ditemukan", err.Error())
+		return
+	}
+	daerahID, err := uuid.Parse(c.PostForm("daerah_id"))
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, "Data tidak valid", "daerah_id tidak valid")
+		return
+	}
+	wilayahID, err := uuid.Parse(c.PostForm("wilayah_id"))
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, "Data tidak valid", "wilayah_id tidak valid")
+		return
+	}
+	latitude, err := parseOptionalFloat(c.PostForm("latitude"))
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, "Data tidak valid", "latitude tidak valid")
+		return
+	}
+	longitude, err := parseOptionalFloat(c.PostForm("longitude"))
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, "Data tidak valid", "longitude tidak valid")
+		return
+	}
+	foto, err := h.saveFotoAlamat(c)
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, "Gagal menyimpan foto alamat", err.Error())
+		return
+	}
+	err = h.svc.UpdateAlamat(c.Param("id"), service.CreateAlamatInput{
+		Label: c.PostForm("label"), Detail: c.PostForm("detail"), IsDefault: c.PostForm("is_default") == "true",
+		DaerahID: daerahID, WilayahID: wilayahID, Latitude: latitude, Longitude: longitude, FotoAlamat: foto,
+	})
+	if err != nil {
+		h.removeUpload(c, foto)
+		response.Error(c, http.StatusInternalServerError, "Gagal update alamat", err.Error())
+		return
+	}
+	h.removeUpload(c, current.FotoAlamat)
+	response.Success(c, http.StatusOK, "Alamat berhasil diupdate!", nil)
 }
 
 func (h *OrderHandler) UpdateAlamat(c *gin.Context) {

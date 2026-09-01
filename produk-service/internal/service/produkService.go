@@ -89,6 +89,10 @@ func (s *produkService) DeleteFoto(id string) error {
 	return s.repo.DeleteFoto(id)
 }
 
+func (s *produkService) GetFoto(id string) (*entity.ProdukFoto, error) {
+	return s.repo.GetFoto(id)
+}
+
 func (s *produkService) GetAllFoto() ([]entity.ProdukFoto, error) {
 	return s.repo.GetAllFoto()
 }
