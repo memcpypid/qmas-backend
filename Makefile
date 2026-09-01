@@ -9,15 +9,20 @@
 #    make dev-gateway    → jalankan api-gateway di local
 #    make run-all        → jalankan SEMUA services sekaligus (background)
 #    make stop-all       → kill semua service yang jalan di background
+#    make migrate-all    → jalankan migration semua service (env development)
 # ────────────────────────────────────────────────────────────
 
 SERVICES = api-gateway auth-service berita-service cart-service gudang-service \
            mutasi-stok-service notification-service order-service produk-service \
            purchase-order-service statistik-service stok-service
 
+MIGRATABLE = auth-service berita-service cart-service gudang-service \
+             mutasi-stok-service notification-service order-service produk-service \
+             purchase-order-service statistik-service stok-service
+
 .PHONY: infra stop-infra dev-gateway dev-auth dev-berita dev-cart dev-gudang \
         dev-notification dev-order dev-produk dev-statistik dev-stok dev-po \
-        dev-mutasi run-all stop-all logs-all
+        dev-mutasi run-all stop-all logs-all migrate-all
 
 # ── Infrastructure ────────────────────────────────────────────
 infra:
@@ -90,6 +95,28 @@ stop-all:
 logs-all:
 	@echo "=== Tailing semua service logs ==="
 	@tail -f .dev-logs/*.log 2>/dev/null || echo "Tidak ada log ditemukan. Jalankan 'make run-all' dulu."
+
+# ── Migration ────────────────────────────────────────────────
+migrate-all:
+	@echo "Menjalankan migration semua service..."
+	@failed=""; \
+	for svc in $(MIGRATABLE); do \
+		printf "  %-30s" "$$svc ..."; \
+		if (cd $$svc && go run ./cmd/migrate -env development > /dev/null 2>&1); then \
+			echo "✓"; \
+		else \
+			echo "✗ GAGAL"; \
+			failed="$$failed $$svc"; \
+		fi; \
+	done; \
+	if [ -n "$$failed" ]; then \
+		echo ""; \
+		echo "Service yang gagal:$$failed"; \
+		exit 1; \
+	else \
+		echo ""; \
+		echo "✓ Semua migration selesai"; \
+	fi
 
 # ── Build & Docker ────────────────────────────────────────────
 build-all:
