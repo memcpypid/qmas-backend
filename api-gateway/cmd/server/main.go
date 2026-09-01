@@ -137,6 +137,20 @@ func main() {
 	router.Any("/api/wilayah/*path", authProxy)
 	router.Any("/api/wilayah", authProxy)
 
+	// Ecommerce auth routes → auth-service
+	router.POST("/api/ecommerce/_login", authProxy)
+	router.POST("/api/ecommerce/refresh-token", authProxy)
+	router.DELETE("/api/ecommerce/_logout", authProxy)
+	router.GET("/api/ecommerce/me", authProxy)
+	router.GET("/api/ecommerce/user-auth", authProxy)
+	router.POST("/api/ecommerce/verify", authProxy)
+	router.GET("/api/ecommerce/user", authProxy)
+	router.POST("/api/ecommerce/user/_register", authProxy)
+	router.DELETE("/api/ecommerce/user/batch", authProxy)
+	router.GET("/api/ecommerce/user/:user_id", authProxy)
+	router.PUT("/api/ecommerce/user/:user_id", authProxy)
+	router.DELETE("/api/ecommerce/user/:user_id", authProxy)
+
 	// ── Berita Service ───────────────────────────────────────────
 	beritaProxy := proxy.To(config.Services.Berita)
 	router.Any("/api/berita/*path", beritaProxy)
