@@ -13,7 +13,7 @@ type Produk struct {
 	Slug       string    `gorm:"null"`
 	Kemasan    string    `gorm:"not null"`
 	JumlahIsi  int       `gorm:"not null"`
-	Satuan     string    `gorm:"not null;default:'per karton'"`
+	Satuan     string    `gorm:"not null;default:'karton'"`
 	KodeSKU    string    `gorm:"not null"`
 	Deskripsi  string
 	Kategori   string       `gorm:"not null"`

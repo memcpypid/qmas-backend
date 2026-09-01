@@ -30,26 +30,45 @@ type redisSession struct {
 	IsActive bool   `json:"IsActive"`
 }
 
+var publicExact = map[string][]string{
+	http.MethodGet: {
+		"/health",
+		"/api/produk/foto",
+		"/api/berita-content",
+		"/api/push/vapid-key",
+		"/api/wilayah",
+		"/api/daerah",
+	},
+	http.MethodPost: {
+		"/api/user/_login",
+		"/api/refresh-token",
+		"/api/ecommerce/_login",
+		"/api/ecommerce/refresh-token",
+		"/api/wilayah/import",
+		"/api/daerah",
+	},
+}
+
+var publicPrefix = []string{
+	"/storage/",
+	"/uploads/",
+	"/api/berita-content/",
+}
+
 func isPublicRequest(method, path string) bool {
-	if method == http.MethodGet {
-		if path == "/health" || path == "/api/produk/foto" || path == "/api/berita-content" || path == "/api/push/vapid-key" {
+	for _, p := range publicExact[method] {
+		if path == p {
 			return true
 		}
-		for _, prefix := range []string{"/storage/", "/uploads/", "/api/berita-content/"} {
+	}
+	if method == http.MethodGet {
+		for _, prefix := range publicPrefix {
 			if strings.HasPrefix(path, prefix) {
 				return true
 			}
 		}
 	}
-	if method != http.MethodPost {
-		return false
-	}
-	switch path {
-	case "/api/user/_login", "/api/refresh-token", "/api/ecommerce/_login", "/api/ecommerce/refresh-token":
-		return true
-	default:
-		return false
-	}
+	return false
 }
 
 func JWTAuth(redisClient *redis.Client) gin.HandlerFunc {

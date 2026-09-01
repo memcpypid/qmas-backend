@@ -19,6 +19,7 @@ type KategoriHarga struct {
 type HargaKategori struct {
 	ID           uuid.UUID     `gorm:"type:uuid;default:uuid_generate_v4();primaryKey"`
 	ProdukID     uuid.UUID     `gorm:"type:uuid;not null"`
+	Produk       Produk        `gorm:"foreignKey:ProdukID"`
 	KategoriID   uuid.UUID     `gorm:"type:uuid;not null"`
 	Kategori     KategoriHarga `gorm:"foreignKey:KategoriID"`
 	Harga        float64       `gorm:"not null"`

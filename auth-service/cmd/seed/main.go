@@ -73,8 +73,8 @@ func main() {
 			NamaDepan:    a.NamaDepan,
 			NamaBelakang: "QMAS",
 			NoWA:         "08000000000",
-			WilayahID:    uuid.Nil,
-			DaerahID:     uuid.Nil,
+			WilayahID:    uuid.MustParse("4af6f583-3b8a-4266-b46f-7b6844c56d22"),
+			DaerahID:     uuid.MustParse("e09db6b2-f83f-4c68-958c-6fb6785c0b83"),
 		}
 		if err := db.Create(&dataUser).Error; err != nil {
 			log.Printf("  warning: gagal buat data user %s: %v", a.Email, err)

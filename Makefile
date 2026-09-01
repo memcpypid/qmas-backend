@@ -92,11 +92,13 @@ run-all: infra
 stop-all:
 	@if [ -f .dev-pids ]; then \
 		while IFS= read -r pid; do \
-			kill "$$pid" 2>/dev/null && echo "killed $$pid" || true; \
+			kill "$$pid" 2>/dev/null || true; \
 		done < .dev-pids; \
 		rm -f .dev-pids; \
 	fi
 	@pkill -f "go run ./cmd/server" 2>/dev/null || true
+	@pkill -f "server -env development" 2>/dev/null || true
+	@rm -rf .dev-logs
 	@echo "✓ Semua service dihentikan"
 
 logs-all:
