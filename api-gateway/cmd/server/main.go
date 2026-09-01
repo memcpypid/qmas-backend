@@ -114,8 +114,8 @@ func main() {
 	router.POST("/api/ecommerce/_orders", rewrite("/api/order", orderProxy))
 	router.GET("/api/ecommerce/_orders/auth", rewrite("/api/order/user", orderProxy))
 	router.GET("/api/ecommerce/_orders/count/auth", rewrite("/api/order/user/count", orderProxy))
-	router.GET("/api/gudang/ecommerce/_orders/auth", rewrite("/api/order/admin", orderProxy))
 	router.GET("/api/order-ecommerce/admin-pusat", rewrite("/api/order", orderProxy))
+	router.GET("/api/order-ecommerce/admin", rewrite("/api/order/admin", orderProxy))
 	router.GET("/api/ecommerce/_orders/:id", func(c *gin.Context) {
 		c.Request.URL.Path = "/api/order/" + c.Param("id")
 		orderProxy(c)
@@ -136,7 +136,6 @@ func main() {
 	router.Any("/api/daerah", authProxy)
 	router.Any("/api/wilayah/*path", authProxy)
 	router.Any("/api/wilayah", authProxy)
-	router.Any("/api/ecommerce/*path", authProxy)
 
 	// ── Berita Service ───────────────────────────────────────────
 	beritaProxy := proxy.To(config.Services.Berita)
@@ -166,8 +165,6 @@ func main() {
 	router.Any("/api/order", orderProxy)
 	router.Any("/api/pembayaran/*path", orderProxy)
 	router.Any("/api/pembayaran", orderProxy)
-	router.Any("/api/surat-jalan/*path", orderProxy)
-	router.Any("/api/surat-jalan", orderProxy)
 	router.Any("/api/checkout/*path", orderProxy)
 	router.Any("/api/checkout", orderProxy)
 	router.Any("/api/alamat/*path", orderProxy)
@@ -219,6 +216,8 @@ func main() {
 	purchaseOrderProxy := proxy.To(config.Services.PurchaseOrder)
 	router.Any("/api/purchase-order/*path", purchaseOrderProxy)
 	router.Any("/api/purchase-order", purchaseOrderProxy)
+	router.Any("/api/surat-jalan/*path", purchaseOrderProxy)
+	router.Any("/api/surat-jalan", purchaseOrderProxy)
 
 	port := os.Getenv("PORT")
 	if port == "" {
