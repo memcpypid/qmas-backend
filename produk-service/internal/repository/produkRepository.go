@@ -68,21 +68,21 @@ func (r *produkRepository) GetAllFoto() ([]entity.ProdukFoto, error) {
 	return list, err
 }
 
-func (r *produkRepository) GetDistinctKemasan() ([]string, error) {
-	var result []string
-	err := r.db.Model(&entity.Produk{}).Distinct("kemasan").Order("kemasan").Pluck("kemasan", &result).Error
+func (r *produkRepository) GetAllKemasanProduk() ([]entity.KemasanProduk, error) {
+	var result []entity.KemasanProduk
+	err := r.db.Find(&result).Error
 	return result, err
 }
 
-func (r *produkRepository) GetDistinctSatuan() ([]string, error) {
-	var result []string
-	err := r.db.Model(&entity.Produk{}).Distinct("satuan").Order("satuan").Pluck("satuan", &result).Error
+func (r *produkRepository) GetAllSatuanProduk() ([]entity.SatuanProduk, error) {
+	var result []entity.SatuanProduk
+	err := r.db.Find(&result).Error
 	return result, err
 }
 
-func (r *produkRepository) GetDistinctKategori() ([]string, error) {
-	var result []string
-	err := r.db.Model(&entity.Produk{}).Distinct("kategori").Order("kategori").Pluck("kategori", &result).Error
+func (r *produkRepository) GetAllKategoriProduk() ([]entity.KategoriProduk, error) {
+	var result []entity.KategoriProduk
+	err := r.db.Find(&result).Error
 	return result, err
 }
 

@@ -97,16 +97,16 @@ func (s *produkService) GetAllFoto() ([]entity.ProdukFoto, error) {
 	return s.repo.GetAllFoto()
 }
 
-func (s *produkService) GetDistinctKemasan() ([]string, error) {
-	return s.repo.GetDistinctKemasan()
+func (s *produkService) GetAllKemasanProduk() ([]entity.KemasanProduk, error) {
+	return s.repo.GetAllKemasanProduk()
 }
 
-func (s *produkService) GetDistinctSatuan() ([]string, error) {
-	return s.repo.GetDistinctSatuan()
+func (s *produkService) GetAllSatuanProduk() ([]entity.SatuanProduk, error) {
+	return s.repo.GetAllSatuanProduk()
 }
 
-func (s *produkService) GetDistinctKategori() ([]string, error) {
-	return s.repo.GetDistinctKategori()
+func (s *produkService) GetAllKategoriProduk() ([]entity.KategoriProduk, error) {
+	return s.repo.GetAllKategoriProduk()
 }
 
 func (s *produkService) GetKemasanWithCount() ([]FilterCount, error) {

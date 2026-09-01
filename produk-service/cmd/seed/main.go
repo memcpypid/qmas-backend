@@ -30,6 +30,60 @@ func main() {
 
 	appLogger.Info("Mulai seeding produk-service...")
 
+	kategoriProdukList := []entity.KategoriProduk{
+		{NamaKategori: "air-mineral"},
+		{NamaKategori: "galon"},
+	}
+	for _, k := range kategoriProdukList {
+		var existing entity.KategoriProduk
+		if db.Where("nama_kategori = ?", k.NamaKategori).First(&existing).Error == nil {
+			log.Printf("  skip: kategori produk '%s' sudah ada", k.NamaKategori)
+			continue
+		}
+		if err := db.Create(&k).Error; err != nil {
+			log.Printf("  gagal buat kategori produk '%s': %v", k.NamaKategori, err)
+			continue
+		}
+		log.Printf("  ✓ kategori produk: %s", k.NamaKategori)
+	}
+
+	satuanProdukList := []entity.SatuanProduk{
+		{NamaSatuan: "karton"},
+		{NamaSatuan: "dus"},
+		{NamaSatuan: "pcs"},
+	}
+	for _, s := range satuanProdukList {
+		var existing entity.SatuanProduk
+		if db.Where("nama_satuan = ?", s.NamaSatuan).First(&existing).Error == nil {
+			log.Printf("  skip: satuan produk '%s' sudah ada", s.NamaSatuan)
+			continue
+		}
+		if err := db.Create(&s).Error; err != nil {
+			log.Printf("  gagal buat satuan produk '%s': %v", s.NamaSatuan, err)
+			continue
+		}
+		log.Printf("  ✓ satuan produk: %s", s.NamaSatuan)
+	}
+
+	kemasanProdukList := []entity.KemasanProduk{
+		{NamaKemasan: "Botol"},
+		{NamaKemasan: "Galon"},
+		{NamaKemasan: "Gelas"},
+		{NamaKemasan: "Pouch"},
+	}
+	for _, km := range kemasanProdukList {
+		var existing entity.KemasanProduk
+		if db.Where("nama_kemasan = ?", km.NamaKemasan).First(&existing).Error == nil {
+			log.Printf("  skip: kemasan produk '%s' sudah ada", km.NamaKemasan)
+			continue
+		}
+		if err := db.Create(&km).Error; err != nil {
+			log.Printf("  gagal buat kemasan produk '%s': %v", km.NamaKemasan, err)
+			continue
+		}
+		log.Printf("  ✓ kemasan produk: %s", km.NamaKemasan)
+	}
+
 	kategoriHargas := []entity.KategoriHarga{
 		{Nama: "Harga Eceran", Kode: "ECERAN", Deskripsi: "Harga untuk konsumen umum / eceran"},
 		{Nama: "Harga Agen", Kode: "AGEN", Deskripsi: "Harga khusus untuk agen resmi"},

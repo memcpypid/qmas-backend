@@ -29,6 +29,7 @@ func NewDB(cfg *Config, log *zap.Logger) *gorm.DB {
 	for _, m := range []interface{}{
 		&entity.KategoriHarga{}, &entity.HargaKategori{},
 		&entity.Produk{}, &entity.ProdukFoto{},
+		&entity.KategoriProduk{}, &entity.SatuanProduk{}, &entity.KemasanProduk{},
 	} {
 		db.AutoMigrate(m)
 	}

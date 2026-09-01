@@ -295,7 +295,7 @@ func (h *ProdukHandler) GetAllFotoProduk(c *gin.Context) {
 }
 
 func (h *ProdukHandler) GetAllKemasanProduk(c *gin.Context) {
-	list, err := h.svc.GetDistinctKemasan()
+	list, err := h.svc.GetAllKemasanProduk()
 	if err != nil {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil kemasan", err.Error())
 		return
@@ -304,7 +304,7 @@ func (h *ProdukHandler) GetAllKemasanProduk(c *gin.Context) {
 }
 
 func (h *ProdukHandler) GetAllSatuanProduk(c *gin.Context) {
-	list, err := h.svc.GetDistinctSatuan()
+	list, err := h.svc.GetAllSatuanProduk()
 	if err != nil {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil satuan", err.Error())
 		return
@@ -313,7 +313,7 @@ func (h *ProdukHandler) GetAllSatuanProduk(c *gin.Context) {
 }
 
 func (h *ProdukHandler) GetAllKategoriProduk(c *gin.Context) {
-	list, err := h.svc.GetDistinctKategori()
+	list, err := h.svc.GetAllKategoriProduk()
 	if err != nil {
 		response.Error(c, http.StatusInternalServerError, "Gagal mengambil kategori", err.Error())
 		return
