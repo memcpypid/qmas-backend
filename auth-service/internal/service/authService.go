@@ -37,7 +37,7 @@ func (s *authService) Login(email, password, userAgent, ip string) (string, stri
 		UserID:       user.ID,
 		RefreshToken: hashedRefreshToken,
 		CreatedAt:    time.Now(),
-		ExpiresAt:    time.Now().Add(24 * time.Hour),
+		ExpiresAt:    time.Now().Add(utils.RefreshTokenExpire()),
 		UserAgent:    userAgent,
 		IP:           ip,
 		IsActive:     true,
@@ -91,7 +91,7 @@ func (s *authService) RefreshToken(rawRefreshToken, userAgent, ip string) (strin
 		UserAgent:    userAgent,
 		IP:           ip,
 		CreatedAt:    time.Now(),
-		ExpiresAt:    time.Now().Add(24 * time.Hour),
+		ExpiresAt:    time.Now().Add(utils.RefreshTokenExpire()),
 	}
 	if err := s.repo.CreateSession(newSession); err != nil {
 		return "", "", err

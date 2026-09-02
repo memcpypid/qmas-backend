@@ -38,7 +38,7 @@ func (s *ecommerceService) Login(email, password, userAgent, ip string) (string,
 		IP:           ip,
 		IsActive:     true,
 		CreatedAt:    time.Now(),
-		ExpiresAt:    time.Now().Add(30 * 24 * time.Hour),
+		ExpiresAt:    time.Now().Add(utils.RefreshTokenExpire()),
 	}
 	if err = s.repo.CreateSession(session); err != nil {
 		return "", "", err
@@ -82,7 +82,7 @@ func (s *ecommerceService) RefreshToken(rawRefreshToken, userAgent, ip string) (
 		IP:           ip,
 		IsActive:     true,
 		CreatedAt:    time.Now(),
-		ExpiresAt:    time.Now().Add(30 * 24 * time.Hour),
+		ExpiresAt:    time.Now().Add(utils.RefreshTokenExpire()),
 	}
 	s.repo.CreateSession(newSession)
 

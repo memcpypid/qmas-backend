@@ -29,6 +29,24 @@ func InitJWT() {
 	jwtSecret = []byte(secret)
 }
 
+func accessTokenExpire() time.Duration {
+	if v := os.Getenv("JWT_EXPIRE"); v != "" {
+		if d, err := time.ParseDuration(v); err == nil {
+			return d
+		}
+	}
+	return 15 * time.Minute
+}
+
+func RefreshTokenExpire() time.Duration {
+	if v := os.Getenv("JWT_REFRESH_EXPIRE"); v != "" {
+		if d, err := time.ParseDuration(v); err == nil {
+			return d
+		}
+	}
+	return 24 * time.Hour
+}
+
 func GenerateAccessToken(userID, role, sessionID string, isAdmin bool) (string, error) {
 	claims := TokenClaims{
 		UserID:  userID,
@@ -39,7 +57,7 @@ func GenerateAccessToken(userID, role, sessionID string, isAdmin bool) (string, 
 			Issuer:    "auth-service",
 			Subject:   userID,
 			Audience:  []string{"qmas-service"},
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(15 * time.Minute)),
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(accessTokenExpire())),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
 			ID:        sessionID,
 		},

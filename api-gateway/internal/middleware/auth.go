@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"os"
 	"strings"
@@ -44,6 +45,8 @@ var publicExact = map[string][]string{
 		"/api/refresh-token",
 		"/api/ecommerce/_login",
 		"/api/ecommerce/refresh-token",
+		"/api/ecommerce/user/_register",
+		"/api/ecommerce/verify",
 		"/api/wilayah/import",
 		"/api/daerah",
 	},
@@ -101,8 +104,18 @@ func JWTAuth(redisClient *redis.Client) gin.HandlerFunc {
 			}
 			return secret, nil
 		})
-		if err != nil || !parsed.Valid {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "token tidak valid atau kedaluwarsa"})
+		if err != nil {
+			// 403 for expired tokens: frontend interceptor will call refresh-token then retry.
+			// 401 for all other failures (tampered/invalid signature).
+			if errors.Is(err, jwt.ErrTokenExpired) {
+				c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "token kedaluwarsa"})
+			} else {
+				c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "token tidak valid"})
+			}
+			return
+		}
+		if !parsed.Valid {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "token tidak valid"})
 			return
 		}
 
