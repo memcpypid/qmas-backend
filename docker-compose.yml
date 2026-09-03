@@ -145,6 +145,7 @@ services:
     env_file: ./notification-service/.env.production
     expose:
       - "8004"
+      - "9004"
     depends_on:
       postgres:
         condition: service_healthy
