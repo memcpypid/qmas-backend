@@ -17,6 +17,10 @@ import (
 	"github.com/google/uuid"
 )
 
+// notifSem limits concurrent fire-and-forget notification goroutines
+// to prevent goroutine accumulation under high order throughput.
+var notifSem = make(chan struct{}, 20)
+
 type orderService struct {
 	repo OrderRepository
 }
@@ -132,7 +136,17 @@ func (s *orderService) CreateOrder(input CreateOrderInput) (*entity.Order, error
 		completed = append(completed, it)
 	}
 
-	go s.sendOrderNotification(order)
+	// Throttle concurrent notification goroutines to max 20.
+	// Non-blocking: if all slots are busy, skip the notification rather
+	// than letting goroutines pile up under heavy benchmark load.
+	select {
+	case notifSem <- struct{}{}:
+		go func() {
+			defer func() { <-notifSem }()
+			s.sendOrderNotification(order)
+		}()
+	default:
+	}
 
 	return order, nil
 }

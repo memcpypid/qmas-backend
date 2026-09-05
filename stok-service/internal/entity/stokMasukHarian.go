@@ -9,9 +9,9 @@ import (
 
 type StokMasukHarian struct {
 	ID       uuid.UUID `gorm:"type:uuid;default:uuid_generate_v4();primaryKey"`
-	Tanggal  time.Time `gorm:"not null;index"`
-	GudangID uuid.UUID `gorm:"type:uuid;not null;index"`
-	ProdukID uuid.UUID `gorm:"type:uuid;not null;index"`
+	Tanggal  time.Time `gorm:"not null;index:idx_stok_masuk_gudang_produk_tgl,priority:3"`
+	GudangID uuid.UUID `gorm:"type:uuid;not null;index:idx_stok_masuk_gudang_produk_tgl,priority:1"`
+	ProdukID uuid.UUID `gorm:"type:uuid;not null;index:idx_stok_masuk_gudang_produk_tgl,priority:2"`
 
 	JmlDariPabrik int `gorm:"default:0"`
 	JmlDariMutasi int `gorm:"default:0"`

@@ -2,13 +2,32 @@ package service
 
 import (
 	"encoding/json"
+	"io"
+	"net"
+	"net/http"
 	"notification-service/internal/config"
 	"notification-service/internal/entity"
 	"os"
+	"time"
 
 	webpush "github.com/SherClockHolmes/webpush-go"
 	"github.com/google/uuid"
 )
+
+// sharedHTTPClient is reused across all webpush calls to prevent
+// connection exhaustion from creating a new http.Client per request.
+var sharedHTTPClient = &http.Client{
+	Timeout: 10 * time.Second,
+	Transport: &http.Transport{
+		MaxIdleConns:        100,
+		MaxIdleConnsPerHost: 10,
+		IdleConnTimeout:     30 * time.Second,
+		DialContext: (&net.Dialer{
+			Timeout:   5 * time.Second,
+			KeepAlive: 30 * time.Second,
+		}).DialContext,
+	},
+}
 
 type notificationService struct{ repo PushRepository }
 
@@ -22,7 +41,6 @@ func (s *notificationService) GetVAPIDPublicKey() string {
 
 func (s *notificationService) Subscribe(userID, userType, endpoint, p256dh, auth string) error {
 	uid, _ := uuid.Parse(userID)
-	// Cek jika sudah ada, reaktivasi
 	existing, err := s.repo.FindByEndpoint(userID, endpoint)
 	if err == nil {
 		existing.IsActive = true
@@ -56,6 +74,9 @@ func (s *notificationService) SendToUser(params SendToUserParams) error {
 	if err != nil {
 		return err
 	}
+	if len(subs) == 0 {
+		return nil
+	}
 
 	payload := map[string]interface{}{
 		"title": params.Title,
@@ -74,17 +95,26 @@ func (s *notificationService) SendToUser(params SendToUserParams) error {
 		}
 		status := "sent"
 		errMsg := ""
-		_, sendErr := webpush.SendNotification(payloadBytes, wsSub, &webpush.Options{
+
+		// Use shared HTTP client to avoid connection exhaustion.
+		// MUST close response body to return the connection to the pool.
+		resp, sendErr := webpush.SendNotification(payloadBytes, wsSub, &webpush.Options{
 			Subscriber:      "mailto:" + os.Getenv("VAPID_SUBSCRIBER"),
 			VAPIDPublicKey:  config.VAPIDPublicKey,
 			VAPIDPrivateKey: config.VAPIDPrivateKey,
 			TTL:             30,
 			Urgency:         webpush.UrgencyNormal,
+			HTTPClient:      sharedHTTPClient,
 		})
+		if resp != nil && resp.Body != nil {
+			io.Copy(io.Discard, resp.Body)
+			resp.Body.Close()
+		}
 		if sendErr != nil {
 			status = "failed"
 			errMsg = sendErr.Error()
 		}
+
 		s.repo.SaveLog(&entity.PushNotificationLog{
 			ID:               uuid.New(),
 			SubscriptionID:   sub.ID,

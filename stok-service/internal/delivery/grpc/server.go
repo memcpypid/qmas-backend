@@ -31,10 +31,12 @@ func (s *StokServer) GetStokMasukHarian(ctx context.Context, req *proto.StokQuer
 	gudangID, _ := uuid.Parse(req.GudangId)
 	produkID, _ := uuid.Parse(req.ProdukId)
 
+	dayStart := time.Date(tanggal.Year(), tanggal.Month(), tanggal.Day(), 0, 0, 0, 0, tanggal.Location())
+	dayEnd := dayStart.Add(24 * time.Hour)
 	var stok entity.StokMasukHarian
 	if err := config.DB.
 		Preload("LogsMasuk").
-		Where("gudang_id = ? AND produk_id = ? AND DATE(tanggal) = ?", gudangID, produkID, tanggal.Format("2006-01-02")).
+		Where("gudang_id = ? AND produk_id = ? AND tanggal >= ? AND tanggal < ?", gudangID, produkID, dayStart, dayEnd).
 		First(&stok).Error; err != nil {
 		return nil, err
 	}
@@ -186,10 +188,13 @@ func (s *StokServer) GetStokPenjualan(ctx context.Context, req *proto.StokPenjua
 		return &proto.StokPenjualanResponseList{}, err
 	}
 
+	dayStart := time.Date(tanggal.Year(), tanggal.Month(), tanggal.Day(), 0, 0, 0, 0, tanggal.Location())
+	dayEnd := dayStart.Add(24 * time.Hour)
+
 	// === Ambil stok masuk harian ===
 	var stokMasukList []entity.StokMasukHarian
 	if err := config.DB.
-		Where("DATE(tanggal) = ? ", tanggal.Format("2006-01-02")).
+		Where("tanggal >= ? AND tanggal < ?", dayStart, dayEnd).
 		Order("stok_akhir_baik ASC").
 		Find(&stokMasukList).Error; err != nil {
 		return &proto.StokPenjualanResponseList{}, err
@@ -198,7 +203,7 @@ func (s *StokServer) GetStokPenjualan(ctx context.Context, req *proto.StokPenjua
 	// === Ambil stok keluar harian ===
 	var stokKeluarList []entity.StokKeluarHarian
 	if err := config.DB.
-		Where("DATE(tanggal) = ?", tanggal.Format("2006-01-02")).
+		Where("tanggal >= ? AND tanggal < ?", dayStart, dayEnd).
 		Find(&stokKeluarList).Error; err != nil {
 		return &proto.StokPenjualanResponseList{}, err
 	}

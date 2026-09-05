@@ -33,6 +33,8 @@ func (u *stokService) TransferMutasi(operationKey, gudangAsalID, gudangTujuanID 
 		return errors.New("gudang tujuan tidak valid")
 	}
 	today := time.Now()
+	todayStart := time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, today.Location())
+	todayEnd := todayStart.Add(24 * time.Hour)
 	return u.db.Transaction(func(tx *gorm.DB) error {
 		var op entity.StokOperation
 		err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&op, "operation_key = ?", operationKey).Error
@@ -58,7 +60,7 @@ func (u *stokService) TransferMutasi(operationKey, gudangAsalID, gudangTujuanID 
 				return errors.New("produk tidak valid")
 			}
 			var stokAsal entity.StokMasukHarian
-			if e = tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("gudang_id = ? AND produk_id = ? AND DATE(tanggal) = ?", asal, produk, today.Format("2006-01-02")).First(&stokAsal).Error; e != nil {
+			if e = tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("gudang_id = ? AND produk_id = ? AND tanggal >= ? AND tanggal < ?", asal, produk, todayStart, todayEnd).First(&stokAsal).Error; e != nil {
 				return errors.New("stok gudang pemasok hari ini tidak ditemukan")
 			}
 			if stokAsal.StokAkhirBaik < item.Jumlah {
@@ -70,7 +72,7 @@ func (u *stokService) TransferMutasi(operationKey, gudangAsalID, gudangTujuanID 
 				return e
 			}
 			var keluar entity.StokKeluarHarian
-			e = tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("gudang_id = ? AND produk_id = ? AND DATE(tanggal) = ?", asal, produk, today.Format("2006-01-02")).First(&keluar).Error
+			e = tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("gudang_id = ? AND produk_id = ? AND tanggal >= ? AND tanggal < ?", asal, produk, todayStart, todayEnd).First(&keluar).Error
 			if errors.Is(e, gorm.ErrRecordNotFound) {
 				keluar = entity.StokKeluarHarian{ID: uuid.New(), GudangID: asal, ProdukID: produk, Tanggal: today}
 				if e = tx.Create(&keluar).Error; e != nil {
@@ -87,7 +89,7 @@ func (u *stokService) TransferMutasi(operationKey, gudangAsalID, gudangTujuanID 
 				return e
 			}
 			var stokTujuan entity.StokMasukHarian
-			e = tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("gudang_id = ? AND produk_id = ? AND DATE(tanggal) = ?", tujuan, produk, today.Format("2006-01-02")).First(&stokTujuan).Error
+			e = tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("gudang_id = ? AND produk_id = ? AND tanggal >= ? AND tanggal < ?", tujuan, produk, todayStart, todayEnd).First(&stokTujuan).Error
 			if errors.Is(e, gorm.ErrRecordNotFound) {
 				stokTujuan = entity.StokMasukHarian{ID: uuid.New(), GudangID: tujuan, ProdukID: produk, Tanggal: today}
 				if e = tx.Create(&stokTujuan).Error; e != nil {
@@ -123,13 +125,15 @@ func (u *stokService) BatalkanMutasi(gudangID, produkID string, jumlah int, kete
 		return errors.New("jumlah harus lebih dari 0")
 	}
 	today := time.Now()
+	todayStart := time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, today.Location())
+	todayEnd := todayStart.Add(24 * time.Hour)
 	return u.db.Transaction(func(tx *gorm.DB) error {
 		var masuk entity.StokMasukHarian
-		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("gudang_id = ? AND produk_id = ? AND DATE(tanggal) = ?", gudang, produk, today.Format("2006-01-02")).First(&masuk).Error; err != nil {
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("gudang_id = ? AND produk_id = ? AND tanggal >= ? AND tanggal < ?", gudang, produk, todayStart, todayEnd).First(&masuk).Error; err != nil {
 			return errors.New("stok masuk harian tidak ditemukan")
 		}
 		var keluar entity.StokKeluarHarian
-		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("gudang_id = ? AND produk_id = ? AND DATE(tanggal) = ?", gudang, produk, today.Format("2006-01-02")).First(&keluar).Error; err != nil {
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("gudang_id = ? AND produk_id = ? AND tanggal >= ? AND tanggal < ?", gudang, produk, todayStart, todayEnd).First(&keluar).Error; err != nil {
 			return errors.New("stok keluar harian tidak ditemukan")
 		}
 		if keluar.JmlMutasiKeluar < jumlah {

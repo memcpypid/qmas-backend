@@ -22,8 +22,8 @@ func NewDB(cfg *Config, log *zap.Logger) *gorm.DB {
 		log.Fatal("Gagal koneksi database", zap.Error(err))
 	}
 	sqlDB, _ := db.DB()
-	sqlDB.SetMaxOpenConns(50)
-	sqlDB.SetMaxIdleConns(10)
+	sqlDB.SetMaxOpenConns(200)
+	sqlDB.SetMaxIdleConns(30)
 	sqlDB.SetConnMaxLifetime(time.Hour)
 	db.Exec(`CREATE EXTENSION IF NOT EXISTS "uuid-ossp";`)
 	for _, m := range []interface{}{

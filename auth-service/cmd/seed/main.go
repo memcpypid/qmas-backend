@@ -83,5 +83,44 @@ func main() {
 		log.Printf("  ✓ %s (%s)", a.Email, a.Role)
 	}
 
+	// Benchmark ecommerce user untuk k6 testing
+	benchEcomEmail := "benchmark@qmas.id"
+	var existingEcom entity.UserEcommerce
+	if db.Where("email = ?", benchEcomEmail).First(&existingEcom).Error == nil {
+		log.Printf("  skip: %s (sudah ada)", benchEcomEmail)
+	} else {
+		hashed, err := bcrypt.GenerateFromPassword([]byte("Bench123@"), bcrypt.DefaultCost)
+		if err != nil {
+			log.Fatalf("gagal hash password ecommerce: %v", err)
+		}
+		benchUserID := uuid.MustParse("00000000-0000-0000-0000-000000000001")
+		benchUser := entity.UserEcommerce{
+			ID:                benchUserID,
+			Email:             benchEcomEmail,
+			Password:          string(hashed),
+			Role:              "ecommerce",
+			Verified:          true,
+			VerificationToken: "benchmark-verification-token",
+		}
+		if err := db.Create(&benchUser).Error; err != nil {
+			log.Printf("  warning: gagal buat ecommerce benchmark user: %v", err)
+		} else {
+			benchDataUser := entity.DataUserEcommerce{
+				ID:           uuid.MustParse("00000000-0000-0000-0000-000000000002"),
+				UserID:       benchUserID,
+				NamaDepan:    "Benchmark",
+				NamaBelakang: "User",
+				NoWA:         "08000000001",
+				Alamat:       "Jl. Test No. 1",
+				WilayahID:    uuid.MustParse("4af6f583-3b8a-4266-b46f-7b6844c56d22"),
+				DaerahID:     uuid.MustParse("e09db6b2-f83f-4c68-958c-6fb6785c0b83"),
+			}
+			if err := db.Create(&benchDataUser).Error; err != nil {
+				log.Printf("  warning: gagal buat data user benchmark: %v", err)
+			}
+			log.Printf("  ✓ %s (ecommerce, benchmark)", benchEcomEmail)
+		}
+	}
+
 	appLogger.Info("Seeding auth-service selesai!")
 }

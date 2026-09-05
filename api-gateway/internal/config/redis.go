@@ -17,7 +17,16 @@ func NewRedis() (*redis.Client, error) {
 		addr = "localhost:56379"
 	}
 	client := redis.NewClient(&redis.Options{
-		Addr: addr, Password: os.Getenv("REDIS_PASSWORD"), DB: db,
+		Addr:         addr,
+		Password:     os.Getenv("REDIS_PASSWORD"),
+		DB:           db,
+		PoolSize:     200,
+		MinIdleConns: 20,
+		MaxRetries:   3,
+		DialTimeout:  5 * time.Second,
+		ReadTimeout:  3 * time.Second,
+		WriteTimeout: 3 * time.Second,
+		PoolTimeout:  5 * time.Second,
 	})
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()

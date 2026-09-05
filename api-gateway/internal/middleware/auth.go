@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
@@ -18,6 +20,40 @@ type tokenClaims struct {
 	IsAdmin bool   `json:"is_admin"`
 	Session string `json:"session"`
 	jwt.RegisteredClaims
+}
+
+// sessionCacheTTL: berapa lama session valid disimpan di memori sebelum re-check Redis.
+// Nilai 30 detik berarti session revoke dideteksi dalam max 30 detik — trade-off
+// yang wajar untuk mengurangi Redis I/O secara drastis di bawah beban tinggi.
+const sessionCacheTTL = 30 * time.Second
+
+type cachedSession struct {
+	session   redisSession
+	expiresAt time.Time
+}
+
+// localSessionCache menyimpan session yang sudah divalidasi dari Redis.
+// sync.Map aman untuk concurrent read/write tanpa mutex eksplisit.
+var localSessionCache sync.Map
+
+func getCachedSession(sessionID string) (redisSession, bool) {
+	v, ok := localSessionCache.Load(sessionID)
+	if !ok {
+		return redisSession{}, false
+	}
+	c := v.(cachedSession)
+	if time.Now().After(c.expiresAt) {
+		localSessionCache.Delete(sessionID)
+		return redisSession{}, false
+	}
+	return c.session, true
+}
+
+func setCachedSession(sessionID string, s redisSession) {
+	localSessionCache.Store(sessionID, cachedSession{
+		session:   s,
+		expiresAt: time.Now().Add(sessionCacheTTL),
+	})
 }
 
 // JWTAuth validates the JWT cookie and injects X-User-* headers into the forwarded request.
@@ -125,13 +161,23 @@ func JWTAuth(redisClient *redis.Client) gin.HandlerFunc {
 			return
 		}
 
-		payload, err := redisClient.Get(c.Request.Context(), "auth:session:"+claims.Session).Bytes()
-		if err != nil {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "session tidak aktif"})
-			return
+		session, hit := getCachedSession(claims.Session)
+		if !hit {
+			// Cache miss — ambil dari Redis
+			payload, redisErr := redisClient.Get(c.Request.Context(), "auth:session:"+claims.Session).Bytes()
+			if redisErr != nil {
+				c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "session tidak aktif"})
+				return
+			}
+			if json.Unmarshal(payload, &session) != nil {
+				c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "session tidak valid"})
+				return
+			}
+			setCachedSession(claims.Session, session)
 		}
-		var session redisSession
-		if json.Unmarshal(payload, &session) != nil || !session.IsActive || session.UserID != claims.UserID {
+		if !session.IsActive || session.UserID != claims.UserID {
+			// Invalidasi cache jika session tidak valid
+			localSessionCache.Delete(claims.Session)
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "session tidak valid"})
 			return
 		}

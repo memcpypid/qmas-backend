@@ -9,6 +9,7 @@ import (
 	"produk-service/internal/entity"
 	"produk-service/internal/logger"
 
+	"github.com/google/uuid"
 	"github.com/joho/godotenv"
 	"github.com/spf13/viper"
 )
@@ -101,6 +102,31 @@ func main() {
 			continue
 		}
 		log.Printf("  ✓ %s (%s)", k.Nama, k.Kode)
+	}
+
+	// Benchmark produk untuk k6 testing (UUID tetap agar bisa di-hardcode di script)
+	benchProdukID := uuid.MustParse("00000000-0000-0000-0000-000000000010")
+	var existingProduk entity.Produk
+	if db.Where("id = ?", benchProdukID).First(&existingProduk).Error == nil {
+		log.Printf("  skip: benchmark produk sudah ada")
+	} else {
+		benchProduk := entity.Produk{
+			ID:        benchProdukID,
+			Nama:      "QMAS Air Mineral Benchmark",
+			Slug:      "qmas-air-mineral-benchmark",
+			Kemasan:   "Botol",
+			JumlahIsi: 24,
+			Satuan:    "karton",
+			KodeSKU:   "BENCH-001",
+			Deskripsi: "Produk untuk k6 benchmark testing",
+			Kategori:  "air-mineral",
+			Harga:     50000,
+		}
+		if err := db.Create(&benchProduk).Error; err != nil {
+			log.Printf("  warning: gagal buat benchmark produk: %v", err)
+		} else {
+			log.Printf("  ✓ benchmark produk: %s (ID: %s)", benchProduk.Nama, benchProdukID)
+		}
 	}
 
 	appLogger.Info("Seeding produk-service selesai!")

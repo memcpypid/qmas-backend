@@ -23,8 +23,8 @@ func NewDB(cfg *Config, log *zap.Logger) *gorm.DB {
 		log.Fatal("Gagal koneksi database", zap.Error(err))
 	}
 	sqlDB, _ := db.DB()
-	sqlDB.SetMaxOpenConns(50)
-	sqlDB.SetMaxIdleConns(10)
+	sqlDB.SetMaxOpenConns(200)
+	sqlDB.SetMaxIdleConns(30)
 	sqlDB.SetConnMaxLifetime(time.Hour)
 	db.Exec(`CREATE EXTENSION IF NOT EXISTS "uuid-ossp";`)
 	for _, m := range []interface{}{
@@ -41,9 +41,12 @@ func NewDB(cfg *Config, log *zap.Logger) *gorm.DB {
 func GenerateStokBesok(log *zap.Logger) {
 	log.Info("Mulai generate stok untuk besok")
 	hariIni := time.Now()
-	besok := hariIni.Add(24 * time.Hour)
+	hariIniStart := time.Date(hariIni.Year(), hariIni.Month(), hariIni.Day(), 0, 0, 0, 0, hariIni.Location())
+	hariIniEnd := hariIniStart.Add(24 * time.Hour)
+	besok := hariIniEnd
+	besokEnd := besok.Add(24 * time.Hour)
 	var stokHariIni []entity.StokMasukHarian
-	if err := DB.Where("DATE(tanggal) = ?", hariIni).Find(&stokHariIni).Error; err != nil {
+	if err := DB.Where("tanggal >= ? AND tanggal < ?", hariIniStart, hariIniEnd).Find(&stokHariIni).Error; err != nil {
 		log.Error("Gagal ambil stok hari ini", zap.Error(err))
 		return
 	}
@@ -51,7 +54,7 @@ func GenerateStokBesok(log *zap.Logger) {
 	for _, stok := range stokHariIni {
 		var count int64
 		tx.Model(&entity.StokMasukHarian{}).
-			Where("DATE(tanggal) = ? AND gudang_id = ? AND produk_id = ?", besok, stok.GudangID, stok.ProdukID).
+			Where("tanggal >= ? AND tanggal < ? AND gudang_id = ? AND produk_id = ?", besok, besokEnd, stok.GudangID, stok.ProdukID).
 			Count(&count)
 		if count > 0 {
 			continue

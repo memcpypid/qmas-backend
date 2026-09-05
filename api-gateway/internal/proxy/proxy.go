@@ -17,7 +17,13 @@ func To(targetURL string) gin.HandlerFunc {
 
 	rp := httputil.NewSingleHostReverseProxy(target)
 	rp.Transport = &http.Transport{
+		MaxIdleConns:          2000,
+		MaxIdleConnsPerHost:   500,
+		IdleConnTimeout:       90 * time.Second,
+		TLSHandshakeTimeout:   10 * time.Second,
+		ExpectContinueTimeout: 1 * time.Second,
 		ResponseHeaderTimeout: 30 * time.Second,
+		DisableKeepAlives:     false,
 	}
 	rp.Director = func(req *http.Request) {
 		req.URL.Scheme = target.Scheme

@@ -9,6 +9,16 @@ import (
 	"gorm.io/gorm"
 )
 
+// dayRange returns [start, end) for a single calendar day so queries
+// can use the composite index on (gudang_id, produk_id, tanggal) instead
+// of DATE(tanggal) which is a function call and prevents index usage.
+func dayRange(t time.Time) (time.Time, time.Time) {
+	y, m, d := t.Date()
+	start := time.Date(y, m, d, 0, 0, 0, 0, t.Location())
+	end := start.Add(24 * time.Hour)
+	return start, end
+}
+
 type stokRepository struct {
 	db *gorm.DB
 }
@@ -23,8 +33,9 @@ func (r *stokRepository) WithTx(tx *gorm.DB) service.StokRepository {
 
 func (r *stokRepository) FindStokMasukByKey(gudangID, produkID uuid.UUID, tanggal time.Time) (*entity.StokMasukHarian, error) {
 	var stok entity.StokMasukHarian
+	start, end := dayRange(tanggal)
 	err := r.db.
-		Where("gudang_id = ? AND produk_id = ? AND DATE(tanggal) = ?", gudangID, produkID, tanggal.Format("2006-01-02")).
+		Where("gudang_id = ? AND produk_id = ? AND tanggal >= ? AND tanggal < ?", gudangID, produkID, start, end).
 		First(&stok).Error
 	if err != nil {
 		return nil, err
@@ -34,8 +45,9 @@ func (r *stokRepository) FindStokMasukByKey(gudangID, produkID uuid.UUID, tangga
 
 func (r *stokRepository) FindStokMasukListByGudangDate(gudangID uuid.UUID, tanggal time.Time) ([]entity.StokMasukHarian, error) {
 	var list []entity.StokMasukHarian
+	start, end := dayRange(tanggal)
 	err := r.db.Preload("LogsMasuk").
-		Where("gudang_id = ? AND DATE(tanggal) = ?", gudangID, tanggal.Format("2006-01-02")).
+		Where("gudang_id = ? AND tanggal >= ? AND tanggal < ?", gudangID, start, end).
 		Find(&list).Error
 	return list, err
 }
@@ -48,8 +60,9 @@ func (r *stokRepository) FindAllStokMasukByGudang(gudangID uuid.UUID) ([]entity.
 
 func (r *stokRepository) FindStokMasukByDate(tanggal time.Time) ([]entity.StokMasukHarian, error) {
 	var list []entity.StokMasukHarian
+	start, end := dayRange(tanggal)
 	err := r.db.
-		Where("DATE(tanggal) = ?", tanggal.Format("2006-01-02")).
+		Where("tanggal >= ? AND tanggal < ?", start, end).
 		Order("stok_akhir_baik ASC").
 		Find(&list).Error
 	return list, err
@@ -57,8 +70,9 @@ func (r *stokRepository) FindStokMasukByDate(tanggal time.Time) ([]entity.StokMa
 
 func (r *stokRepository) GetDistinctProdukIDsMasuk(gudangID uuid.UUID, tanggal time.Time) ([]string, error) {
 	var ids []string
+	start, end := dayRange(tanggal)
 	err := r.db.Model(&entity.StokMasukHarian{}).
-		Where("gudang_id = ? AND DATE(tanggal) = ?", gudangID, tanggal.Format("2006-01-02")).
+		Where("gudang_id = ? AND tanggal >= ? AND tanggal < ?", gudangID, start, end).
 		Pluck("DISTINCT produk_id", &ids).Error
 	return ids, err
 }
@@ -73,8 +87,9 @@ func (r *stokRepository) SaveStokMasuk(stok *entity.StokMasukHarian) error {
 
 func (r *stokRepository) FindStokKeluarByKey(gudangID, produkID uuid.UUID, tanggal time.Time) (*entity.StokKeluarHarian, error) {
 	var stok entity.StokKeluarHarian
+	start, end := dayRange(tanggal)
 	err := r.db.
-		Where("gudang_id = ? AND produk_id = ? AND DATE(tanggal) = ?", gudangID, produkID, tanggal.Format("2006-01-02")).
+		Where("gudang_id = ? AND produk_id = ? AND tanggal >= ? AND tanggal < ?", gudangID, produkID, start, end).
 		First(&stok).Error
 	if err != nil {
 		return nil, err
@@ -84,8 +99,9 @@ func (r *stokRepository) FindStokKeluarByKey(gudangID, produkID uuid.UUID, tangg
 
 func (r *stokRepository) FindStokKeluarListByGudangDate(gudangID uuid.UUID, tanggal time.Time) ([]entity.StokKeluarHarian, error) {
 	var list []entity.StokKeluarHarian
+	start, end := dayRange(tanggal)
 	err := r.db.Preload("LogsKeluar").
-		Where("gudang_id = ? AND DATE(tanggal) = ?", gudangID, tanggal.Format("2006-01-02")).
+		Where("gudang_id = ? AND tanggal >= ? AND tanggal < ?", gudangID, start, end).
 		Find(&list).Error
 	return list, err
 }
@@ -98,16 +114,18 @@ func (r *stokRepository) FindAllStokKeluarByGudang(gudangID uuid.UUID) ([]entity
 
 func (r *stokRepository) FindStokKeluarByDate(tanggal time.Time) ([]entity.StokKeluarHarian, error) {
 	var list []entity.StokKeluarHarian
+	start, end := dayRange(tanggal)
 	err := r.db.
-		Where("DATE(tanggal) = ?", tanggal.Format("2006-01-02")).
+		Where("tanggal >= ? AND tanggal < ?", start, end).
 		Find(&list).Error
 	return list, err
 }
 
 func (r *stokRepository) GetDistinctProdukIDsKeluar(gudangID uuid.UUID, tanggal time.Time) ([]string, error) {
 	var ids []string
+	start, end := dayRange(tanggal)
 	err := r.db.Model(&entity.StokKeluarHarian{}).
-		Where("gudang_id = ? AND DATE(tanggal) = ?", gudangID, tanggal.Format("2006-01-02")).
+		Where("gudang_id = ? AND tanggal >= ? AND tanggal < ?", gudangID, start, end).
 		Pluck("DISTINCT produk_id", &ids).Error
 	return ids, err
 }
@@ -139,16 +157,18 @@ func (r *stokRepository) FindMutasiByID(id string) (*entity.MutasiStok, error) {
 
 func (r *stokRepository) FindMutasiByGudangTujuan(gudangTujuanID uuid.UUID, tanggal time.Time) ([]entity.MutasiStok, error) {
 	var list []entity.MutasiStok
+	start, end := dayRange(tanggal)
 	err := r.db.
-		Where("gudang_tujuan_id = ? AND DATE(tanggal) = ?", gudangTujuanID, tanggal.Format("2006-01-02")).
+		Where("gudang_tujuan_id = ? AND tanggal >= ? AND tanggal < ?", gudangTujuanID, start, end).
 		Find(&list).Error
 	return list, err
 }
 
 func (r *stokRepository) FindMutasiByGudangAsal(gudangAsalID uuid.UUID, tanggal time.Time) ([]entity.MutasiStok, error) {
 	var list []entity.MutasiStok
+	start, end := dayRange(tanggal)
 	err := r.db.
-		Where("gudang_asal_id = ? AND DATE(tanggal) = ?", gudangAsalID, tanggal.Format("2006-01-02")).
+		Where("gudang_asal_id = ? AND tanggal >= ? AND tanggal < ?", gudangAsalID, start, end).
 		Find(&list).Error
 	return list, err
 }
