@@ -8,9 +8,9 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 
-	gudangproto "gudang-service/gudang-service/proto"
-	produkproto "produk-service/produk-service/proto"
-	stokproto "stok-service/stok-service/proto"
+	gudangproto "mutasi-stok-service/gudang-service/proto"
+	produkproto "mutasi-stok-service/produk-service/proto"
+	stokproto "mutasi-stok-service/stok-service/proto"
 
 	"mutasi-stok-service/internal/entity"
 )

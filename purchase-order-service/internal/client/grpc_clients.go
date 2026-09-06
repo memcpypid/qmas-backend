@@ -8,9 +8,9 @@ import (
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
-	gudangproto "gudang-service/gudang-service/proto"
-	produkproto "produk-service/produk-service/proto"
-	stokproto "stok-service/stok-service/proto"
+	gudangproto "purchase-order-service/gudang-service/proto"
+	produkproto "purchase-order-service/produk-service/proto"
+	stokproto "purchase-order-service/stok-service/proto"
 )
 
 type grpcClients struct {
