@@ -15,6 +15,9 @@ func SetupRoutes(
 ) {
 	router.Static("/uploads", "./uploads")
 
+	internal := router.Group("/internal")
+	internal.GET("/order/items-range", handler.InternalGetOrderItemsRange)
+
 	api := router.Group("/api")
 	api.Use(middleware.AuthMiddleware)
 

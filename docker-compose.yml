@@ -1,22 +1,72 @@
+x-postgres-defaults: &postgres-defaults
+  image: postgres:16-alpine
+  restart: unless-stopped
+  environment:
+    POSTGRES_USER: ${DB_USER:-root}
+    POSTGRES_PASSWORD: ${DB_PASSWORD:-r00t54321@}
+    POSTGRES_DB: ${DB_NAME:-skripsi}
+  command: ["postgres", "-c", "max_connections=300"]
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-root} -d ${DB_NAME:-skripsi}"]
+    interval: 10s
+    timeout: 5s
+    retries: 5
+
 services:
-  # ────────────────── Infrastructure ──────────────────
-  postgres:
-    image: postgres:16-alpine
-    container_name: skripsi-postgres
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: ${DB_USER:-root}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-r00t54321@}
-      POSTGRES_DB: ${DB_NAME:-skripsi}
-    ports:
-      - "55432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-root} -d ${DB_NAME:-skripsi}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+  # ─────────────── Postgres (satu container per service) ───────────────
+  postgres-auth:
+    <<: *postgres-defaults
+    container_name: postgres-auth
+    ports: ["55001:5432"]
+    volumes: ["postgres_auth_data:/var/lib/postgresql/data"]
+
+  postgres-gudang:
+    <<: *postgres-defaults
+    container_name: postgres-gudang
+    ports: ["55002:5432"]
+    volumes: ["postgres_gudang_data:/var/lib/postgresql/data"]
+
+  postgres-notification:
+    <<: *postgres-defaults
+    container_name: postgres-notification
+    ports: ["55003:5432"]
+    volumes: ["postgres_notification_data:/var/lib/postgresql/data"]
+
+  postgres-order:
+    <<: *postgres-defaults
+    container_name: postgres-order
+    ports: ["55004:5432"]
+    volumes: ["postgres_order_data:/var/lib/postgresql/data"]
+
+  postgres-produk:
+    <<: *postgres-defaults
+    container_name: postgres-produk
+    ports: ["55005:5432"]
+    volumes: ["postgres_produk_data:/var/lib/postgresql/data"]
+
+  postgres-stok:
+    <<: *postgres-defaults
+    container_name: postgres-stok
+    ports: ["55006:5432"]
+    volumes: ["postgres_stok_data:/var/lib/postgresql/data"]
+
+  postgres-cart:
+    <<: *postgres-defaults
+    container_name: postgres-cart
+    ports: ["55007:5432"]
+    volumes: ["postgres_cart_data:/var/lib/postgresql/data"]
+
+  postgres-purchase-order:
+    <<: *postgres-defaults
+    container_name: postgres-purchase-order
+    ports: ["55008:5432"]
+    volumes: ["postgres_purchase_order_data:/var/lib/postgresql/data"]
+
+  postgres-mutasi-stok:
+    <<: *postgres-defaults
+    container_name: postgres-mutasi-stok
+    ports: ["55009:5432"]
+    volumes: ["postgres_mutasi_stok_data:/var/lib/postgresql/data"]
 
   mongo:
     image: mongo:7
@@ -78,7 +128,7 @@ services:
       - "8001"
       - "9001"
     depends_on:
-      postgres:
+      postgres-auth:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -127,7 +177,7 @@ services:
       - "8003"
       - "9003"
     depends_on:
-      postgres:
+      postgres-gudang:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:8003/health"]
@@ -147,7 +197,7 @@ services:
       - "8004"
       - "9004"
     depends_on:
-      postgres:
+      postgres-notification:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:8004/health"]
@@ -167,7 +217,7 @@ services:
     expose:
       - "8005"
     depends_on:
-      postgres:
+      postgres-order:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -192,7 +242,7 @@ services:
       - "8006"
       - "9006"
     depends_on:
-      postgres:
+      postgres-produk:
         condition: service_healthy
       minio:
         condition: service_healthy
@@ -213,7 +263,15 @@ services:
     expose:
       - "8007"
     depends_on:
-      postgres:
+      gudang-service:
+        condition: service_healthy
+      produk-service:
+        condition: service_healthy
+      stok-service:
+        condition: service_healthy
+      order-service:
+        condition: service_healthy
+      mutasi-stok-service:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:8007/health"]
@@ -233,7 +291,7 @@ services:
       - "8008"
       - "9008"
     depends_on:
-      postgres:
+      postgres-stok:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -254,7 +312,7 @@ services:
     expose:
       - "8009"
     depends_on:
-      postgres:
+      postgres-cart:
         condition: service_healthy
       produk-service:
         condition: service_healthy
@@ -275,7 +333,7 @@ services:
     expose:
       - "8010"
     depends_on:
-      postgres:
+      postgres-purchase-order:
         condition: service_healthy
       gudang-service:
         condition: service_healthy
@@ -300,7 +358,7 @@ services:
     expose:
       - "8011"
     depends_on:
-      postgres:
+      postgres-mutasi-stok:
         condition: service_healthy
       gudang-service:
         condition: service_healthy
@@ -357,6 +415,14 @@ services:
         condition: service_healthy
 
 volumes:
-  postgres_data:
+  postgres_auth_data:
+  postgres_gudang_data:
+  postgres_notification_data:
+  postgres_order_data:
+  postgres_produk_data:
+  postgres_stok_data:
+  postgres_cart_data:
+  postgres_purchase_order_data:
+  postgres_mutasi_stok_data:
   mongo_data:
   minio_data:

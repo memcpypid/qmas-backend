@@ -40,6 +40,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	config.GormDB = db
 
 	var cl client.Provider
 	switch strings.ToLower(cfg.Protocol) {

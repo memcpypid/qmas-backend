@@ -17,6 +17,9 @@ func SetupRoutes(
 	internal.GET("/stok/masuk-harian", stokHandler.InternalGetStokMasukHarian)
 	internal.POST("/stok/transaksi", stokHandler.InternalTransaksiStok)
 	internal.POST("/stok/transfer-mutasi", stokHandler.InternalTransferMutasi)
+	internal.GET("/stok/masuk-range", stokHandler.InternalGetStokMasukRange)
+	internal.GET("/stok/keluar-range", stokHandler.InternalGetStokKeluarRange)
+	internal.GET("/stok/masuk-latest", stokHandler.InternalGetStokMasukLatest)
 
 	api := router.Group("/api")
 	api.Use(middleware.AuthMiddleware)

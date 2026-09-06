@@ -102,6 +102,9 @@ func (h *Handler) Masuk(c *gin.Context)  { h.list(c, true) }
 func (h *Handler) Keluar(c *gin.Context) { h.list(c, false) }
 
 func Routes(r *gin.Engine, h *Handler) {
+	internal := r.Group("/internal")
+	internal.GET("/mutasi/range", InternalGetMutasiRange)
+
 	api := r.Group("/api/stok/mutasi-stok")
 	api.Use(func(c *gin.Context) {
 		if user(c) == "" {

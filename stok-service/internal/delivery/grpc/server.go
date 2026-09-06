@@ -25,6 +25,18 @@ type StokServer struct {
 	svc service.StokService
 }
 
+// uuidPtrStr mengonversi *uuid.UUID nullable ke string dengan aman — String()
+// dipanggil langsung pada pointer nil akan panic (SIGSEGV), padahal
+// MutasiStokID/UserID di LogStokMasuk & LogStokKeluar memang nullable
+// (kolom tidak selalu diisi, mis. transaksi PROMO/RUSAK/MUTASI_MASUK yang
+// tidak menyertakan mutasi_stok_id).
+func uuidPtrStr(id *uuid.UUID) string {
+	if id == nil {
+		return ""
+	}
+	return id.String()
+}
+
 // === GetStokMasukHarian ===
 func (s *StokServer) GetStokMasukHarian(ctx context.Context, req *proto.StokQueryRequest) (*proto.StokMasukHarianResponse, error) {
 	tanggal, _ := time.Parse("2006-01-02", req.Tanggal)
@@ -63,8 +75,8 @@ func (s *StokServer) GetStokMasukHarian(ctx context.Context, req *proto.StokQuer
 			Tipe:              l.TipeMasuk,
 			Jumlah:            int32(l.Jumlah),
 			Keterangan:        l.Keterangan,
-			MutasiStokId:      l.MutasiStokID.String(),
-			UserId:            l.UserID.String(),
+			MutasiStokId:      uuidPtrStr(l.MutasiStokID),
+			UserId:            uuidPtrStr(l.UserID),
 		})
 	}
 	return resp, nil
@@ -106,8 +118,8 @@ func (s *StokServer) GetStokKeluarHarian(ctx context.Context, req *proto.StokQue
 			Tipe:               l.TipeKeluar,
 			Jumlah:             int32(l.Jumlah),
 			Keterangan:         l.Keterangan,
-			MutasiStokId:       l.MutasiStokID.String(),
-			UserId:             l.UserID.String(),
+			MutasiStokId:       uuidPtrStr(l.MutasiStokID),
+			UserId:             uuidPtrStr(l.UserID),
 		})
 	}
 	return resp, nil

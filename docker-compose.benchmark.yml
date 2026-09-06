@@ -21,6 +21,10 @@
 #      (statistik-service TIDAK baca COMM_PROTOCOL sama sekali — tidak
 #      punya panggilan antar-service yang bisa di-switch, jadi sengaja
 #      tidak diberi override.)
+#   3. Postgres kini satu container terpisah per service (lihat
+#      docker-compose.yml, x-postgres-defaults) dengan max_connections=300
+#      masing-masing sudah dibakukan di base compose, bukan di overlay ini
+#      — jadi tidak ada lagi override khusus benchmark untuk Postgres.
 #
 # Tidak mendefinisikan ulang service, network, atau volume.
 # =============================================================================

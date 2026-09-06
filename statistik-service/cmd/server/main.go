@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"statistik-service/internal/client"
 	"statistik-service/internal/config"
 	"statistik-service/internal/delivery/http/handler"
 	"statistik-service/internal/delivery/http/route"
@@ -39,9 +40,8 @@ func main() {
 	log := logger.NewLogger(cfg.GinMode)
 	defer log.Sync()
 
-	config.DB = config.NewDB(cfg, log)
-
-	statistikRepo := repository.NewStatistikRepository(config.DB)
+	cl := client.New(cfg.GudangURL, cfg.ProdukURL, cfg.StokURL, cfg.OrderURL, cfg.MutasiURL)
+	statistikRepo := repository.NewStatistikRepository(cl)
 	statistikSvc := service.NewStatistikService(statistikRepo)
 	statistikHandler := handler.NewStatistikHandler(statistikSvc, log)
 
@@ -50,14 +50,9 @@ func main() {
 	router.Use(gin.Recovery())
 
 	router.GET("/health", func(c *gin.Context) {
-		status := "ok"
-		if sqlDB, err := config.DB.DB(); err != nil || sqlDB.Ping() != nil {
-			status = "down"
-		}
 		c.JSON(http.StatusOK, gin.H{
 			"service":   "statistik-service",
 			"status":    "ok",
-			"db":        status,
 			"timestamp": time.Now().Format(time.RFC3339),
 		})
 	})
