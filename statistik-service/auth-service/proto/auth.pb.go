@@ -249,6 +249,7 @@ type UserDataResponse struct {
 	Valid         bool                   `protobuf:"varint,8,opt,name=valid,proto3" json:"valid,omitempty"`
 	Message       string                 `protobuf:"bytes,9,opt,name=message,proto3" json:"message,omitempty"`
 	Error         string                 `protobuf:"bytes,10,opt,name=error,proto3" json:"error,omitempty"`
+	Role          string                 `protobuf:"bytes,11,opt,name=role,proto3" json:"role,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -353,6 +354,13 @@ func (x *UserDataResponse) GetError() string {
 	return ""
 }
 
+func (x *UserDataResponse) GetRole() string {
+	if x != nil {
+		return x.Role
+	}
+	return ""
+}
+
 type UserDataResponseList struct {
 	state         protoimpl.MessageState       `protogen:"open.v1"`
 	Users         map[string]*UserDataResponse `protobuf:"bytes,1,rep,name=users,proto3" json:"users,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"` // key = user_id
@@ -415,7 +423,7 @@ const file_auth_proto_rawDesc = "" +
 	"\aIsAdmin\x18\x03 \x01(\bR\aIsAdmin\x12\x14\n" +
 	"\x05valid\x18\x04 \x01(\bR\x05valid\x12\x18\n" +
 	"\amessage\x18\x05 \x01(\tR\amessage\x12\x14\n" +
-	"\x05error\x18\a \x01(\tR\x05error\"\x9e\x02\n" +
+	"\x05error\x18\a \x01(\tR\x05error\"\xb2\x02\n" +
 	"\x10UserDataResponse\x12\x1c\n" +
 	"\tNamaDepan\x18\x01 \x01(\tR\tNamaDepan\x12\"\n" +
 	"\fNamaBelakang\x18\x02 \x01(\tR\fNamaBelakang\x12\x12\n" +
@@ -429,7 +437,8 @@ const file_auth_proto_rawDesc = "" +
 	"\x05valid\x18\b \x01(\bR\x05valid\x12\x18\n" +
 	"\amessage\x18\t \x01(\tR\amessage\x12\x14\n" +
 	"\x05error\x18\n" +
-	" \x01(\tR\x05error\"\xa7\x01\n" +
+	" \x01(\tR\x05error\x12\x12\n" +
+	"\x04role\x18\v \x01(\tR\x04role\"\xa7\x01\n" +
 	"\x14UserDataResponseList\x12<\n" +
 	"\x05users\x18\x01 \x03(\v2&.proto.UserDataResponseList.UsersEntryR\x05users\x1aQ\n" +
 	"\n" +

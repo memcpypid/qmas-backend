@@ -40,6 +40,7 @@ message UserDataResponse {
   bool   valid        = 8;
   string message      = 9;
   string error        = 10;
+  string role         = 11;
 }
 
 message UserDataResponseList {

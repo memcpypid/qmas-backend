@@ -20,7 +20,10 @@ func TestTipePO(t *testing.T) {
 		{"pabrik ke marketing", "MARKETING", "PABRIK", "PABRIK_TO_MARKETING", false},
 		{"marketing ke marketing", "marketing", "marketing", "MARKETING_TO_MARKETING", false},
 		{"pabrik ke pabrik", "PABRIK", "PABRIK", "PABRIK_TO_PABRIK", false},
+		{"marketing ke perwakilan", "PERWAKILAN", "MARKETING", "MARKETING_TO_PERWAKILAN", false},
 		{"marketing tidak meminta ke pabrik", "PABRIK", "MARKETING", "", true},
+		{"perwakilan tidak meminta ke pabrik langsung", "PERWAKILAN", "PABRIK", "", true},
+		{"perwakilan tidak meminta ke perwakilan (pakai mutasi stok)", "PERWAKILAN", "PERWAKILAN", "", true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

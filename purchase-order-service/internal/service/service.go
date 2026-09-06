@@ -47,6 +47,8 @@ func tipePO(peminta, pemasok string) (string, error) {
 	p := strings.ToUpper(peminta)
 	s := strings.ToUpper(pemasok)
 	switch {
+	case p == "PERWAKILAN" && s == "MARKETING":
+		return "MARKETING_TO_PERWAKILAN", nil
 	case p == "MARKETING" && s == "PABRIK":
 		return "PABRIK_TO_MARKETING", nil
 	case p == "MARKETING" && s == "MARKETING":
@@ -427,16 +429,16 @@ type SuratJalanItemInput struct {
 }
 
 type SuratJalanInput struct {
-	NomorSurat       string               `json:"nomor_surat" binding:"required"`
-	Tanggal          string               `json:"tanggal" binding:"required"`
-	POID             string               `json:"po_id" binding:"required,uuid"`
-	Customer         string               `json:"customer" binding:"required"`
-	Alamat           string               `json:"alamat"`
-	Telepon          string               `json:"telepon"`
-	Keuangan         *string              `json:"keuangan"`
-	Logistik         *string              `json:"logistik"`
-	Driver           *string              `json:"driver"`
-	CustomerPenerima *string              `json:"customer_penerima"`
+	NomorSurat       string                `json:"nomor_surat" binding:"required"`
+	Tanggal          string                `json:"tanggal" binding:"required"`
+	POID             string                `json:"po_id" binding:"required,uuid"`
+	Customer         string                `json:"customer" binding:"required"`
+	Alamat           string                `json:"alamat"`
+	Telepon          string                `json:"telepon"`
+	Keuangan         *string               `json:"keuangan"`
+	Logistik         *string               `json:"logistik"`
+	Driver           *string               `json:"driver"`
+	CustomerPenerima *string               `json:"customer_penerima"`
 	Items            []SuratJalanItemInput `json:"items" binding:"required,min=1,dive"`
 }
 

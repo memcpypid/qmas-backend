@@ -10,8 +10,8 @@ import (
 	"syscall"
 	"time"
 
-	grpcserver "gudang-service/internal/delivery/grpc"
 	"gudang-service/internal/config"
+	grpcserver "gudang-service/internal/delivery/grpc"
 	"gudang-service/internal/delivery/http/handler"
 	"gudang-service/internal/delivery/http/route"
 	"gudang-service/internal/logger"
@@ -43,8 +43,11 @@ func main() {
 	config.DB = config.NewDB(cfg, log)
 	go grpcserver.StartGRPCServer()
 
+	config.InitAuthGRPCClient()
+	defer config.CloseAuthGRPCClient()
+
 	gudangRepo := repository.NewGudangRepository(config.DB)
-	gudangSvc := service.NewGudangService(gudangRepo)
+	gudangSvc := service.NewGudangService(gudangRepo, config.AuthGRPCClient)
 	gudangHandler := handler.NewGudangHandler(gudangSvc, log)
 
 	gin.SetMode(cfg.GinMode)

@@ -76,6 +76,9 @@ func (s *Service) Create(ctx context.Context, user string, in CreateInput) (*ent
 	if !asal.Aktif || !tujuan.Aktif {
 		return nil, errors.New("gudang tidak aktif")
 	}
+	if asal.Tipe != "PERWAKILAN" || tujuan.Tipe != "PERWAKILAN" {
+		return nil, errors.New("mutasi stok hanya diizinkan antar gudang perwakilan")
+	}
 	owned, err := s.clients.GudangByUser(ctx, user)
 	if err != nil || !contains(owned, asal.ID) {
 		return nil, errors.New("user bukan pengelola gudang asal")

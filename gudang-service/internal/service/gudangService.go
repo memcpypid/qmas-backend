@@ -1,18 +1,36 @@
 package service
 
 import (
+	"context"
 	"errors"
+	authproto "gudang-service/auth-service/proto"
 	"gudang-service/internal/entity"
 
 	"github.com/google/uuid"
 )
 
 type gudangService struct {
-	repo GudangRepository
+	repo       GudangRepository
+	authClient authproto.AuthServiceClient
 }
 
-func NewGudangService(repo GudangRepository) GudangService {
-	return &gudangService{repo: repo}
+func NewGudangService(repo GudangRepository, authClient authproto.AuthServiceClient) GudangService {
+	return &gudangService{repo: repo, authClient: authClient}
+}
+
+// tipeFromRole memetakan role admin ke tipe gudang, sesuai aturan bisnis:
+// admin_pabrik → PABRIK, admin_marketing → MARKETING, admin_gudang → PERWAKILAN.
+func tipeFromRole(role string) string {
+	switch role {
+	case "admin_pabrik":
+		return "PABRIK"
+	case "admin_marketing":
+		return "MARKETING"
+	case "admin_gudang":
+		return "PERWAKILAN"
+	default:
+		return ""
+	}
 }
 
 func (s *gudangService) GetAll(limit, offset int, startDate, endDate string) ([]entity.Gudang, int64, error) {
@@ -47,7 +65,13 @@ func (s *gudangService) GetPabrikReturn(userID string) ([]entity.Gudang, error) 
 }
 
 func (s *gudangService) Create(input CreateGudangInput) (*entity.Gudang, error) {
-	tipe := input.Tipe
+	tipe := ""
+	if len(input.UserIDs) > 0 && s.authClient != nil {
+		resp, err := s.authClient.UserData(context.Background(), &authproto.UserDataRequest{UserID: input.UserIDs[0]})
+		if err == nil && resp.GetValid() {
+			tipe = tipeFromRole(resp.GetRole())
+		}
+	}
 	if tipe == "" {
 		tipe = "MARKETING"
 	}

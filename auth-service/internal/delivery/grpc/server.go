@@ -54,6 +54,7 @@ func (s *AuthServer) UserData(ctx context.Context, req *proto.UserDataRequest) (
 		Alamat:       user.DataUser.Alamat,
 		NamaDaerah:   user.DataUser.Daerah.NamaDaerah,
 		NamaWilayah:  user.DataUser.Wilayah.NamaWilayah,
+		Role:         user.Role,
 		Valid:        true,
 		Message:      "Berhasil!",
 	}, nil
@@ -78,6 +79,7 @@ func (s *AuthServer) UserDataList(ctx context.Context, req *proto.UserDataReques
 			Alamat:       u.DataUser.Alamat,
 			NamaDaerah:   u.DataUser.Daerah.NamaDaerah,
 			NamaWilayah:  u.DataUser.Wilayah.NamaWilayah,
+			Role:         u.Role,
 		}
 	}
 	return &proto.UserDataResponseList{Users: userMap}, nil
