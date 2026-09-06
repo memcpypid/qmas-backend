@@ -40,6 +40,9 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	if err := config.Migrate(db); err != nil {
+		log.Fatal(err)
+	}
 	config.GormDB = db
 
 	var cl client.Provider

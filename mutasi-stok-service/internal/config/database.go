@@ -27,6 +27,7 @@ func DB(cfg Config) (*gorm.DB, error) {
 	// — di bawah load tinggi ini bisa membanjiri Postgres sendirian.
 	sqlDB.SetMaxOpenConns(50)
 	sqlDB.SetMaxIdleConns(10)
+	db.Exec(`CREATE EXTENSION IF NOT EXISTS "uuid-ossp";`)
 	return db, nil
 }
 

@@ -40,6 +40,9 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	if err := config.Migrate(db); err != nil {
+		log.Fatal(err)
+	}
 	var gudang port.GudangClient
 	var produk port.ProdukClient
 	var stok port.StokClient
