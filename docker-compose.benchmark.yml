@@ -1,0 +1,79 @@
+# =============================================================================
+# docker-compose.benchmark.yml — Overlay resource-isolation untuk benchmark
+#
+# Dipakai BERSAMA docker-compose.yml (bukan pengganti):
+#   docker compose -f docker-compose.yml -f docker-compose.benchmark.yml up -d
+#
+# Menambahkan:
+#   1. Resource limit (1 CPU / 1GB) ke tiap microservice supaya hasil load
+#      test konsisten dan tidak bias oleh service lain berebut resource host
+#      tanpa batas.
+#   2. Override COMM_PROTOCOL (default docker-compose.yml hardcode "http" di
+#      .env.production) untuk SEMUA service yang punya panggilan antar-service
+#      nyata via client HTTP/gRPC yang bisa di-switch:
+#        - berita-service        -> auth-service
+#        - cart-service          -> produk-service
+#        - order-service         -> produk/gudang/stok/notification-service
+#        - produk-service        -> gudang/stok-service
+#        - stok-service          -> produk/gudang-service
+#        - mutasi-stok-service   -> gudang/produk/stok-service
+#        - purchase-order-service-> gudang/produk/stok-service
+#      (statistik-service TIDAK baca COMM_PROTOCOL sama sekali — tidak
+#      punya panggilan antar-service yang bisa di-switch, jadi sengaja
+#      tidak diberi override.)
+#
+# Tidak mendefinisikan ulang service, network, atau volume.
+# =============================================================================
+
+x-svc-resources: &svc-resources
+  deploy:
+    resources:
+      limits:
+        cpus: "1.0"
+        memory: 1G
+      reservations:
+        cpus: "0.25"
+        memory: 128M
+
+x-comm-protocol: &comm-protocol
+  COMM_PROTOCOL: ${COMM_PROTOCOL:-http}
+
+services:
+  auth-service:
+    <<: *svc-resources
+  berita-service:
+    <<: *svc-resources
+    environment:
+      <<: *comm-protocol
+  gudang-service:
+    <<: *svc-resources
+  notification-service:
+    <<: *svc-resources
+  order-service:
+    <<: *svc-resources
+    environment:
+      <<: *comm-protocol
+  produk-service:
+    <<: *svc-resources
+    environment:
+      <<: *comm-protocol
+  statistik-service:
+    <<: *svc-resources
+  stok-service:
+    <<: *svc-resources
+    environment:
+      <<: *comm-protocol
+  cart-service:
+    <<: *svc-resources
+    environment:
+      <<: *comm-protocol
+  purchase-order-service:
+    <<: *svc-resources
+    environment:
+      <<: *comm-protocol
+  mutasi-stok-service:
+    <<: *svc-resources
+    environment:
+      <<: *comm-protocol
+  api-gateway:
+    <<: *svc-resources

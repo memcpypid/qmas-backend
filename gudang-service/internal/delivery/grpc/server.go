@@ -34,7 +34,7 @@ func (s *GudangServer) GetGudangByID(ctx context.Context, req *gudangproto.Gudan
 	}
 	return &gudangproto.GudangResponse{
 		Id: g.ID.String(), Nama: g.Nama, Alamat: g.Alamat,
-		DaerahId: g.DaerahID.String(), WilayahId: g.WilayahID.String(), Aktif: g.Aktif,
+		DaerahId: g.DaerahID.String(), WilayahId: g.WilayahID.String(), Aktif: g.Aktif, Tipe: g.Tipe,
 	}, nil
 }
 
@@ -52,7 +52,7 @@ func (s *GudangServer) GetGudangByUserID(ctx context.Context, req *gudangproto.G
 	}
 	return &gudangproto.GudangResponse{
 		Id: g.ID.String(), Nama: g.Nama, Alamat: g.Alamat,
-		DaerahId: g.DaerahID.String(), WilayahId: g.WilayahID.String(), Aktif: g.Aktif,
+		DaerahId: g.DaerahID.String(), WilayahId: g.WilayahID.String(), Aktif: g.Aktif, Tipe: g.Tipe,
 	}, nil
 }
 
@@ -65,7 +65,7 @@ func (s *GudangServer) GetAllGudang(ctx context.Context, req *gudangproto.Empty)
 	for _, g := range list {
 		responses = append(responses, &gudangproto.GudangResponse{
 			Id: g.ID.String(), Nama: g.Nama, Alamat: g.Alamat,
-			DaerahId: g.DaerahID.String(), WilayahId: g.WilayahID.String(), Aktif: g.Aktif,
+			DaerahId: g.DaerahID.String(), WilayahId: g.WilayahID.String(), Aktif: g.Aktif, Tipe: g.Tipe,
 		})
 	}
 	return &gudangproto.GudangListResponse{Gudangs: responses}, nil

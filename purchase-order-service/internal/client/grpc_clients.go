@@ -55,28 +55,14 @@ func (c *grpcClients) ByID(ctx context.Context, id string) (port.Gudang, error) 
 	if err != nil {
 		return port.Gudang{}, err
 	}
-	meta, err := c.gudangMeta.ByID(ctx, id)
-	if err != nil {
-		return port.Gudang{}, err
-	}
-	meta.ID = r.GetId()
-	meta.Nama = r.GetNama()
-	meta.Aktif = r.GetAktif()
-	return meta, nil
+	return port.Gudang{ID: r.GetId(), Nama: r.GetNama(), Tipe: r.GetTipe(), Aktif: r.GetAktif()}, nil
 }
 func (c *grpcClients) ByUserID(ctx context.Context, id string) (port.Gudang, error) {
 	r, err := c.gudang.GetGudangByUserID(ctx, &gudangproto.GudangRequestByUserID{UserId: id})
 	if err != nil {
 		return port.Gudang{}, err
 	}
-	meta, err := c.gudangMeta.ByID(ctx, r.GetId())
-	if err != nil {
-		return port.Gudang{}, err
-	}
-	meta.ID = r.GetId()
-	meta.Nama = r.GetNama()
-	meta.Aktif = r.GetAktif()
-	return meta, nil
+	return port.Gudang{ID: r.GetId(), Nama: r.GetNama(), Tipe: r.GetTipe(), Aktif: r.GetAktif()}, nil
 }
 func (c *grpcClients) ByUserIDs(ctx context.Context, id string) ([]port.Gudang, error) {
 	return c.gudangMeta.ByUserIDs(ctx, id)

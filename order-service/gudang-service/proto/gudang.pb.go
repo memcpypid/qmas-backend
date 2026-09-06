@@ -153,6 +153,7 @@ type GudangResponse struct {
 	DaerahId      string                 `protobuf:"bytes,4,opt,name=daerah_id,json=daerahId,proto3" json:"daerah_id,omitempty"`
 	WilayahId     string                 `protobuf:"bytes,5,opt,name=wilayah_id,json=wilayahId,proto3" json:"wilayah_id,omitempty"`
 	Aktif         bool                   `protobuf:"varint,6,opt,name=aktif,proto3" json:"aktif,omitempty"`
+	Tipe          string                 `protobuf:"bytes,7,opt,name=tipe,proto3" json:"tipe,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -229,6 +230,13 @@ func (x *GudangResponse) GetAktif() bool {
 	return false
 }
 
+func (x *GudangResponse) GetTipe() string {
+	if x != nil {
+		return x.Tipe
+	}
+	return ""
+}
+
 type GudangListResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Gudangs       []*GudangResponse      `protobuf:"bytes,1,rep,name=gudangs,proto3" json:"gudangs,omitempty"`
@@ -282,7 +290,7 @@ const file_gudang_proto_rawDesc = "" +
 	"\tgudang_id\x18\x01 \x01(\tR\bgudangId\"0\n" +
 	"\x15GudangRequestByUserID\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\"\a\n" +
-	"\x05Empty\"\x9e\x01\n" +
+	"\x05Empty\"\xb2\x01\n" +
 	"\x0eGudangResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04nama\x18\x02 \x01(\tR\x04nama\x12\x16\n" +
@@ -290,7 +298,8 @@ const file_gudang_proto_rawDesc = "" +
 	"\tdaerah_id\x18\x04 \x01(\tR\bdaerahId\x12\x1d\n" +
 	"\n" +
 	"wilayah_id\x18\x05 \x01(\tR\twilayahId\x12\x14\n" +
-	"\x05aktif\x18\x06 \x01(\bR\x05aktif\"E\n" +
+	"\x05aktif\x18\x06 \x01(\bR\x05aktif\x12\x12\n" +
+	"\x04tipe\x18\a \x01(\tR\x04tipe\"E\n" +
 	"\x12GudangListResponse\x12/\n" +
 	"\agudangs\x18\x01 \x03(\v2\x15.proto.GudangResponseR\agudangs2\xd4\x01\n" +
 	"\rGudangService\x12@\n" +

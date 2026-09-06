@@ -25,6 +25,7 @@ message GudangResponse {
   string daerah_id  = 4;
   string wilayah_id = 5;
   bool   aktif      = 6;
+  string tipe       = 7;
 }
 
 message GudangListResponse {

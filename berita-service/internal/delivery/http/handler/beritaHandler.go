@@ -44,6 +44,9 @@ func (h *BeritaHandler) GetAllBerita(c *gin.Context) {
 
 	idMap := make(map[string]bool)
 	for _, b := range list {
+		if b.PenulisID == "" {
+			continue
+		}
 		idMap[b.PenulisID] = true
 	}
 	var userIDs []string
@@ -51,10 +54,15 @@ func (h *BeritaHandler) GetAllBerita(c *gin.Context) {
 		userIDs = append(userIDs, id)
 	}
 
-	type userInfo struct{ NamaDepan, NamaBelakang string }
+	type userInfo struct {
+		NamaDepan    string `json:"nama_depan"`
+		NamaBelakang string `json:"nama_belakang"`
+	}
 	userMap := map[string]*userInfo{}
 
-	if config.CommProtocol == "http" && config.HTTPAuthURL != "" {
+	if len(userIDs) == 0 {
+		// Tidak ada penulis untuk di-resolve — skip panggilan ke auth-service.
+	} else if config.CommProtocol == "http" && config.HTTPAuthURL != "" {
 		url := fmt.Sprintf("%s/internal/auth/admin-user-list", config.HTTPAuthURL)
 		body, _ := json.Marshal(map[string][]string{"user_ids": userIDs})
 		httpResp, err := (&http.Client{Timeout: 5 * time.Second}).Post(url, "application/json", bytes.NewReader(body))

@@ -61,7 +61,7 @@ func (r *hargaRepository) GetAll(hargaDefault *bool, gudangID string) ([]entity.
 func (r *hargaRepository) GetByCategoryNameAndProducts(name string, produkIDs []string) (map[string]float64, error) {
 	var list []entity.HargaKategori
 	err := r.db.Joins("JOIN kategori_hargas kh ON kh.id = harga_kategoris.kategori_id").
-		Where("kh.nama = ? AND harga_kategoris.produk_id IN ?", name, produkIDs).Find(&list).Error
+		Where("kh.kode = ? AND harga_kategoris.produk_id IN ?", name, produkIDs).Find(&list).Error
 	out := make(map[string]float64, len(list))
 	for _, h := range list {
 		out[h.ProdukID.String()] = h.Harga

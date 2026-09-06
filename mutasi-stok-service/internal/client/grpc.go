@@ -60,6 +60,7 @@ func (c *GRPCClients) GudangByID(ctx context.Context, id string) (entity.GudangI
 	return entity.GudangInfo{
 		ID:    r.GetId(),
 		Nama:  r.GetNama(),
+		Tipe:  r.GetTipe(),
 		Aktif: r.GetAktif(),
 	}, nil
 }
