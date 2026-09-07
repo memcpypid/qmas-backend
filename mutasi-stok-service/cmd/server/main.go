@@ -23,6 +23,9 @@ import (
 )
 
 func main() {
+	loc, _ := time.LoadLocation("Asia/Jakarta")
+	time.Local = loc
+
 	env := flag.String("env", "development", "environment")
 	flag.Parse()
 	_ = godotenv.Load(fmt.Sprintf(".env.%s", *env))
