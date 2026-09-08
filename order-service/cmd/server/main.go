@@ -57,6 +57,7 @@ func main() {
 		config.InitProdukGRPCClient()
 		config.InitStokGRPCClient()
 		config.InitNotifGRPCClient()
+		config.InitAuthGRPCClient()
 		defer config.CloseAllGRPCClients()
 	}
 

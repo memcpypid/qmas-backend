@@ -19,9 +19,10 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	AuthService_ValidateAccessToken_FullMethodName = "/proto.AuthService/ValidateAccessToken"
-	AuthService_UserData_FullMethodName            = "/proto.AuthService/UserData"
-	AuthService_UserDataList_FullMethodName        = "/proto.AuthService/UserDataList"
+	AuthService_ValidateAccessToken_FullMethodName   = "/proto.AuthService/ValidateAccessToken"
+	AuthService_UserData_FullMethodName              = "/proto.AuthService/UserData"
+	AuthService_UserDataList_FullMethodName          = "/proto.AuthService/UserDataList"
+	AuthService_EcommerceUserDataList_FullMethodName = "/proto.AuthService/EcommerceUserDataList"
 )
 
 // AuthServiceClient is the client API for AuthService service.
@@ -30,10 +31,14 @@ const (
 type AuthServiceClient interface {
 	// Validasi access token JWT; dipakai oleh semua service sebagai middleware
 	ValidateAccessToken(ctx context.Context, in *ValidateRequest, opts ...grpc.CallOption) (*ValidateResponse, error)
-	// Ambil data profil satu user berdasarkan UserID
+	// Ambil data profil satu user (admin) berdasarkan UserID
 	UserData(ctx context.Context, in *UserDataRequest, opts ...grpc.CallOption) (*UserDataResponse, error)
-	// Ambil data profil banyak user sekaligus (batch)
+	// Ambil data profil banyak user admin sekaligus (batch)
 	UserDataList(ctx context.Context, in *UserDataRequestList, opts ...grpc.CallOption) (*UserDataResponseList, error)
+	// Ambil data profil banyak user ECOMMERCE sekaligus (batch) — domain
+	// terpisah dari UserDataList (admin). Ditambahkan supaya order-service
+	// bisa resolve data customer lewat gRPC juga, bukan cuma HTTP.
+	EcommerceUserDataList(ctx context.Context, in *EcommerceUserDataRequestList, opts ...grpc.CallOption) (*EcommerceUserDataResponseList, error)
 }
 
 type authServiceClient struct {
@@ -74,16 +79,30 @@ func (c *authServiceClient) UserDataList(ctx context.Context, in *UserDataReques
 	return out, nil
 }
 
+func (c *authServiceClient) EcommerceUserDataList(ctx context.Context, in *EcommerceUserDataRequestList, opts ...grpc.CallOption) (*EcommerceUserDataResponseList, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EcommerceUserDataResponseList)
+	err := c.cc.Invoke(ctx, AuthService_EcommerceUserDataList_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AuthServiceServer is the server API for AuthService service.
 // All implementations must embed UnimplementedAuthServiceServer
 // for forward compatibility.
 type AuthServiceServer interface {
 	// Validasi access token JWT; dipakai oleh semua service sebagai middleware
 	ValidateAccessToken(context.Context, *ValidateRequest) (*ValidateResponse, error)
-	// Ambil data profil satu user berdasarkan UserID
+	// Ambil data profil satu user (admin) berdasarkan UserID
 	UserData(context.Context, *UserDataRequest) (*UserDataResponse, error)
-	// Ambil data profil banyak user sekaligus (batch)
+	// Ambil data profil banyak user admin sekaligus (batch)
 	UserDataList(context.Context, *UserDataRequestList) (*UserDataResponseList, error)
+	// Ambil data profil banyak user ECOMMERCE sekaligus (batch) — domain
+	// terpisah dari UserDataList (admin). Ditambahkan supaya order-service
+	// bisa resolve data customer lewat gRPC juga, bukan cuma HTTP.
+	EcommerceUserDataList(context.Context, *EcommerceUserDataRequestList) (*EcommerceUserDataResponseList, error)
 	mustEmbedUnimplementedAuthServiceServer()
 }
 
@@ -102,6 +121,9 @@ func (UnimplementedAuthServiceServer) UserData(context.Context, *UserDataRequest
 }
 func (UnimplementedAuthServiceServer) UserDataList(context.Context, *UserDataRequestList) (*UserDataResponseList, error) {
 	return nil, status.Error(codes.Unimplemented, "method UserDataList not implemented")
+}
+func (UnimplementedAuthServiceServer) EcommerceUserDataList(context.Context, *EcommerceUserDataRequestList) (*EcommerceUserDataResponseList, error) {
+	return nil, status.Error(codes.Unimplemented, "method EcommerceUserDataList not implemented")
 }
 func (UnimplementedAuthServiceServer) mustEmbedUnimplementedAuthServiceServer() {}
 func (UnimplementedAuthServiceServer) testEmbeddedByValue()                     {}
@@ -178,6 +200,24 @@ func _AuthService_UserDataList_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AuthService_EcommerceUserDataList_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EcommerceUserDataRequestList)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthServiceServer).EcommerceUserDataList(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthService_EcommerceUserDataList_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthServiceServer).EcommerceUserDataList(ctx, req.(*EcommerceUserDataRequestList))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AuthService_ServiceDesc is the grpc.ServiceDesc for AuthService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -196,6 +236,10 @@ var AuthService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UserDataList",
 			Handler:    _AuthService_UserDataList_Handler,
+		},
+		{
+			MethodName: "EcommerceUserDataList",
+			Handler:    _AuthService_EcommerceUserDataList_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

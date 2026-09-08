@@ -153,6 +153,50 @@ func (x *UserDataRequestList) GetUserID() []string {
 	return nil
 }
 
+type EcommerceUserDataRequestList struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	DataUserID    []string               `protobuf:"bytes,1,rep,name=DataUserID,proto3" json:"DataUserID,omitempty"` // ID data_user_ecommerces, BUKAN user_ecommerces.ID
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EcommerceUserDataRequestList) Reset() {
+	*x = EcommerceUserDataRequestList{}
+	mi := &file_auth_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EcommerceUserDataRequestList) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EcommerceUserDataRequestList) ProtoMessage() {}
+
+func (x *EcommerceUserDataRequestList) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EcommerceUserDataRequestList.ProtoReflect.Descriptor instead.
+func (*EcommerceUserDataRequestList) Descriptor() ([]byte, []int) {
+	return file_auth_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *EcommerceUserDataRequestList) GetDataUserID() []string {
+	if x != nil {
+		return x.DataUserID
+	}
+	return nil
+}
+
 type ValidateResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
@@ -167,7 +211,7 @@ type ValidateResponse struct {
 
 func (x *ValidateResponse) Reset() {
 	*x = ValidateResponse{}
-	mi := &file_auth_proto_msgTypes[3]
+	mi := &file_auth_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -179,7 +223,7 @@ func (x *ValidateResponse) String() string {
 func (*ValidateResponse) ProtoMessage() {}
 
 func (x *ValidateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_proto_msgTypes[3]
+	mi := &file_auth_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -192,7 +236,7 @@ func (x *ValidateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ValidateResponse.ProtoReflect.Descriptor instead.
 func (*ValidateResponse) Descriptor() ([]byte, []int) {
-	return file_auth_proto_rawDescGZIP(), []int{3}
+	return file_auth_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ValidateResponse) GetUserId() string {
@@ -256,7 +300,7 @@ type UserDataResponse struct {
 
 func (x *UserDataResponse) Reset() {
 	*x = UserDataResponse{}
-	mi := &file_auth_proto_msgTypes[4]
+	mi := &file_auth_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -268,7 +312,7 @@ func (x *UserDataResponse) String() string {
 func (*UserDataResponse) ProtoMessage() {}
 
 func (x *UserDataResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_proto_msgTypes[4]
+	mi := &file_auth_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -281,7 +325,7 @@ func (x *UserDataResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserDataResponse.ProtoReflect.Descriptor instead.
 func (*UserDataResponse) Descriptor() ([]byte, []int) {
-	return file_auth_proto_rawDescGZIP(), []int{4}
+	return file_auth_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *UserDataResponse) GetNamaDepan() string {
@@ -370,7 +414,7 @@ type UserDataResponseList struct {
 
 func (x *UserDataResponseList) Reset() {
 	*x = UserDataResponseList{}
-	mi := &file_auth_proto_msgTypes[5]
+	mi := &file_auth_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -382,7 +426,7 @@ func (x *UserDataResponseList) String() string {
 func (*UserDataResponseList) ProtoMessage() {}
 
 func (x *UserDataResponseList) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_proto_msgTypes[5]
+	mi := &file_auth_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -395,10 +439,122 @@ func (x *UserDataResponseList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserDataResponseList.ProtoReflect.Descriptor instead.
 func (*UserDataResponseList) Descriptor() ([]byte, []int) {
-	return file_auth_proto_rawDescGZIP(), []int{5}
+	return file_auth_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *UserDataResponseList) GetUsers() map[string]*UserDataResponse {
+	if x != nil {
+		return x.Users
+	}
+	return nil
+}
+
+type EcommerceUserInfo struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	NamaDepan     string                 `protobuf:"bytes,1,opt,name=NamaDepan,proto3" json:"NamaDepan,omitempty"`
+	NamaBelakang  string                 `protobuf:"bytes,2,opt,name=NamaBelakang,proto3" json:"NamaBelakang,omitempty"`
+	NoWA          string                 `protobuf:"bytes,3,opt,name=NoWA,proto3" json:"NoWA,omitempty"`
+	Email         string                 `protobuf:"bytes,4,opt,name=Email,proto3" json:"Email,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EcommerceUserInfo) Reset() {
+	*x = EcommerceUserInfo{}
+	mi := &file_auth_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EcommerceUserInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EcommerceUserInfo) ProtoMessage() {}
+
+func (x *EcommerceUserInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EcommerceUserInfo.ProtoReflect.Descriptor instead.
+func (*EcommerceUserInfo) Descriptor() ([]byte, []int) {
+	return file_auth_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *EcommerceUserInfo) GetNamaDepan() string {
+	if x != nil {
+		return x.NamaDepan
+	}
+	return ""
+}
+
+func (x *EcommerceUserInfo) GetNamaBelakang() string {
+	if x != nil {
+		return x.NamaBelakang
+	}
+	return ""
+}
+
+func (x *EcommerceUserInfo) GetNoWA() string {
+	if x != nil {
+		return x.NoWA
+	}
+	return ""
+}
+
+func (x *EcommerceUserInfo) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+type EcommerceUserDataResponseList struct {
+	state         protoimpl.MessageState        `protogen:"open.v1"`
+	Users         map[string]*EcommerceUserInfo `protobuf:"bytes,1,rep,name=users,proto3" json:"users,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"` // key = data_user_ecommerces.id
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EcommerceUserDataResponseList) Reset() {
+	*x = EcommerceUserDataResponseList{}
+	mi := &file_auth_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EcommerceUserDataResponseList) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EcommerceUserDataResponseList) ProtoMessage() {}
+
+func (x *EcommerceUserDataResponseList) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EcommerceUserDataResponseList.ProtoReflect.Descriptor instead.
+func (*EcommerceUserDataResponseList) Descriptor() ([]byte, []int) {
+	return file_auth_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *EcommerceUserDataResponseList) GetUsers() map[string]*EcommerceUserInfo {
 	if x != nil {
 		return x.Users
 	}
@@ -416,7 +572,11 @@ const file_auth_proto_rawDesc = "" +
 	"\x0fUserDataRequest\x12\x16\n" +
 	"\x06UserID\x18\x01 \x01(\tR\x06UserID\"-\n" +
 	"\x13UserDataRequestList\x12\x16\n" +
-	"\x06UserID\x18\x01 \x03(\tR\x06UserID\"\x9f\x01\n" +
+	"\x06UserID\x18\x01 \x03(\tR\x06UserID\">\n" +
+	"\x1cEcommerceUserDataRequestList\x12\x1e\n" +
+	"\n" +
+	"DataUserID\x18\x01 \x03(\tR\n" +
+	"DataUserID\"\x9f\x01\n" +
 	"\x10ValidateResponse\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04role\x18\x02 \x01(\tR\x04role\x12\x18\n" +
@@ -444,11 +604,23 @@ const file_auth_proto_rawDesc = "" +
 	"\n" +
 	"UsersEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12-\n" +
-	"\x05value\x18\x02 \x01(\v2\x17.proto.UserDataResponseR\x05value:\x028\x012\xdb\x01\n" +
+	"\x05value\x18\x02 \x01(\v2\x17.proto.UserDataResponseR\x05value:\x028\x01\"\x7f\n" +
+	"\x11EcommerceUserInfo\x12\x1c\n" +
+	"\tNamaDepan\x18\x01 \x01(\tR\tNamaDepan\x12\"\n" +
+	"\fNamaBelakang\x18\x02 \x01(\tR\fNamaBelakang\x12\x12\n" +
+	"\x04NoWA\x18\x03 \x01(\tR\x04NoWA\x12\x14\n" +
+	"\x05Email\x18\x04 \x01(\tR\x05Email\"\xba\x01\n" +
+	"\x1dEcommerceUserDataResponseList\x12E\n" +
+	"\x05users\x18\x01 \x03(\v2/.proto.EcommerceUserDataResponseList.UsersEntryR\x05users\x1aR\n" +
+	"\n" +
+	"UsersEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12.\n" +
+	"\x05value\x18\x02 \x01(\v2\x18.proto.EcommerceUserInfoR\x05value:\x028\x012\xbf\x02\n" +
 	"\vAuthService\x12F\n" +
 	"\x13ValidateAccessToken\x12\x16.proto.ValidateRequest\x1a\x17.proto.ValidateResponse\x12;\n" +
 	"\bUserData\x12\x16.proto.UserDataRequest\x1a\x17.proto.UserDataResponse\x12G\n" +
-	"\fUserDataList\x12\x1a.proto.UserDataRequestList\x1a\x1b.proto.UserDataResponseListB!Z\x1fauth-service/auth-service/protob\x06proto3"
+	"\fUserDataList\x12\x1a.proto.UserDataRequestList\x1a\x1b.proto.UserDataResponseList\x12b\n" +
+	"\x15EcommerceUserDataList\x12#.proto.EcommerceUserDataRequestList\x1a$.proto.EcommerceUserDataResponseListB!Z\x1fauth-service/auth-service/protob\x06proto3"
 
 var (
 	file_auth_proto_rawDescOnce sync.Once
@@ -462,30 +634,38 @@ func file_auth_proto_rawDescGZIP() []byte {
 	return file_auth_proto_rawDescData
 }
 
-var file_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_auth_proto_goTypes = []any{
-	(*ValidateRequest)(nil),      // 0: proto.ValidateRequest
-	(*UserDataRequest)(nil),      // 1: proto.UserDataRequest
-	(*UserDataRequestList)(nil),  // 2: proto.UserDataRequestList
-	(*ValidateResponse)(nil),     // 3: proto.ValidateResponse
-	(*UserDataResponse)(nil),     // 4: proto.UserDataResponse
-	(*UserDataResponseList)(nil), // 5: proto.UserDataResponseList
-	nil,                          // 6: proto.UserDataResponseList.UsersEntry
+	(*ValidateRequest)(nil),               // 0: proto.ValidateRequest
+	(*UserDataRequest)(nil),               // 1: proto.UserDataRequest
+	(*UserDataRequestList)(nil),           // 2: proto.UserDataRequestList
+	(*EcommerceUserDataRequestList)(nil),  // 3: proto.EcommerceUserDataRequestList
+	(*ValidateResponse)(nil),              // 4: proto.ValidateResponse
+	(*UserDataResponse)(nil),              // 5: proto.UserDataResponse
+	(*UserDataResponseList)(nil),          // 6: proto.UserDataResponseList
+	(*EcommerceUserInfo)(nil),             // 7: proto.EcommerceUserInfo
+	(*EcommerceUserDataResponseList)(nil), // 8: proto.EcommerceUserDataResponseList
+	nil,                                   // 9: proto.UserDataResponseList.UsersEntry
+	nil,                                   // 10: proto.EcommerceUserDataResponseList.UsersEntry
 }
 var file_auth_proto_depIdxs = []int32{
-	6, // 0: proto.UserDataResponseList.users:type_name -> proto.UserDataResponseList.UsersEntry
-	4, // 1: proto.UserDataResponseList.UsersEntry.value:type_name -> proto.UserDataResponse
-	0, // 2: proto.AuthService.ValidateAccessToken:input_type -> proto.ValidateRequest
-	1, // 3: proto.AuthService.UserData:input_type -> proto.UserDataRequest
-	2, // 4: proto.AuthService.UserDataList:input_type -> proto.UserDataRequestList
-	3, // 5: proto.AuthService.ValidateAccessToken:output_type -> proto.ValidateResponse
-	4, // 6: proto.AuthService.UserData:output_type -> proto.UserDataResponse
-	5, // 7: proto.AuthService.UserDataList:output_type -> proto.UserDataResponseList
-	5, // [5:8] is the sub-list for method output_type
-	2, // [2:5] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	9,  // 0: proto.UserDataResponseList.users:type_name -> proto.UserDataResponseList.UsersEntry
+	10, // 1: proto.EcommerceUserDataResponseList.users:type_name -> proto.EcommerceUserDataResponseList.UsersEntry
+	5,  // 2: proto.UserDataResponseList.UsersEntry.value:type_name -> proto.UserDataResponse
+	7,  // 3: proto.EcommerceUserDataResponseList.UsersEntry.value:type_name -> proto.EcommerceUserInfo
+	0,  // 4: proto.AuthService.ValidateAccessToken:input_type -> proto.ValidateRequest
+	1,  // 5: proto.AuthService.UserData:input_type -> proto.UserDataRequest
+	2,  // 6: proto.AuthService.UserDataList:input_type -> proto.UserDataRequestList
+	3,  // 7: proto.AuthService.EcommerceUserDataList:input_type -> proto.EcommerceUserDataRequestList
+	4,  // 8: proto.AuthService.ValidateAccessToken:output_type -> proto.ValidateResponse
+	5,  // 9: proto.AuthService.UserData:output_type -> proto.UserDataResponse
+	6,  // 10: proto.AuthService.UserDataList:output_type -> proto.UserDataResponseList
+	8,  // 11: proto.AuthService.EcommerceUserDataList:output_type -> proto.EcommerceUserDataResponseList
+	8,  // [8:12] is the sub-list for method output_type
+	4,  // [4:8] is the sub-list for method input_type
+	4,  // [4:4] is the sub-list for extension type_name
+	4,  // [4:4] is the sub-list for extension extendee
+	0,  // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_auth_proto_init() }
@@ -499,7 +679,7 @@ func file_auth_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_auth_proto_rawDesc), len(file_auth_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

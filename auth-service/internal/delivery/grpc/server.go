@@ -85,6 +85,32 @@ func (s *AuthServer) UserDataList(ctx context.Context, req *proto.UserDataReques
 	return &proto.UserDataResponseList{Users: userMap}, nil
 }
 
+// EcommerceUserDataList — domain terpisah dari UserDataList (admin). Query
+// PERSIS sama dengan ecommerceRepository.FindUsersByDataUserIDs (dipakai
+// jalur HTTP /internal/ecommerce-user/by-ids) supaya hasil HTTP & gRPC identik.
+func (s *AuthServer) EcommerceUserDataList(ctx context.Context, req *proto.EcommerceUserDataRequestList) (*proto.EcommerceUserDataResponseList, error) {
+	if len(req.DataUserID) == 0 {
+		return &proto.EcommerceUserDataResponseList{Users: map[string]*proto.EcommerceUserInfo{}}, nil
+	}
+	var list []entity.UserEcommerce
+	if err := s.db.Preload("DataUser").
+		Joins("JOIN data_user_ecommerces ON data_user_ecommerces.user_id = user_ecommerces.id").
+		Where("data_user_ecommerces.id IN ?", req.DataUserID).
+		Find(&list).Error; err != nil {
+		return nil, status.Errorf(codes.Internal, "Gagal: %v", err)
+	}
+	userMap := make(map[string]*proto.EcommerceUserInfo, len(list))
+	for _, u := range list {
+		userMap[u.DataUser.ID.String()] = &proto.EcommerceUserInfo{
+			NamaDepan:    u.DataUser.NamaDepan,
+			NamaBelakang: u.DataUser.NamaBelakang,
+			NoWA:         u.DataUser.NoWA,
+			Email:        u.Email,
+		}
+	}
+	return &proto.EcommerceUserDataResponseList{Users: userMap}, nil
+}
+
 var listener net.Listener
 var grpcServer *grpc.Server
 

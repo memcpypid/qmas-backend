@@ -18,6 +18,10 @@ message UserDataRequestList {
   repeated string UserID = 1;
 }
 
+message EcommerceUserDataRequestList {
+  repeated string DataUserID = 1;  // ID data_user_ecommerces, BUKAN user_ecommerces.ID
+}
+
 // ── Response Messages ─────────────────────────────────────────
 
 message ValidateResponse {
@@ -47,15 +51,31 @@ message UserDataResponseList {
   map<string, UserDataResponse> users = 1;  // key = user_id
 }
 
+message EcommerceUserInfo {
+  string NamaDepan    = 1;
+  string NamaBelakang = 2;
+  string NoWA         = 3;
+  string Email        = 4;
+}
+
+message EcommerceUserDataResponseList {
+  map<string, EcommerceUserInfo> users = 1;  // key = data_user_ecommerces.id
+}
+
 // ── Service ───────────────────────────────────────────────────
 
 service AuthService {
   // Validasi access token JWT; dipakai oleh semua service sebagai middleware
   rpc ValidateAccessToken(ValidateRequest) returns (ValidateResponse);
 
-  // Ambil data profil satu user berdasarkan UserID
+  // Ambil data profil satu user (admin) berdasarkan UserID
   rpc UserData(UserDataRequest) returns (UserDataResponse);
 
-  // Ambil data profil banyak user sekaligus (batch)
+  // Ambil data profil banyak user admin sekaligus (batch)
   rpc UserDataList(UserDataRequestList) returns (UserDataResponseList);
+
+  // Ambil data profil banyak user ECOMMERCE sekaligus (batch) — domain
+  // terpisah dari UserDataList (admin). Ditambahkan supaya order-service
+  // bisa resolve data customer lewat gRPC juga, bukan cuma HTTP.
+  rpc EcommerceUserDataList(EcommerceUserDataRequestList) returns (EcommerceUserDataResponseList);
 }

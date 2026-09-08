@@ -17,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	authproto "order-service/auth-service/proto"
 	gudangproto "order-service/gudang-service/proto"
 	produkproto "order-service/produk-service/proto"
 
@@ -50,7 +51,8 @@ func (h *OrderHandler) GetAllOrder(c *gin.Context) {
 
 // enrichOrders melengkapi setiap order dengan info customer, alamat, produk,
 // dan gudang — order-service sendiri hanya menyimpan ID mentah, jadi data
-// nama/detail diambil dari service lain (gRPC produk/gudang, HTTP auth-service).
+// nama/detail diambil dari service lain (produk/gudang/auth, semua switchable
+// HTTP atau gRPC lewat config.CommProtocol).
 func (h *OrderHandler) enrichOrders(list []entity.Order) []gin.H {
 	produkIDSet := map[string]bool{}
 	gudangIDSet := map[string]bool{}
@@ -118,9 +120,21 @@ func (h *OrderHandler) enrichOrders(list []entity.Order) []gin.H {
 	}
 
 	userMap := map[string]*httpclient.EcommerceUserInfo{}
-	if config.AuthEcommerceHTTP != nil {
-		if m, err := config.AuthEcommerceHTTP.GetUsersByDataUserIDs(dataUserIDs); err == nil {
-			userMap = m
+	if config.CommProtocol == "http" {
+		if config.AuthEcommerceHTTP != nil {
+			if m, err := config.AuthEcommerceHTTP.GetUsersByDataUserIDs(dataUserIDs); err == nil {
+				userMap = m
+			}
+		}
+	} else {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if config.AuthGRPCClient != nil {
+			if resp, err := config.AuthGRPCClient.EcommerceUserDataList(ctx, &authproto.EcommerceUserDataRequestList{DataUserID: dataUserIDs}); err == nil {
+				for id, u := range resp.Users {
+					userMap[id] = &httpclient.EcommerceUserInfo{NamaDepan: u.NamaDepan, NamaBelakang: u.NamaBelakang, NoWA: u.NoWA, Email: u.Email}
+				}
+			}
 		}
 	}
 
